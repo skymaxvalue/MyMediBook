@@ -167,7 +167,20 @@ export const FRONT_OFFICE_ROUTES: Routes = [
             (m) => m.PrescriptionRefillComponent
           ),
       },
+      {
+        path: "room-master",
+        loadComponent: () =>
+          import("../Pages/Front-Office-View/room-masters/room-masters.component").then(
+            (m) => m.RoomMastersComponent
+          ),
+      },
 
+      {
+        path: 'new-room',
+        loadComponent: () =>
+          import('../Pages/Front-Office-View/room-masters/add-new-room/add-new-room.component')
+            .then(m => m.AddNewRoomComponent)
+      },
       // Claims Module
       {
         path: "claims-dashboard",

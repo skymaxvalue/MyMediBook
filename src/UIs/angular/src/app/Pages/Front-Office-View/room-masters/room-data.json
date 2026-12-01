@@ -1,0 +1,825 @@
+{
+  "storage": {
+    "roomMasterKey": "hhRoomMaster_v1",
+    "draftKey": "hhRoomMasterDraft_v1"
+  },
+  "roomTypes": {
+    "Standard": {
+      "min": 3,
+      "max": 6,
+      "def": 4,
+      "beds": "3 - 6 Beds",
+      "desc": "Shared accommodation with basic amenities"
+    },
+    "Semi-Private": {
+      "min": 2,
+      "max": 2,
+      "def": 2,
+      "beds": "2 Beds",
+      "desc": "Shared room with privacy features"
+    },
+    "Private": {
+      "min": 1,
+      "max": 1,
+      "def": 1,
+      "beds": "1 Bed",
+      "desc": "Single occupancy with enhanced privacy"
+    },
+    "Suite": {
+      "min": 1,
+      "max": 1,
+      "def": 1,
+      "beds": "1 Bed",
+      "desc": "Executive room with premium amenities"
+    }
+  },
+  "facilityDefaults": {
+    "Standard": [
+      "Attached Bathroom",
+      "Nurse Call System",
+      "Oxygen Outlet"
+    ],
+    "Semi-Private": [
+      "Attached Bathroom",
+      "Air Conditioning",
+      "Television",
+      "Nurse Call System",
+      "Oxygen Outlet"
+    ],
+    "Private": [
+      "Attached Bathroom",
+      "Air Conditioning",
+      "Television",
+      "Refrigerator",
+      "Nurse Call System",
+      "Oxygen Outlet",
+      "Wi-Fi",
+      "Visitor Chairs"
+    ],
+    "Suite": [
+      "Attached Bathroom",
+      "Air Conditioning",
+      "Television",
+      "Refrigerator",
+      "Nurse Call System",
+      "Oxygen Outlet",
+      "Wi-Fi",
+      "Work Desk",
+      "Visitor Chairs",
+      "Sofa / Visitor Seating",
+      "Storage Cabinet"
+    ]
+  },
+  "options": {
+    "facility": [
+      "Main Hospital"
+    ],
+    "building": [
+      "A - Main Block",
+      "B - East Wing"
+    ],
+    "floor": [
+      "Ground",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "ward": [
+      "General",
+      "Medical",
+      "Surgical",
+      "VIP"
+    ],
+    "recordStatus": [
+      "Active",
+      "Inactive"
+    ],
+    "roomStatus": [
+      "Available",
+      "Maintenance",
+      "Reserved",
+      "Blocked",
+      "OutOfService",
+      "Inactive"
+    ],
+    "genderRestriction": [
+      "Any",
+      "Male",
+      "Female"
+    ],
+    "layout": [
+      "Standard",
+      "L-Shaped",
+      "Corner",
+      "Split"
+    ],
+    "orientation": [
+      "North",
+      "South",
+      "East",
+      "West",
+      "North-East",
+      "North-West",
+      "South-East",
+      "South-West"
+    ],
+    "windowView": [
+      "Garden",
+      "City",
+      "Courtyard",
+      "Corridor",
+      "No window"
+    ],
+    "facilities": [
+      "Attached Bathroom",
+      "Air Conditioning",
+      "Television",
+      "Refrigerator",
+      "Nurse Call System",
+      "Oxygen Outlet",
+      "Wi-Fi",
+      "Work Desk",
+      "Visitor Chairs",
+      "Sofa / Visitor Seating",
+      "Storage Cabinet",
+      "Wheelchair Accessible"
+    ],
+    "bedType": [
+      "Standard Bed",
+      "Electric Bed",
+      "ICU Bed",
+      "Pediatric Bed",
+      "Bariatric Bed"
+    ],
+    "bedStatus": [
+      "Available",
+      "Occupied",
+      "Cleaning",
+      "Maintenance",
+      "Reserved",
+      "OutOfService"
+    ],
+    "cleaningStatus": [
+      "Clean",
+      "RequiresCleaning",
+      "InCleaning",
+      "N/A"
+    ],
+    "patientStatus": [
+      "Admitted",
+      "Discharged",
+      "Reserved"
+    ],
+    "bedAmenities": [
+      "Bedside Table",
+      "Reading Light",
+      "IV Stand",
+      "Call Bell",
+      "Oxygen Outlet",
+      "Monitor Port",
+      "Side Rails",
+      "Patient Locker",
+      "Overbed Table",
+      "Wheelchair Access",
+      "Power Outlet",
+      "Other (Specify)"
+    ],
+    "patientCategory": [
+      "General",
+      "Adult",
+      "Pediatric",
+      "Maternity",
+      "Geriatric",
+      "Post-operative"
+    ],
+    "infection": [
+      "Standard precautions",
+      "Contact precautions",
+      "Droplet precautions",
+      "Airborne precautions"
+    ],
+    "oxygen": [
+      "Wall outlet",
+      "Portable cylinder on request",
+      "Not available"
+    ],
+    "emergencyEquipment": [
+      "In room",
+      "Nearby (nursing station)",
+      "Not available"
+    ],
+    "accessibility": [
+      "Grab Rails",
+      "Wide Doorway",
+      "Accessible Washroom",
+      "Hearing Loop",
+      "Non-slip Flooring"
+    ],
+    "billingCategory": [
+      "Standard",
+      "Semi-Private",
+      "Private",
+      "Suite"
+    ],
+    "ratePlan": [
+      "Standard Tariff",
+      "Insurance Tariff",
+      "Corporate Tariff",
+      "Government Scheme"
+    ]
+  },
+  "bedStatusPriority": [
+    "Occupied",
+    "Reserved",
+    "Cleaning",
+    "Maintenance",
+    "Available"
+  ],
+  "rooms": [
+    {
+      "id": "RM-2026-001",
+      "roomNo": "101",
+      "roomName": "Private 101",
+      "facility": "Main Hospital",
+      "building": "A - Main Block",
+      "floor": "1",
+      "ward": "General",
+      "roomType": "Private",
+      "roomStatus": "Available",
+      "recordStatus": "Active",
+      "genderRestriction": "Any",
+      "description": "",
+      "layout": "Standard",
+      "roomSize": "",
+      "orientation": "",
+      "windowView": "",
+      "doors": 1,
+      "attachedBathroom": "Yes",
+      "facilities": [
+        "Attached Bathroom",
+        "Air Conditioning",
+        "Television",
+        "Refrigerator",
+        "Nurse Call System",
+        "Oxygen Outlet",
+        "Wi-Fi",
+        "Visitor Chairs"
+      ],
+      "totalBeds": 1,
+      "bedType": "Standard Bed",
+      "bedPrefix": "B",
+      "startFrom": 1,
+      "autoNumber": true,
+      "beds": [
+        {
+          "no": "101-B1",
+          "type": "Standard Bed",
+          "status": "Available",
+          "cleaningStatus": "Clean",
+          "patientStatus": "",
+          "remarks": ""
+        }
+      ],
+      "bedAmenities": [
+        "Bedside Table",
+        "Call Bell"
+      ],
+      "bedAmenityOther": "",
+      "patientCategory": "General",
+      "infection": "Standard precautions",
+      "isolation": "No",
+      "negativePressure": "No",
+      "oxygen": "Wall outlet",
+      "emergencyEquipment": "Nearby (nursing station)",
+      "accessibility": [],
+      "clinicalNotes": "",
+      "billingCategory": "Private",
+      "dailyCharge": 5000,
+      "ratePlan": "Standard Tariff",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "",
+      "additionalCharges": "",
+      "billingNotes": "",
+      "status": "Available"
+    },
+    {
+      "id": "RM-2026-002",
+      "roomNo": "102",
+      "roomName": "Private 102",
+      "facility": "Main Hospital",
+      "building": "A - Main Block",
+      "floor": "1",
+      "ward": "General",
+      "roomType": "Private",
+      "roomStatus": "Available",
+      "recordStatus": "Active",
+      "genderRestriction": "Any",
+      "description": "",
+      "layout": "Standard",
+      "roomSize": "",
+      "orientation": "",
+      "windowView": "",
+      "doors": 1,
+      "attachedBathroom": "Yes",
+      "facilities": [
+        "Attached Bathroom",
+        "Air Conditioning",
+        "Television",
+        "Refrigerator",
+        "Nurse Call System",
+        "Oxygen Outlet",
+        "Wi-Fi",
+        "Visitor Chairs"
+      ],
+      "totalBeds": 1,
+      "bedType": "Standard Bed",
+      "bedPrefix": "B",
+      "startFrom": 1,
+      "autoNumber": true,
+      "beds": [
+        {
+          "no": "102-B1",
+          "type": "Standard Bed",
+          "status": "Occupied",
+          "cleaningStatus": "Clean",
+          "patientStatus": "Admitted",
+          "remarks": ""
+        }
+      ],
+      "bedAmenities": [
+        "Bedside Table",
+        "Call Bell"
+      ],
+      "bedAmenityOther": "",
+      "patientCategory": "General",
+      "infection": "Standard precautions",
+      "isolation": "No",
+      "negativePressure": "No",
+      "oxygen": "Wall outlet",
+      "emergencyEquipment": "Nearby (nursing station)",
+      "accessibility": [],
+      "clinicalNotes": "",
+      "billingCategory": "Private",
+      "dailyCharge": 5000,
+      "ratePlan": "Standard Tariff",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "",
+      "additionalCharges": "",
+      "billingNotes": "",
+      "status": "Occupied"
+    },
+    {
+      "id": "RM-2026-003",
+      "roomNo": "201",
+      "roomName": "Semi-Private 201",
+      "facility": "Main Hospital",
+      "building": "A - Main Block",
+      "floor": "2",
+      "ward": "Medical",
+      "roomType": "Semi-Private",
+      "roomStatus": "Available",
+      "recordStatus": "Active",
+      "genderRestriction": "Any",
+      "description": "",
+      "layout": "Standard",
+      "roomSize": "",
+      "orientation": "",
+      "windowView": "",
+      "doors": 1,
+      "attachedBathroom": "Yes",
+      "facilities": [
+        "Attached Bathroom",
+        "Air Conditioning",
+        "Television",
+        "Nurse Call System",
+        "Oxygen Outlet"
+      ],
+      "totalBeds": 2,
+      "bedType": "Standard Bed",
+      "bedPrefix": "B",
+      "startFrom": 1,
+      "autoNumber": true,
+      "beds": [
+        {
+          "no": "201-B1",
+          "type": "Standard Bed",
+          "status": "Available",
+          "cleaningStatus": "Clean",
+          "patientStatus": "",
+          "remarks": ""
+        },
+        {
+          "no": "201-B2",
+          "type": "Standard Bed",
+          "status": "Available",
+          "cleaningStatus": "Clean",
+          "patientStatus": "",
+          "remarks": ""
+        }
+      ],
+      "bedAmenities": [
+        "Bedside Table",
+        "Call Bell"
+      ],
+      "bedAmenityOther": "",
+      "patientCategory": "General",
+      "infection": "Standard precautions",
+      "isolation": "No",
+      "negativePressure": "No",
+      "oxygen": "Wall outlet",
+      "emergencyEquipment": "Nearby (nursing station)",
+      "accessibility": [],
+      "clinicalNotes": "",
+      "billingCategory": "Semi-Private",
+      "dailyCharge": 3000,
+      "ratePlan": "Standard Tariff",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "",
+      "additionalCharges": "",
+      "billingNotes": "",
+      "status": "Available"
+    },
+    {
+      "id": "RM-2026-004",
+      "roomNo": "202",
+      "roomName": "Semi-Private 202",
+      "facility": "Main Hospital",
+      "building": "A - Main Block",
+      "floor": "2",
+      "ward": "Medical",
+      "roomType": "Semi-Private",
+      "roomStatus": "Available",
+      "recordStatus": "Active",
+      "genderRestriction": "Any",
+      "description": "",
+      "layout": "Standard",
+      "roomSize": "",
+      "orientation": "",
+      "windowView": "",
+      "doors": 1,
+      "attachedBathroom": "Yes",
+      "facilities": [
+        "Attached Bathroom",
+        "Air Conditioning",
+        "Television",
+        "Nurse Call System",
+        "Oxygen Outlet"
+      ],
+      "totalBeds": 2,
+      "bedType": "Standard Bed",
+      "bedPrefix": "B",
+      "startFrom": 1,
+      "autoNumber": true,
+      "beds": [
+        {
+          "no": "202-B1",
+          "type": "Standard Bed",
+          "status": "Cleaning",
+          "cleaningStatus": "RequiresCleaning",
+          "patientStatus": "",
+          "remarks": ""
+        },
+        {
+          "no": "202-B2",
+          "type": "Standard Bed",
+          "status": "Cleaning",
+          "cleaningStatus": "RequiresCleaning",
+          "patientStatus": "",
+          "remarks": ""
+        }
+      ],
+      "bedAmenities": [
+        "Bedside Table",
+        "Call Bell"
+      ],
+      "bedAmenityOther": "",
+      "patientCategory": "General",
+      "infection": "Standard precautions",
+      "isolation": "No",
+      "negativePressure": "No",
+      "oxygen": "Wall outlet",
+      "emergencyEquipment": "Nearby (nursing station)",
+      "accessibility": [],
+      "clinicalNotes": "",
+      "billingCategory": "Semi-Private",
+      "dailyCharge": 3000,
+      "ratePlan": "Standard Tariff",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "",
+      "additionalCharges": "",
+      "billingNotes": "",
+      "status": "Cleaning"
+    },
+    {
+      "id": "RM-2026-005",
+      "roomNo": "301",
+      "roomName": "Standard 301",
+      "facility": "Main Hospital",
+      "building": "A - Main Block",
+      "floor": "3",
+      "ward": "Surgical",
+      "roomType": "Standard",
+      "roomStatus": "Available",
+      "recordStatus": "Active",
+      "genderRestriction": "Any",
+      "description": "",
+      "layout": "Standard",
+      "roomSize": "",
+      "orientation": "",
+      "windowView": "",
+      "doors": 1,
+      "attachedBathroom": "Yes",
+      "facilities": [
+        "Attached Bathroom",
+        "Nurse Call System",
+        "Oxygen Outlet"
+      ],
+      "totalBeds": 4,
+      "bedType": "Standard Bed",
+      "bedPrefix": "B",
+      "startFrom": 1,
+      "autoNumber": true,
+      "beds": [
+        {
+          "no": "301-B1",
+          "type": "Standard Bed",
+          "status": "Available",
+          "cleaningStatus": "Clean",
+          "patientStatus": "",
+          "remarks": ""
+        },
+        {
+          "no": "301-B2",
+          "type": "Standard Bed",
+          "status": "Available",
+          "cleaningStatus": "Clean",
+          "patientStatus": "",
+          "remarks": ""
+        },
+        {
+          "no": "301-B3",
+          "type": "Standard Bed",
+          "status": "Available",
+          "cleaningStatus": "Clean",
+          "patientStatus": "",
+          "remarks": ""
+        },
+        {
+          "no": "301-B4",
+          "type": "Standard Bed",
+          "status": "Available",
+          "cleaningStatus": "Clean",
+          "patientStatus": "",
+          "remarks": ""
+        }
+      ],
+      "bedAmenities": [
+        "Bedside Table",
+        "Call Bell"
+      ],
+      "bedAmenityOther": "",
+      "patientCategory": "General",
+      "infection": "Standard precautions",
+      "isolation": "No",
+      "negativePressure": "No",
+      "oxygen": "Wall outlet",
+      "emergencyEquipment": "Nearby (nursing station)",
+      "accessibility": [],
+      "clinicalNotes": "",
+      "billingCategory": "Standard",
+      "dailyCharge": 1500,
+      "ratePlan": "Standard Tariff",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "",
+      "additionalCharges": "",
+      "billingNotes": "",
+      "status": "Available"
+    },
+    {
+      "id": "RM-2026-006",
+      "roomNo": "302",
+      "roomName": "Standard 302",
+      "facility": "Main Hospital",
+      "building": "A - Main Block",
+      "floor": "3",
+      "ward": "Surgical",
+      "roomType": "Standard",
+      "roomStatus": "Available",
+      "recordStatus": "Active",
+      "genderRestriction": "Any",
+      "description": "",
+      "layout": "Standard",
+      "roomSize": "",
+      "orientation": "",
+      "windowView": "",
+      "doors": 1,
+      "attachedBathroom": "Yes",
+      "facilities": [
+        "Attached Bathroom",
+        "Nurse Call System",
+        "Oxygen Outlet"
+      ],
+      "totalBeds": 4,
+      "bedType": "Standard Bed",
+      "bedPrefix": "B",
+      "startFrom": 1,
+      "autoNumber": true,
+      "beds": [
+        {
+          "no": "302-B1",
+          "type": "Standard Bed",
+          "status": "Maintenance",
+          "cleaningStatus": "Clean",
+          "patientStatus": "",
+          "remarks": ""
+        },
+        {
+          "no": "302-B2",
+          "type": "Standard Bed",
+          "status": "Maintenance",
+          "cleaningStatus": "Clean",
+          "patientStatus": "",
+          "remarks": ""
+        },
+        {
+          "no": "302-B3",
+          "type": "Standard Bed",
+          "status": "Maintenance",
+          "cleaningStatus": "Clean",
+          "patientStatus": "",
+          "remarks": ""
+        },
+        {
+          "no": "302-B4",
+          "type": "Standard Bed",
+          "status": "Maintenance",
+          "cleaningStatus": "Clean",
+          "patientStatus": "",
+          "remarks": ""
+        }
+      ],
+      "bedAmenities": [
+        "Bedside Table",
+        "Call Bell"
+      ],
+      "bedAmenityOther": "",
+      "patientCategory": "General",
+      "infection": "Standard precautions",
+      "isolation": "No",
+      "negativePressure": "No",
+      "oxygen": "Wall outlet",
+      "emergencyEquipment": "Nearby (nursing station)",
+      "accessibility": [],
+      "clinicalNotes": "",
+      "billingCategory": "Standard",
+      "dailyCharge": 1500,
+      "ratePlan": "Standard Tariff",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "",
+      "additionalCharges": "",
+      "billingNotes": "",
+      "status": "Maintenance"
+    },
+    {
+      "id": "RM-2026-007",
+      "roomNo": "401",
+      "roomName": "Suite 401",
+      "facility": "Main Hospital",
+      "building": "A - Main Block",
+      "floor": "4",
+      "ward": "VIP",
+      "roomType": "Suite",
+      "roomStatus": "Available",
+      "recordStatus": "Active",
+      "genderRestriction": "Any",
+      "description": "",
+      "layout": "Standard",
+      "roomSize": "",
+      "orientation": "",
+      "windowView": "",
+      "doors": 1,
+      "attachedBathroom": "Yes",
+      "facilities": [
+        "Attached Bathroom",
+        "Air Conditioning",
+        "Television",
+        "Refrigerator",
+        "Nurse Call System",
+        "Oxygen Outlet",
+        "Wi-Fi",
+        "Work Desk",
+        "Visitor Chairs",
+        "Sofa / Visitor Seating",
+        "Storage Cabinet"
+      ],
+      "totalBeds": 1,
+      "bedType": "Standard Bed",
+      "bedPrefix": "B",
+      "startFrom": 1,
+      "autoNumber": true,
+      "beds": [
+        {
+          "no": "401-B1",
+          "type": "Standard Bed",
+          "status": "Available",
+          "cleaningStatus": "Clean",
+          "patientStatus": "",
+          "remarks": ""
+        }
+      ],
+      "bedAmenities": [
+        "Bedside Table",
+        "Call Bell"
+      ],
+      "bedAmenityOther": "",
+      "patientCategory": "General",
+      "infection": "Standard precautions",
+      "isolation": "No",
+      "negativePressure": "No",
+      "oxygen": "Wall outlet",
+      "emergencyEquipment": "Nearby (nursing station)",
+      "accessibility": [],
+      "clinicalNotes": "",
+      "billingCategory": "Suite",
+      "dailyCharge": 12000,
+      "ratePlan": "Standard Tariff",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "",
+      "additionalCharges": "",
+      "billingNotes": "",
+      "status": "Available"
+    },
+    {
+      "id": "RM-2026-008",
+      "roomNo": "402",
+      "roomName": "Suite 402",
+      "facility": "Main Hospital",
+      "building": "A - Main Block",
+      "floor": "4",
+      "ward": "VIP",
+      "roomType": "Suite",
+      "roomStatus": "Available",
+      "recordStatus": "Active",
+      "genderRestriction": "Any",
+      "description": "",
+      "layout": "Standard",
+      "roomSize": "",
+      "orientation": "",
+      "windowView": "",
+      "doors": 1,
+      "attachedBathroom": "Yes",
+      "facilities": [
+        "Attached Bathroom",
+        "Air Conditioning",
+        "Television",
+        "Refrigerator",
+        "Nurse Call System",
+        "Oxygen Outlet",
+        "Wi-Fi",
+        "Work Desk",
+        "Visitor Chairs",
+        "Sofa / Visitor Seating",
+        "Storage Cabinet"
+      ],
+      "totalBeds": 1,
+      "bedType": "Standard Bed",
+      "bedPrefix": "B",
+      "startFrom": 1,
+      "autoNumber": true,
+      "beds": [
+        {
+          "no": "402-B1",
+          "type": "Standard Bed",
+          "status": "Reserved",
+          "cleaningStatus": "Clean",
+          "patientStatus": "Reserved",
+          "remarks": ""
+        }
+      ],
+      "bedAmenities": [
+        "Bedside Table",
+        "Call Bell"
+      ],
+      "bedAmenityOther": "",
+      "patientCategory": "General",
+      "infection": "Standard precautions",
+      "isolation": "No",
+      "negativePressure": "No",
+      "oxygen": "Wall outlet",
+      "emergencyEquipment": "Nearby (nursing station)",
+      "accessibility": [],
+      "clinicalNotes": "",
+      "billingCategory": "Suite",
+      "dailyCharge": 12000,
+      "ratePlan": "Standard Tariff",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "",
+      "additionalCharges": "",
+      "billingNotes": "",
+      "status": "Reserved"
+    }
+  ]
+}

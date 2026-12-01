@@ -143,6 +143,13 @@
       "icon": "payment.png",
       "color": "orange",
       "route": "payment-queue"
+    },
+    {
+      "title": "Room Master",
+      "description": "Manage rooms, beds and availability",
+      "icon": "room2.png",
+      "color": "blue",
+      "route": "room-master"
     }
   ],
 
