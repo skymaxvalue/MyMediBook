@@ -12,7 +12,8 @@ export const DASHBOARD_CRUMB: Breadcrumb = {
 
 const BOOK_APPOINTMENT: Breadcrumb = { label: "Book Appointment", url: `${BASE}/book-appointment` };
 const PATIENT_CHECK_IN: Breadcrumb = { label: "Patient Check-In", url: `${BASE}/patient-check-in` };
-const CLAIM: Breadcrumb = { label: "Claims", url: `${BASE}/claims-dashboard` }
+const CLAIM: Breadcrumb = { label: "Claims", url: `${BASE}/claims-dashboard` };
+const ROOM_MASTER: Breadcrumb = { label: 'Room Master', url: `${BASE}/room-master` };
 
 /** Key = first path segment after /front-office. Last item is the current page. */
 export const BREADCRUMB_MAP: Record<string, Breadcrumb[]> = {
@@ -29,5 +30,7 @@ export const BREADCRUMB_MAP: Record<string, Breadcrumb[]> = {
   "next-in-queue": [{ label: "Next in Queue" }],
   "prescription-refill": [{ label: "Prescription Refill Request" }],
   "claims-dashboard": [CLAIM],
+  'room-master': [ROOM_MASTER],
+  'new-room': [ROOM_MASTER],
 
 };

@@ -77,6 +77,25 @@ export class FrontOfficeLayoutComponent implements OnInit {
 
       return breadcrumbs;
     }
+    // Room Master breadcrumbs
+    if (feature === 'room-master' || feature === 'new-room') {
+      const breadcrumbs: Breadcrumb[] = [
+        DASHBOARD_CRUMB,
+        ...(BREADCRUMB_MAP[feature] ?? [])
+      ];
+
+      if (feature === 'new-room') {
+        const isEdit = new URLSearchParams(
+          currentUrl.split('?')[1]?.split('#')[0] ?? ''
+        ).has('id');
+
+        breadcrumbs.push({
+          label: isEdit ? 'Edit Room' : 'Add New Room'
+        });
+      }
+
+      return breadcrumbs;
+    }
 
     // Other Front Office pages
     const trail = BREADCRUMB_MAP[feature] ?? [];

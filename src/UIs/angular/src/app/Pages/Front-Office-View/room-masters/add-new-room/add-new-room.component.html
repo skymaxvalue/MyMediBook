@@ -1,0 +1,779 @@
+<main class="dashboard-container cl-page rm-page-content">
+
+    <!-- <nav class="cl-breadcrumb" aria-label="Breadcrumb">
+        <ol>
+            <li><a routerLink="/front-office/dashboard">Dashboard</a></li>
+            <li>
+                <a routerLink="/front-office/room-master">Room Master</a>
+            </li>
+            <li aria-current="page">
+                {{ editing ? 'Edit Room' : 'Add New Room' }}
+            </li>
+        </ol>
+    </nav> -->
+
+    <section class="rs-page-card rm-wizard">
+
+        <div class="rs-page-header">
+            <div class="rs-title-group">
+                <div class="rs-icon-circle">
+                    <img src="./assets/images/front-office/images/ic-bed-blue.png" alt="">
+
+                    <!-- <img src="assets/images/ic-bed-blue.png" alt=""> -->
+                </div>
+
+                <div>
+                    <h2>{{ editing ? 'Edit Room' : 'Add New Room' }}</h2>
+                    <p>
+                        Configure room information, capacity, amenities and operational settings.
+                    </p>
+                </div>
+            </div>
+
+            <span class="rs-request-id" *ngIf="editing">
+                {{ roomIdBadge }}
+            </span>
+        </div>
+
+        <div class="rm-notice rm-notice--info" *ngIf="showDraftNotice">
+            <span>A saved draft was restored.</span>
+            <button type="button" class="rm-link" (click)="discardDraft()">
+                Discard draft
+            </button>
+        </div>
+
+        <!-- Stepper -->
+        <div class="rs-stepper" role="group" aria-label="Room setup steps">
+
+            <button type="button" class="rs-step" *ngFor="let name of [
+          'General',
+          'Room Configuration',
+          'Bed Configuration',
+          'Clinical Attributes',
+          'Tariff & Billing'
+        ]; let i = index" [class.active]="currentStep === i + 1"
+                [class.done]="doneSteps.has(i + 1) && currentStep !== i + 1" (click)="goToStep(i + 1)">
+
+                <span>0{{ i + 1 }}</span>
+                <strong>{{ name }}</strong>
+            </button>
+
+        </div>
+
+        <form [formGroup]="roomForm" (ngSubmit)="$event.preventDefault()">
+
+            <!-- STEP 1 -->
+            <section class="rs-step-panel" [class.active]="currentStep === 1">
+
+                <section class="rs-section">
+                    <div class="rs-section-header">
+                        <img src="./assets/images/front-office/images/ic-file-blue.png" alt="">
+                        <h3>Room Information</h3>
+                    </div>
+
+                    <div class="rs-grid-2">
+
+                        <div class="rs-field">
+                            <label>Room Number <b class="rm-req">*</b></label>
+
+                            <input formControlName="roomNo" placeholder="e.g. 301">
+
+                            <span class="rm-err" *ngIf="getControlError('roomNo')">
+                                {{ getControlError('roomNo') }}
+                            </span>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Room Name <b class="rm-req">*</b></label>
+
+                            <input formControlName="roomName" placeholder="e.g. Standard 301">
+
+                            <span class="rm-err" *ngIf="getControlError('roomName')">
+                                {{ getControlError('roomName') }}
+                            </span>
+                        </div>
+
+                    </div>
+
+                    <div class="rs-grid-3">
+
+                        <div class="rs-field">
+                            <label>Facility <b class="rm-req">*</b></label>
+
+                            <select formControlName="facility">
+                                <option value="">Select facility</option>
+                                <option *ngFor="let item of options.facility" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+
+                            <span class="rm-err" *ngIf="getControlError('facility')">
+                                {{ getControlError('facility') }}
+                            </span>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Building <b class="rm-req">*</b></label>
+
+                            <select formControlName="building">
+                                <option value="">Select building</option>
+                                <option *ngFor="let item of options.building" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+
+                            <span class="rm-err"
+                                *ngIf="roomForm.get('building')?.touched && roomForm.get('building')?.hasError('required')">
+                                Please select building.
+                            </span>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Floor <b class="rm-req">*</b></label>
+
+                            <select formControlName="floor">
+                                <option value="">Select floor</option>
+                                <option *ngFor="let item of options.floor" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+
+                            <span class="rm-err"
+                                *ngIf="roomForm.get('floor')?.touched && roomForm.get('floor')?.hasError('required')">
+                                Please select floor.
+                            </span>
+                        </div>
+
+
+
+                        <div class="rs-field">
+                            <label>Ward <b class="rm-req">*</b></label>
+
+                            <select formControlName="ward">
+                                <option value="">Select ward</option>
+                                <option *ngFor="let item of options.ward" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+
+                            <span class="rm-err"
+                                *ngIf="roomForm.get('ward')?.touched && roomForm.get('ward')?.hasError('required')">
+                                Please select ward.
+                            </span>
+                        </div>
+
+                    </div>
+
+                    <!-- <div class="rs-grid-3">
+                        <div class="rs-field">
+                            <label>Ward <b class="rm-req">*</b></label>
+                            <select name="ward" formControlName="ward">
+                                <option value="">Select ward</option>
+                                <option *ngFor="let item of options.ward" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+                    </div> -->
+                </section>
+
+                <!-- Room Type -->
+                <section class="rs-section">
+                    <div class="rs-section-header">
+                        <img src="./assets/images/front-office/images/ic-bed-blue.png" alt="">
+                        <h3>Room Type <b class="rm-req">*</b></h3>
+                    </div>
+
+                    <div class="rm-type-grid">
+
+                        <label class="room-type-option" *ngFor="let item of roomTypes | keyvalue">
+
+                            <input type="radio" name="roomType" [value]="item.key" formControlName="roomType"
+                                (change)="onRoomTypeChange()">
+
+                            <img src="./assets/images/front-office/images/ic-bed-blue.png" alt="">
+                            <h4>{{ item.key }}</h4>
+                            <p>{{ item.value.beds }}</p>
+                            <p>{{ item.value.desc }}</p>
+
+                        </label>
+
+                    </div>
+                </section>
+
+                <!-- Room Status -->
+                <section class="rs-section">
+                    <div class="rs-section-header">
+                        <img src="./assets/images/front-office/images/settings-icon.png" alt="">
+                        <h3>Room Status & Access</h3>
+                    </div>
+
+                    <div class="rs-grid-2">
+
+                        <div class="rs-field">
+                            <label>Room Status *</label>
+                            <select name="roomStatus" formControlName="roomStatus">
+                                <option *ngFor="let item of options.roomStatus" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Gender Restriction</label>
+                            <select name="genderRestriction" formControlName="genderRestriction">
+                                <option *ngFor="let item of options.genderRestriction" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="rs-field">
+                        <label>Description (optional)</label>
+                        <textarea name="description" maxlength="500" formControlName="description"
+                            placeholder="Room description...">
+            </textarea>
+
+                        <div class="notes-count">
+                            {{ descriptionCount }}/500
+                        </div>
+                    </div>
+                </section>
+
+            </section>
+
+            <!-- STEP 2 -->
+            <section class="rs-step-panel" [class.active]="currentStep === 2">
+
+                <section class="rs-section">
+                    <div class="rs-section-header">
+                        <img src="./assets/images/front-office/images/settings-icon.png" alt="">
+                        <h3>Room Configuration</h3>
+                    </div>
+
+                    <div class="rs-grid-3">
+
+                        <div class="rs-field">
+                            <label>Building *</label>
+                            <select name="building2" formControlName="building">
+                                <option value="">Select building</option>
+                                <option *ngFor="let item of options.building" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Floor *</label>
+                            <select name="floor2" formControlName="floor">
+                                <option value="">Select floor</option>
+                                <option *ngFor="let item of options.floor" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Ward *</label>
+                            <select name="ward2" formControlName="ward">
+                                <option value="">Select ward</option>
+                                <option *ngFor="let item of options.ward" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="rs-grid-3">
+
+                        <div class="rs-field">
+                            <label>Room Layout *</label>
+                            <select name="layout" formControlName="layout">
+                                <option *ngFor="let item of options.layout" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Room Size (sq. ft.)</label>
+                            <input type="number" name="roomSize" formControlName="roomSize">
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Number of Doors *</label>
+                            <input type="number" name="doors" min="1" formControlName="doors">
+                        </div>
+
+                    </div>
+
+                    <div class="rs-grid-3">
+
+                        <div class="rs-field">
+                            <label>Room Orientation</label>
+                            <select name="orientation" formControlName="orientation">
+                                <option value="">Not specified</option>
+                                <option *ngFor="let item of options.orientation" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Window View</label>
+                            <select name="windowView" formControlName="windowView">
+                                <option value="">Not specified</option>
+                                <option *ngFor="let item of options.windowView" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="rs-field">
+                            <span class="rm-lbl">Attached Bathroom</span>
+                            <div class="rm-radios">
+                                <label class="rm-check">
+                                    <input type="radio" name="attachedBathroom" value="Yes"
+                                        formControlName="attachedBathroom" (change)="onAttachedBathroomChange('Yes')">
+                                    Yes
+                                </label>
+
+                                <label class="rm-check">
+                                    <input type="radio" name="attachedBathroom" value="No"
+                                        formControlName="attachedBathroom" (change)="onAttachedBathroomChange('No')">
+                                    No
+                                </label>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <section class="rs-section">
+                    <div class="rs-section-header">
+                        <img src="./assets/images/front-office/images/ic-clipboard-blue.png" alt="">
+                        <h3>Room Facilities</h3>
+                    </div>
+
+                    <div class="rm-checks">
+                        <label *ngFor="let item of options.facilities" class="rm-check">
+                            <input type="checkbox" [checked]="isChecked('facilities', item)" (change)="toggleArrayValue(
+      'facilities',
+      item,
+      $any($event.target).checked
+    )" />
+
+                            {{ item }}
+                        </label>
+                    </div>
+                </section>
+
+            </section>
+
+            <!-- STEP 3 -->
+            <section class="rs-step-panel" [class.active]="currentStep === 3">
+
+                <section class="rs-section">
+                    <div class="rs-section-header">
+                        <img src="./assets/images/front-office/images/ic-bed-blue.png" alt="">
+                        <h3>Bed Configuration</h3>
+                    </div>
+
+                    <div class="rs-grid-3">
+
+                        <div class="rs-field">
+                            <label>Total Beds *</label>
+                            <input type="number" name="totalBeds"
+                                [min]="roomTypes[roomForm.get('roomType')?.value || 'Standard'].min"
+                                [max]="roomTypes[roomForm.get('roomType')?.value || 'Standard'].max"
+                                formControlName="totalBeds" (change)="onBedCountChange()">
+                            <span class="rm-hint">{{ bedRange }}</span>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Default Bed Type *</label>
+                            <select name="bedType" formControlName="bedType" (change)="onBedTypeChange()">
+                                <option *ngFor="let item of options.bedType" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Bed Prefix *</label>
+                            <input name="bedPrefix" maxlength="6" formControlName="bedPrefix"
+                                (input)="renderBedNumbers()">
+                        </div>
+
+                    </div>
+
+                    <div class="rs-grid-3">
+
+                        <div class="rs-field">
+                            <label>Numbering Start From *</label>
+                            <input type="number" name="startFrom" min="1" formControlName="startFrom"
+                                (input)="renderBedNumbers()">
+                        </div>
+
+                        <div class="rs-field">
+                            <span class="rm-lbl">Auto-generate Bed Numbers</span>
+                            <label class="rm-check rm-switch">
+                                <input type="checkbox" name="autoNumber" formControlName="autoNumber"
+                                    (change)="renderBedNumbers()">
+                                <span>Generate from room number and prefix</span>
+                            </label>
+                        </div>
+
+                    </div>
+
+                    <div class="rm-table-scroll">
+                        <table class="rm-bedtable">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Bed Number</th>
+                                    <th>Bed Type</th>
+                                    <th>Bed Status</th>
+                                    <th>Cleaning Status</th>
+                                    <th>Patient Status</th>
+                                    <th>Remarks</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <tr *ngFor="let bed of beds; let i = index">
+                                    <td>{{ i + 1 }}</td>
+
+                                    <!-- Bed Number -->
+                                    <td>
+                                        <input type="text" [(ngModel)]="bed.no" [ngModelOptions]="{ standalone: true }"
+                                            [name]="'bedNo' + i" [readonly]="!!roomForm.get('autoNumber')?.value"
+                                            [attr.aria-invalid]="duplicateBedNumbers ? 'true' : null">
+                                    </td>
+
+                                    <!-- Bed Type -->
+                                    <td>
+                                        <select [(ngModel)]="bed.type" [ngModelOptions]="{ standalone: true }"
+                                            [name]="'bedType' + i">
+
+                                            <option *ngFor="let item of options.bedType" [value]="item">
+                                                {{ item }}
+                                            </option>
+                                        </select>
+                                    </td>
+
+                                    <!-- Bed Status -->
+                                    <td>
+                                        <select [(ngModel)]="bed.status" [ngModelOptions]="{ standalone: true }"
+                                            [name]="'bedStatus' + i">
+
+                                            <option *ngFor="let item of options.bedStatus" [value]="item">
+                                                {{ item }}
+                                            </option>
+                                        </select>
+                                    </td>
+
+                                    <!-- Cleaning Status -->
+                                    <td>
+                                        <select [(ngModel)]="bed.cleaningStatus" [ngModelOptions]="{ standalone: true }"
+                                            [name]="'cleaningStatus' + i">
+
+                                            <option *ngFor="let item of options.cleaningStatus" [value]="item">
+                                                {{ item }}
+                                            </option>
+                                        </select>
+                                    </td>
+
+                                    <!-- Patient Status -->
+                                    <td>
+                                        <select [(ngModel)]="bed.patientStatus" [ngModelOptions]="{ standalone: true }"
+                                            [name]="'patientStatus' + i">
+
+                                            <option value="">None</option>
+
+                                            <option *ngFor="let item of options.patientStatus" [value]="item">
+                                                {{ item }}
+                                            </option>
+                                        </select>
+                                    </td>
+
+                                    <!-- Remarks -->
+                                    <td>
+                                        <input type="text" [(ngModel)]="bed.remarks"
+                                            [ngModelOptions]="{ standalone: true }" [name]="'bedRemarks' + i"
+                                            maxlength="120" placeholder="Optional">
+                                    </td>
+
+                                    <!-- Actions -->
+                                    <td>
+                                        <button type="button" class="rm-act rm-act--danger" (click)="removeBed(i)">
+                                            Remove
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+
+                    <span class="rm-err" *ngIf="duplicateBedNumbers">
+                        Bed numbers must be unique and cannot be empty.
+                    </span>
+
+                </section>
+
+                <section class="rs-section">
+                    <div class="rs-section-header">
+                        <img src="./assets/images/front-office/images/settings-icon.png" alt="">
+                        <h3>Bed Amenities (optional)</h3>
+                    </div>
+
+                    <div class="rm-checks">
+                        <label class="rm-check" *ngFor="let item of options.bedAmenities">
+                            <input type="checkbox" [checked]="isChecked('bedAmenities', item)"
+                                (change)="toggleArrayValue('bedAmenities', item, $any($event.target).checked)">
+                            <span>{{ item }}</span>
+                        </label>
+                    </div>
+
+                    <div class="rs-field" *ngIf="isChecked('bedAmenities', 'Other (Specify)')">
+                        <label>Other amenity</label>
+                        <input name="bedAmenityOther" formControlName="bedAmenityOther">
+                    </div>
+                </section>
+
+            </section>
+
+            <!-- STEP 4 -->
+            <section class="rs-step-panel" [class.active]="currentStep === 4">
+
+                <section class="rs-section">
+                    <div class="rs-section-header">
+                        <img src="./assets/images/front-office/images/ic-steth-blue.png" alt="">
+                        <h3>Clinical Attributes</h3>
+                    </div>
+
+                    <p class="rm-hint rm-hint--block">
+                        These are operational settings maintained by the Front Office.
+                        They do not represent clinical certification or verification of the room.
+                    </p>
+
+                    <div class="rs-grid-3">
+
+                        <div class="rs-field">
+                            <label>Gender Restriction</label>
+                            <select name="genderRestriction4" formControlName="genderRestriction">
+                                <option *ngFor="let item of options.genderRestriction" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Patient Suitability</label>
+                            <select name="patientCategory" formControlName="patientCategory">
+                                <option *ngFor="let item of options.patientCategory" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Infection-control Requirement</label>
+                            <select name="infection" formControlName="infection">
+                                <option *ngFor="let item of options.infection" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="rs-grid-3">
+
+                        <div class="rs-field">
+                            <span class="rm-lbl">Isolation Room</span>
+                            <label class="rm-check">
+                                <input type="radio" name="isolation" value="Yes" formControlName="isolation"
+                                    (change)="onIsolationChange()"> Yes
+                            </label>
+                            <label class="rm-check">
+                                <input type="radio" name="isolation" value="No" formControlName="isolation"
+                                    (change)="onIsolationChange()"> No
+                            </label>
+                        </div>
+
+                        <div class="rs-field">
+                            <span class="rm-lbl">Negative Pressure</span>
+
+                            <label class="rm-check">
+                                <input type="radio" name="negativePressure" value="Yes"
+                                    formControlName="negativePressure">
+                                Yes
+                            </label>
+
+                            <label class="rm-check">
+                                <input type="radio" name="negativePressure" value="No"
+                                    formControlName="negativePressure">
+                                No
+                            </label>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Oxygen Availability</label>
+                            <select name="oxygen" formControlName="oxygen">
+                                <option *ngFor="let item of options.oxygen" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="rs-grid-3">
+                        <div class="rs-field">
+                            <label>Emergency Equipment</label>
+                            <select name="emergencyEquipment" formControlName="emergencyEquipment">
+                                <option *ngFor="let item of options.emergencyEquipment" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="rs-field">
+                        <span class="rm-lbl">Accessibility Features</span>
+
+                        <div class="rm-checks">
+                            <label class="rm-check" *ngFor="let item of options.accessibility">
+                                <input type="checkbox" [checked]="isChecked('accessibility', item)"
+                                    (change)="toggleArrayValue('accessibility', item, $any($event.target).checked)">
+                                <span>{{ item }}</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="rs-field rm-gap">
+                        <label>Clinical Notes (optional)</label>
+                        <textarea name="clinicalNotes" maxlength="500" formControlName="clinicalNotes"></textarea>
+                    </div>
+
+                </section>
+            </section>
+
+            <!-- STEP 5 -->
+            <section class="rs-step-panel" [class.active]="currentStep === 5">
+
+                <section class="rs-section">
+                    <div class="rs-section-header">
+                        <img src="./assets/images/front-office/images/card.png" alt="">
+                        <h3>Tariff & Billing</h3>
+                    </div>
+
+                    <div class="rs-grid-3">
+
+                        <div class="rs-field">
+                            <label>Billing Category *</label>
+                            <select name="billingCategory" formControlName="billingCategory"
+                                (change)="billTouched = true">
+                                <option *ngFor="let item of options.billingCategory" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Daily Room Charge (₹) *</label>
+                            <input type="number" name="dailyCharge" min="0" step="0.01" formControlName="dailyCharge">
+                            <span class="rm-hint">{{ chargeFormatted }}</span>
+                            <span class="rm-err" *ngIf="getControlError('dailyCharge')">
+                                {{ getControlError('dailyCharge') }}
+                            </span>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Currency</label>
+                            <input value="INR (₹)" readonly>
+                        </div>
+
+                    </div>
+
+                    <div class="rs-grid-3">
+
+                        <div class="rs-field">
+                            <label>Applicable Tariff / Rate Plan *</label>
+                            <select name="ratePlan" formControlName="ratePlan">
+                                <option *ngFor="let item of options.ratePlan" [value]="item">
+                                    {{ item }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Effective From *</label>
+                            <input type="date" name="effectiveFrom" formControlName="effectiveFrom">
+                        </div>
+
+                        <div class="rs-field">
+                            <label>Effective To (if applicable)</label>
+                            <input type="date" name="effectiveTo" formControlName="effectiveTo">
+                        </div>
+
+                    </div>
+
+                    <div class="rs-grid-3">
+                        <div class="rs-field">
+                            <label>Additional Charges (₹, optional)</label>
+                            <input type="number" name="additionalCharges" formControlName="additionalCharges">
+                        </div>
+                    </div>
+
+                    <div class="rs-field">
+                        <label>Billing Notes (optional)</label>
+                        <textarea name="billingNotes" maxlength="500" formControlName="billingNotes"></textarea>
+                    </div>
+
+                </section>
+            </section>
+
+
+
+            <!-- Footer -->
+            <div class="rs-form-footer">
+
+                <div class="rs-step-count">
+                    Step {{ currentStep }} of {{ totalSteps }}
+                </div>
+
+                <div class="rs-footer-actions">
+
+                    <button type="button" class="btn-outline" (click)="cancel()">
+                        Cancel
+                    </button>
+
+                    <button type="button" class="btn-outline" *ngIf="currentStep > 1" (click)="previousStep()">
+                        Back
+                    </button>
+
+                    <button type="button" class="btn-outline" *ngIf="!editing" (click)="saveDraft()">
+                        Save as Draft
+                    </button>
+
+                    <button type="button" class="btn-primary" *ngIf="currentStep < 5" (click)="nextStep()">
+                        Continue
+                    </button>
+
+                    <button type="button" class="btn-primary" *ngIf="currentStep === 5" (click)="saveRoom()">
+                        {{ editing ? 'Update Room' : 'Save Room' }}
+                    </button>
+
+                </div>
+            </div>
+
+        </form>
+    </section>
+</main>

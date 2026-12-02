@@ -1,0 +1,418 @@
+<main class="dashboard-container cl-page">
+
+    <!-- Notice -->
+    <div class="rm-notice" *ngIf="showNotice" [ngClass]="'rm-notice--' + noticeType" role="status">
+
+        <span>{{ noticeMessage }}</span>
+
+        <a *ngIf="draftAvailable && noticeType === 'info'" href="javascript:void(0)" (click)="resumeDraft()">
+            Resume draft
+        </a>
+
+        <button type="button" (click)="closeNotice()">×</button>
+    </div>
+
+    <!-- Header -->
+    <header class="cl-pagehead">
+
+        <div class="cl-pagehead__main">
+
+            <span class="cl-pagehead__icon">
+                <img src="./assets/images/front-office/images/ic-bed-blue.png" alt="" width="28" height="28">
+            </span>
+
+            <div>
+                <h1>Room Master</h1>
+                <p>Facility Management · Room Master</p>
+            </div>
+
+        </div>
+
+    </header>
+
+    <!-- Room List -->
+    <section class="cl-card rm-card">
+
+        <div class="cl-card__head">
+            <h2>Room List</h2>
+
+            <button type="button" class="cl-btn cl-btn--primary" (click)="createRoom()">
+                + New Room
+            </button>
+        </div>
+
+        <!-- Filters -->
+        <form class="rm-filters" (ngSubmit)="searchRooms()">
+
+            <div class="rm-filter">
+                <label for="fltFacility">Facility</label>
+
+                <select id="fltFacility" name="facility" [(ngModel)]="selectedFacility" (change)="applyFilters()">
+
+                    <option *ngFor="let facility of facilities" [value]="facility">
+                        {{ facility }}
+                    </option>
+
+                </select>
+            </div>
+
+            <div class="rm-filter">
+                <label for="fltWard">Ward</label>
+
+                <select id="fltWard" name="ward" [(ngModel)]="selectedWard" (change)="applyFilters()">
+
+                    <option value="">All Wards</option>
+
+                    <option *ngFor="let ward of wards" [value]="ward">
+                        {{ ward }}
+                    </option>
+
+                </select>
+            </div>
+
+            <div class="rm-filter">
+                <label for="fltType">Room Type</label>
+
+                <select id="fltType" name="type" [(ngModel)]="selectedType" (change)="applyFilters()">
+
+                    <option value="">All Types</option>
+
+                    <option *ngFor="let type of roomTypes" [value]="type">
+                        {{ type }}
+                    </option>
+
+                </select>
+            </div>
+
+            <div class="rm-filter rm-filter--search">
+                <label for="fltSearch">Search by Room No / Name</label>
+
+                <input id="fltSearch" type="search" name="searchText" [(ngModel)]="searchText" placeholder="Search..."
+                    autocomplete="off">
+            </div>
+
+            <button type="submit" class="rm-btn rm-btn--primary rm-btn--icon" aria-label="Search">
+
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M20 20l-3.5-3.5" />
+                </svg>
+
+            </button>
+
+            <button type="button" class="rm-btn rm-btn--ghost" (click)="resetFilters()">
+                Reset
+            </button>
+
+        </form>
+
+        <!-- Table -->
+        <div class="cl-table-wrap">
+
+            <table class="cl-table rm-table">
+
+                <thead>
+                    <tr>
+                        <th>Room No</th>
+                        <th>Room Name</th>
+                        <th>Ward</th>
+                        <th>Room Type</th>
+                        <th class="cl-num">Beds</th>
+                        <th>Room Status</th>
+                        <th>Bed Status</th>
+                        <th>Cleaning Status</th>
+                        <th>Patient Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <tr *ngFor="let room of paginatedRooms">
+
+                        <td data-label="Room No">{{ room.roomNo }}</td>
+
+                        <td data-label="Room Name">{{ room.roomName }}</td>
+
+                        <td data-label="Ward">{{ room.ward }}</td>
+
+                        <td data-label="Room Type">{{ room.roomType }}</td>
+
+                        <td data-label="Beds" class="cl-num">
+                            {{ room.beds?.length || room.totalBeds || 0 }}
+                        </td>
+
+                        <td data-label="Room Status">
+                            <span class="rm-status" [ngClass]="'rm-status--' + getStatusClass(getRoomStatus(room))">
+                                <i></i>
+                                {{ getRoomStatus(room) }}
+                            </span>
+                        </td>
+
+                        <!-- Bed Status -->
+                        <td data-label="Bed Status" class="rm-status-cell">
+
+                            <ng-container
+                                *ngFor="let item of getGroupedStatuses(room.beds || [], 'bed'); let last = last">
+
+                                <span class="rm-status" [ngClass]="'rm-status--' + getStatusClass(item.value)">
+
+                                    <i></i>
+                                    {{ item.value }}
+
+                                    <span class="rm-status__count" *ngIf="item.count > 1">
+                                        ×{{ item.count }}
+                                    </span>
+
+                                </span>
+
+                                <span *ngIf="!last" class="rm-status__separator">, </span>
+
+                            </ng-container>
+
+                            <span *ngIf="!room.beds?.length" class="rm-status rm-status--empty">—</span>
+
+                        </td>
+
+                        <!-- Cleaning Status -->
+                        <td data-label="Cleaning Status" class="rm-status-cell">
+
+                            <ng-container
+                                *ngFor="let item of getGroupedStatuses(room.beds || [], 'cleaning'); let last = last">
+
+                                <span class="rm-status" [ngClass]="'rm-status--' + getStatusClass(item.value)">
+
+                                    <i></i>
+                                    {{ item.value }}
+
+                                    <span class="rm-status__count" *ngIf="item.count > 1">
+                                        ×{{ item.count }}
+                                    </span>
+
+                                </span>
+
+                                <span *ngIf="!last" class="rm-status__separator">, </span>
+
+                            </ng-container>
+
+                            <span *ngIf="!room.beds?.length" class="rm-status rm-status--empty">—</span>
+
+                        </td>
+
+                        <!-- Patient Status -->
+                        <td data-label="Patient Status" class="rm-status-cell">
+
+                            <ng-container
+                                *ngFor="let item of getGroupedStatuses(room.beds || [], 'patient'); let last = last">
+
+                                <span class="rm-status" [ngClass]="'rm-status--' + getStatusClass(item.value)">
+
+                                    <i></i>
+                                    {{ item.value }}
+
+                                    <span class="rm-status__count" *ngIf="item.count > 1">
+                                        ×{{ item.count }}
+                                    </span>
+
+                                </span>
+
+                                <span *ngIf="!last" class="rm-status__separator">, </span>
+
+                            </ng-container>
+
+                            <span *ngIf="!getGroupedStatuses(room.beds || [], 'patient').length"
+                                class="rm-status rm-status--empty">—</span>
+
+                        </td>
+
+                        <!-- Actions -->
+                        <td data-label="Actions" class="rm-actions cl-actions-col">
+
+                            <button type="button" class="rm-act" title="View" aria-label="View room"
+                                (click)="viewRoom(room)">
+
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+
+                            </button>
+
+                            <button type="button" class="rm-act" title="Edit" aria-label="Edit room"
+                                (click)="editRoom(room)">
+
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6" />
+                                    <path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z" />
+                                </svg>
+
+                            </button>
+
+                            <button type="button" class="rm-act rm-act--danger" title="Delete" aria-label="Delete room"
+                                (click)="confirmDelete(room)">
+
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
+                                </svg>
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                    <tr *ngIf="!paginatedRooms.length">
+                        <td colspan="10" class="rm-empty">
+                            <strong>No rooms match your filters.</strong>
+                            <br>
+                            Try a different ward, room type, or search term, or reset the filters.
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- Pagination -->
+        <div class="cl-table-foot">
+
+            <span class="cl-showing">{{ showingText }}</span>
+
+            <div class="cl-pagination">
+
+                <button type="button" class="cl-pg" [disabled]="currentPage === 1"
+                    (click)="changePage(currentPage - 1)">
+                    ‹
+                </button>
+
+                <button type="button" class="cl-pg" *ngFor="let page of pageNumbers"
+                    [class.is-current]="page === currentPage" [attr.aria-current]="page === currentPage ? 'page' : null"
+                    (click)="changePage(page)">
+
+                    {{ page }}
+
+                </button>
+
+                <button type="button" class="cl-pg" [disabled]="currentPage === totalPages"
+                    (click)="changePage(currentPage + 1)">
+                    ›
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+<!-- Room Details Modal -->
+<div class="rm-modal" *ngIf="showDetailsModal && selectedRoom" (click)="closeDetails()">
+
+    <div class="rm-modal__card rm-modal__card--wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+
+        <h3>Room {{ selectedRoom.roomNo }}</h3>
+
+        <dl class="rm-dl">
+
+            <dt>Room ID</dt>
+            <dd>{{ selectedRoom.id }}</dd>
+
+            <dt>Room Name</dt>
+            <dd>{{ selectedRoom.roomName }}</dd>
+
+            <dt>Facility</dt>
+            <dd>
+                {{ selectedRoom.facility }} ·
+                {{ selectedRoom.building }} ·
+                Floor {{ selectedRoom.floor }}
+            </dd>
+
+            <dt>Ward</dt>
+            <dd>{{ selectedRoom.ward }}</dd>
+
+            <dt>Room Type</dt>
+            <dd>{{ selectedRoom.roomType }}</dd>
+
+            <dt>Room Status</dt>
+            <dd>{{ getRoomStatus(selectedRoom) }}</dd>
+
+            <dt>Gender Restriction</dt>
+            <dd>{{ selectedRoom.genderRestriction || '—' }}</dd>
+
+            <dt>Facilities</dt>
+            <dd>{{ selectedRoom.facilities?.join(', ') || '—' }}</dd>
+
+            <dt>Beds and Statuses</dt>
+            <dd>
+
+                <div class="rm-bed-detail" *ngFor="let bed of selectedRoom.beds">
+
+                    <strong>{{ bed.no || 'Bed' }}</strong>
+                    <span>{{ bed.type || '—' }}</span>
+                    <span>Bed: {{ bed.status || 'Available' }}</span>
+                    <span>Cleaning: {{ bed.cleaningStatus || 'Clean' }}</span>
+                    <span>Patient: {{ bed.patientStatus || '—' }}</span>
+
+                </div>
+
+            </dd>
+
+            <dt>Daily Room Charge</dt>
+            <dd>{{ money(selectedRoom.dailyCharge ?? 0) }}</dd>
+
+            <dt>Tariff</dt>
+            <dd>
+                {{ selectedRoom.ratePlan }}
+                ({{ selectedRoom.billingCategory }})
+            </dd>
+
+            <dt>Description</dt>
+            <dd>{{ selectedRoom.description || '—' }}</dd>
+
+        </dl>
+
+        <div class="rm-modal__actions">
+            <button type="button" class="rm-btn rm-btn--primary" (click)="closeDetails()">
+                Close
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="rm-modal" *ngIf="showDeleteModal && selectedRoom" (click)="cancelDelete()">
+
+    <div class="rm-modal__card" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+
+        <h3>Delete room?</h3>
+
+        <p>
+            Room {{ selectedRoom.roomNo }}
+            ({{ selectedRoom.roomName }}) and its bed configuration
+            will be permanently removed.
+        </p>
+
+        <div class="rm-modal__actions">
+
+            <button type="button" class="rm-btn rm-btn--ghost" (click)="cancelDelete()">
+                Cancel
+            </button>
+
+            <button type="button" class="rm-btn rm-btn--danger" (click)="deleteRoom()">
+                Delete
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
