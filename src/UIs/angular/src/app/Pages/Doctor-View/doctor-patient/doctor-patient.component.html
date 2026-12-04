@@ -1,0 +1,858 @@
+<main class="dashboard-container dc-container">
+
+    <section class="dashboard-card dc-panel">
+
+        <div class="card-header">
+            <h3>PATIENTS</h3>
+        </div>
+
+        <!-- Notification -->
+        <div class="dc-notice" *ngIf="notice" role="status">
+            {{ notice }}
+        </div>
+
+        <!-- Patient Tabs -->
+        <div class="dc-pt-screen">
+
+            <div class="dc-pt-tabs" role="tablist">
+
+                <button *ngFor="let tab of tabs" type="button" class="dc-pt-tab" [class.active]="activeTab === tab.key"
+                    [attr.aria-selected]="activeTab === tab.key" (click)="selectTab(tab.key)">
+
+                    {{ tab.label }}
+
+                </button>
+
+            </div>
+
+            <!-- 1. PATIENT INFO -->
+            <div class="dc-pt-panel" *ngIf="activeTab === 'info'" role="tabpanel">
+
+                <div class="dc-pt-form">
+
+                    <div class="dc-pt-row single">
+
+                        <div class="dc-field">
+                            <label>Patient Name</label>
+
+                            <input type="text" [value]="patient.name" readonly>
+                        </div>
+
+                    </div>
+
+                    <div class="dc-pt-row">
+
+                        <div class="dc-field compact">
+                            <label>Age</label>
+
+                            <input type="text" [value]="patient.age + ' years'" readonly>
+                        </div>
+
+                        <div class="dc-field compact">
+                            <label>Gender</label>
+
+                            <input type="text" [value]="patient.gender" readonly>
+                        </div>
+
+                    </div>
+
+                    <div class="dc-pt-row">
+
+                        <div class="dc-field">
+                            <label>Mobile Number</label>
+
+                            <input type="text" [value]="patient.mobile || 'Not provided'" readonly>
+                        </div>
+
+                        <div class="dc-field">
+                            <label>Email Address</label>
+
+                            <input type="text" [value]="patient.email || 'Not provided'" readonly>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Vitals -->
+                <div class="dc-vitals">
+
+                    <div class="dc-vitals-head">
+                        Vitals and Purpose
+                    </div>
+
+                    <div class="dc-vitals-body">
+
+                        <div class="dc-vitals-grid">
+
+                            <div class="dc-vitals-col">
+
+                                <div class="dc-field">
+                                    <label>Weight</label>
+
+                                    <div class="dc-unit">
+                                        <input type="text" [(ngModel)]="patient.weight">
+                                        <span>kg</span>
+                                    </div>
+                                </div>
+
+                                <div class="dc-field">
+                                    <label>Height</label>
+
+                                    <div class="dc-unit">
+                                        <input type="text" [(ngModel)]="patient.height">
+                                        <span>cm</span>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="dc-vitals-col">
+
+                                <div class="dc-field">
+                                    <label>Blood Pressure</label>
+
+                                    <div class="dc-unit">
+                                        <input type="text" [(ngModel)]="patient.bloodPressure">
+                                        <span>mmHg</span>
+                                    </div>
+                                </div>
+
+                                <div class="dc-field">
+                                    <label>Blood Sugar</label>
+
+                                    <div class="dc-unit">
+                                        <input type="text" [(ngModel)]="patient.bloodSugar">
+                                        <span>mg/dL</span>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="dc-field dc-purpose">
+                            <label>Purpose</label>
+
+                            <input type="text" [(ngModel)]="patient.purpose">
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- 2. OBSERVATION AND PRESCRIPTION -->
+            <div class="dc-pt-panel" *ngIf="activeTab === 'observation'" role="tabpanel">
+
+                <div class="dc-pt-summary-row">
+
+                    <div class="dc-pt-summary-field">
+                        <label>Patient Name</label>
+
+                        <input type="text" [value]="patient.name" readonly>
+                    </div>
+
+                    <div class="dc-pt-summary-field">
+                        <label>Age</label>
+
+                        <input type="text" [value]="patient.age + ' years'" readonly>
+                    </div>
+
+                </div>
+
+                <div class="dc-pt-editor-grid">
+
+                    <div class="dc-pt-editor-field">
+
+                        <label>Observation</label>
+
+                        <textarea rows="4" [(ngModel)]="observation" placeholder="Enter clinical observations">
+            </textarea>
+
+                    </div>
+
+                    <div class="dc-pt-editor-field">
+
+                        <label>Treatment</label>
+
+                        <textarea rows="4" [(ngModel)]="treatment" placeholder="Enter treatment details">
+            </textarea>
+
+                    </div>
+
+                    <div class="dc-pt-editor-field">
+
+                        <label>Suggestion</label>
+
+                        <textarea rows="4" [(ngModel)]="suggestion" placeholder="Enter suggestions">
+            </textarea>
+
+                    </div>
+
+                    <div class="dc-pt-editor-field">
+
+                        <label>Prescription</label>
+
+                        <textarea rows="4" [(ngModel)]="prescription" placeholder="Enter prescription">
+            </textarea>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- 3. TESTS AND SCANS -->
+            <div class="dc-pt-panel" *ngIf="activeTab === 'tests'" role="tabpanel">
+
+                <div class="dc-pt-section-heading">
+
+                    <div>
+                        <h4>Tests and Scans</h4>
+
+                        <p>
+                            View and manage patient tests and scans.
+                        </p>
+                    </div>
+
+                    <button type="button" class="dc-pt-small-button" (click)="openAddTest()">
+
+                        <span>+</span> Add Test
+
+                    </button>
+
+                </div>
+
+                <div class="dc-table-wrap dc-pt-table">
+
+                    <table class="dc-table">
+
+                        <thead>
+                            <tr>
+                                <th>Test / Scan Name</th>
+                                <th>Requested Date</th>
+                                <th>Result</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            <tr *ngFor="let test of tests; trackBy: trackByIndex">
+
+                                <td>{{ test.name }}</td>
+
+                                <td>{{ test.date }}</td>
+
+                                <td>{{ test.result }}</td>
+
+                                <td>
+                                    <span class="badge" [class.completed]="test.status === 'Completed'"
+                                        [class.waiting]="test.status !== 'Completed'">
+
+                                        {{ test.status }}
+
+                                    </span>
+                                </td>
+
+                            </tr>
+
+                            <tr *ngIf="tests.length === 0">
+                                <td colspan="4" class="dc-empty">
+                                    No tests or scans found.
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <!-- 4. HISTORY -->
+            <div class="dc-pt-panel" *ngIf="activeTab === 'history'" role="tabpanel">
+
+                <div class="dc-pt-section-heading">
+
+                    <div>
+                        <h4>Patient History</h4>
+
+                        <p>
+                            Previous consultation records.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="dc-table-wrap dc-pt-table">
+
+                    <table class="dc-table">
+
+                        <thead>
+                            <tr>
+                                <th>Visited Date and Time</th>
+                                <th>Doctor Name</th>
+                                <th>Purpose</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            <tr *ngFor="let item of history; trackBy: trackByIndex">
+
+                                <td>{{ item.date }}</td>
+
+                                <td>{{ item.doctor }}</td>
+
+                                <td>{{ item.purpose }}</td>
+
+                                <td>
+                                    <button type="button" class="dc-pt-link-button" (click)="openHistoryDetails(item)">
+
+                                        View Details
+
+                                    </button>
+                                </td>
+
+                            </tr>
+
+                            <tr *ngIf="history.length === 0">
+                                <td colspan="4" class="dc-empty">
+                                    No history records found.
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <!-- 5. REFERRALS -->
+            <div class="dc-pt-panel" *ngIf="activeTab === 'referrals'" role="tabpanel">
+
+                <div class="dc-pt-section-heading">
+
+                    <div>
+                        <h4>Refer Patient</h4>
+
+                        <p>
+                            Select a doctor to refer this patient.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="dc-pt-form">
+
+                    <div class="dc-pt-row">
+
+                        <div class="dc-field">
+                            <label>Patient Name</label>
+
+                            <input type="text" [value]="patient.name" readonly>
+                        </div>
+
+                        <div class="dc-field compact">
+                            <label>Age</label>
+
+                            <input type="text" [value]="patient.age + ' years'" readonly>
+                        </div>
+
+                    </div>
+
+                    <div class="dc-pt-row">
+
+                        <div class="dc-field">
+
+                            <label>Specialisation</label>
+
+                            <select [(ngModel)]="selectedSpecialisation">
+
+                                <option value="">
+                                    All Specialisations
+                                </option>
+
+                                <option *ngFor="let item of specialisations" [value]="item">
+
+                                    {{ item }}
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Doctor Directory -->
+                <div class="dc-table-wrap dc-pt-table">
+
+                    <table class="dc-table">
+
+                        <thead>
+                            <tr>
+                                <th>Doctor Name</th>
+                                <th>Address</th>
+                                <th>Phone Number</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            <tr *ngFor="let doctor of filteredDoctors; trackBy: trackByIndex"
+                                [class.dc-pt-selected]="selectedDoctor === doctor" (click)="chooseDoctor(doctor)">
+
+                                <td>
+                                    <label class="dc-pt-doctor-pick">
+
+                                        <input type="radio" name="doctorSelection" [checked]="selectedDoctor === doctor"
+                                            (click)="$event.stopPropagation()" (change)="chooseDoctor(doctor)">
+
+                                        {{ doctor.name }}
+
+                                    </label>
+                                </td>
+
+                                <td>{{ doctor.address }}</td>
+
+                                <td>{{ doctor.phone }}</td>
+
+                                <td>
+                                    <button type="button" class="dc-pt-link-button"
+                                        (click)="$event.stopPropagation(); openDoctorDetails(doctor)">
+
+                                        Detail
+
+                                    </button>
+                                </td>
+
+                            </tr>
+
+                            <tr *ngIf="filteredDoctors.length === 0">
+                                <td colspan="4" class="dc-empty">
+                                    No doctors available.
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p class="dc-pt-error" *ngIf="referralError" role="alert">
+
+                    {{ referralError }}
+
+                </p>
+
+                <div class="dc-pt-refer-row">
+
+                    <div class="dc-pt-editor-field">
+
+                        <label>Referral Procedure</label>
+
+                        <textarea rows="3" [(ngModel)]="referralProcedure" placeholder="Enter referral procedure">
+            </textarea>
+
+                    </div>
+
+                    <button type="button" class="dc-pt-small-button" (click)="referPatient()">
+
+                        Refer Patient
+
+                    </button>
+
+                </div>
+
+                <!-- Referral Records -->
+                <div class="dc-pt-section-heading dc-pt-records-heading">
+
+                    <div>
+                        <h4>Referral Records</h4>
+
+                        <p>
+                            Patient referral details.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="dc-table-wrap dc-pt-table">
+
+                    <table class="dc-table">
+
+                        <thead>
+                            <tr>
+                                <th>Receiving Doctor</th>
+                                <th>Department</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            <tr *ngFor="let referral of referrals; trackBy: trackByIndex">
+
+                                <td>
+                                    {{ referral.receivingDoctor || '---' }}
+                                </td>
+
+                                <td>
+                                    {{ referral.department || '---' }}
+                                </td>
+
+                                <td>{{ referral.status }}</td>
+
+                            </tr>
+
+                            <tr *ngIf="referrals.length === 0">
+                                <td colspan="3" class="dc-empty">
+                                    No referral records found.
+                                </td>
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <!-- Bottom Actions -->
+            <div class="dc-pt-actions">
+
+                <button type="button" class="dc-pt-action dc-pt-back" [disabled]="currentTabIndex === 0"
+                    (click)="previousTab()">
+
+                    Back
+
+                </button>
+
+                <button type="button" class="dc-pt-action dc-pt-save" (click)="saveDraft()">
+
+                    Save Draft
+
+                </button>
+
+                <button type="button" class="dc-pt-action dc-pt-next" (click)="nextTab()">
+
+                    {{ currentTabIndex === tabs.length - 1
+                    ? 'Complete Consultation'
+                    : 'Continue →' }}
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<!-- ================================= -->
+<!-- ADD TEST MODAL -->
+<!-- ================================= -->
+
+<div class="dc-pt-modal" *ngIf="modalType === 'test'">
+
+    <div class="dc-pt-dialog" role="dialog" aria-modal="true">
+
+        <button type="button" class="dc-pt-dialog-close" (click)="closeModal()">
+
+            &times;
+
+        </button>
+
+        <h3>Add Test</h3>
+
+        <p class="dc-pt-dialog-sub">
+            Add a test or scan for this patient.
+        </p>
+
+        <form (ngSubmit)="addTest()" novalidate>
+
+            <div class="dc-pt-form-field">
+
+                <label>Test / Scan *</label>
+
+                <input type="text" name="testName" [(ngModel)]="testName" placeholder="Enter test name">
+
+                <p class="dc-pt-error" *ngIf="testNameError">
+                    {{ testNameError }}
+                </p>
+
+            </div>
+
+            <div class="dc-pt-form-field">
+
+                <label>Requested Date *</label>
+
+                <input type="date" name="testDate" [(ngModel)]="testDate">
+
+                <p class="dc-pt-error" *ngIf="testDateError">
+                    {{ testDateError }}
+                </p>
+
+            </div>
+
+            <div class="dc-pt-form-field">
+
+                <label>Clinical Notes</label>
+
+                <textarea rows="3" name="testNotes" [(ngModel)]="testNotes" placeholder="Enter clinical notes">
+        </textarea>
+
+            </div>
+
+            <div class="dc-pt-dialog-actions">
+
+                <button type="button" class="dc-pt-dialog-btn" (click)="closeModal()">
+
+                    Cancel
+
+                </button>
+
+                <button type="submit" class="dc-pt-dialog-btn primary">
+
+                    Add Test
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- ================================= -->
+<!-- DOCTOR DETAILS MODAL -->
+<!-- ================================= -->
+
+<div class="dc-pt-modal" *ngIf="modalType === 'doctor' && detailDoctor">
+
+    <div class="dc-pt-dialog" role="dialog" aria-modal="true">
+
+        <button type="button" class="dc-pt-dialog-close" (click)="closeModal()">
+
+            &times;
+
+        </button>
+
+        <h3>Doctor Details</h3>
+
+        <p class="dc-pt-dialog-sub">
+            Doctor profile and contact information.
+        </p>
+
+        <dl class="dc-pt-detail-list">
+
+            <div>
+                <dt>Doctor Name</dt>
+                <dd>{{ detailDoctor.name }}</dd>
+            </div>
+
+            <div>
+                <dt>Specialisation</dt>
+                <dd>{{ detailDoctor.specialisation }}</dd>
+            </div>
+
+            <div>
+                <dt>Address</dt>
+                <dd>{{ detailDoctor.address }}</dd>
+            </div>
+
+            <div>
+                <dt>Phone Number</dt>
+                <dd>{{ detailDoctor.phone }}</dd>
+            </div>
+
+            <div>
+                <dt>Email</dt>
+                <dd>{{ detailDoctor.email }}</dd>
+            </div>
+
+            <div>
+                <dt>Consulting Hours</dt>
+                <dd>{{ detailDoctor.hours }}</dd>
+            </div>
+
+        </dl>
+
+        <div class="dc-pt-dialog-actions">
+
+            <button type="button" class="dc-pt-dialog-btn" (click)="closeModal()">
+
+                Close
+
+            </button>
+
+            <button type="button" class="dc-pt-dialog-btn primary" (click)="chooseDoctor(detailDoctor); closeModal()">
+
+                Select Doctor
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ================================= -->
+<!-- CONSULTATION COMPLETED MODAL -->
+<!-- ================================= -->
+
+<div class="dc-pt-modal" *ngIf="modalType === 'complete'">
+
+    <div class="dc-pt-dialog center" role="dialog" aria-modal="true">
+
+        <div class="dc-pt-complete-icon">
+            &#10003;
+        </div>
+
+        <h3>Consultation Completed</h3>
+
+        <p class="dc-pt-dialog-sub">
+
+            Consultation for
+            <strong>{{ patient.name }}</strong>
+            has been completed.
+
+        </p>
+
+        <div class="dc-pt-dialog-actions">
+
+            <button type="button" class="dc-pt-dialog-btn primary" (click)="goToAppointments()">
+
+                Back to Appointment List
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ================================= -->
+<!-- HISTORY DETAILS MODAL -->
+<!-- ================================= -->
+
+<div class="dc-pt-modal" *ngIf="modalType === 'history' && selectedHistory">
+
+    <div class="dc-pt-dialog wide" role="dialog" aria-modal="true">
+
+        <button type="button" class="dc-pt-dialog-close" (click)="closeModal()">
+
+            &times;
+
+        </button>
+
+        <h3>Consultation Details</h3>
+
+        <p class="dc-pt-dialog-sub">
+            Previous patient consultation details.
+        </p>
+
+        <div class="dc-pt-detail-meta">
+
+            <div>
+                <strong>Visited Date:</strong>
+                {{ selectedHistory.date }}
+            </div>
+
+            <div>
+                <strong>Doctor:</strong>
+                {{ selectedHistory.doctor }}
+            </div>
+
+            <div>
+                <strong>Purpose:</strong>
+                {{ selectedHistory.purpose }}
+            </div>
+
+        </div>
+
+        <h4>Patient Vitals</h4>
+
+        <dl class="dc-pt-detail-vitals">
+
+            <div>
+                <dt>Weight</dt>
+                <dd>{{ selectedHistory.weight }}</dd>
+            </div>
+
+            <div>
+                <dt>Height</dt>
+                <dd>{{ selectedHistory.height }}</dd>
+            </div>
+
+            <div>
+                <dt>Blood Pressure</dt>
+                <dd>{{ selectedHistory.bloodPressure }}</dd>
+            </div>
+
+            <div>
+                <dt>Blood Sugar</dt>
+                <dd>{{ selectedHistory.bloodSugar }}</dd>
+            </div>
+
+        </dl>
+
+        <dl class="dc-pt-detail-list">
+
+            <div>
+                <dt>Observation</dt>
+                <dd>{{ selectedHistory.observation }}</dd>
+            </div>
+
+            <div>
+                <dt>Treatment</dt>
+                <dd>{{ selectedHistory.treatment }}</dd>
+            </div>
+
+            <div>
+                <dt>Suggestion</dt>
+                <dd>{{ selectedHistory.suggestion }}</dd>
+            </div>
+
+            <div>
+                <dt>Prescription</dt>
+                <dd>{{ selectedHistory.prescription }}</dd>
+            </div>
+
+        </dl>
+
+        <div class="dc-pt-dialog-actions">
+
+            <button type="button" class="dc-pt-dialog-btn primary" (click)="closeModal()">
+
+                Close
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>

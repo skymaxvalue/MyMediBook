@@ -18,6 +18,8 @@ export const NAV_ITEMS: NavItem[] = [
   { key: "doctor-schedule", path: "doctor-schedule" },
   { key: "reports", path: "reports" },
   { key: "settings", path: "settings" },
+  { key: "doctor-dashboard", path: 'dashboard' },
+  { key: 'inpatient', path: "inpatient" }
 ];
 
 export const navUrl = (item: NavItem): string => `${BASE}/${item.path}`;

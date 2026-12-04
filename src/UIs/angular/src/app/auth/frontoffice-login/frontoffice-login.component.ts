@@ -40,6 +40,32 @@ export class FrontofficeLoginComponent {
     this.showPassword = !this.showPassword;
   }
 
+
+  // for demo purpose only
+  loginAsDoctor(): void {
+
+    const doctorUser = {
+      fullName: "Dr. John Smith",
+      designationName: "Associate Doctor",
+      roleName: "Doctor",
+      email: "doctor@healthhaven.com",
+      userId: "DOC1001"
+    };
+
+    // Store demo doctor information
+    localStorage.setItem("user", JSON.stringify(doctorUser));
+
+    localStorage.setItem("userRole", "doctor");
+
+    localStorage.setItem("isLoggedIn", "true");
+
+    localStorage.setItem("loginTime", Date.now().toString());
+
+
+    this.router.navigate(["/doctor"]);
+
+  }
+
   onLogin(): void {
     const user = this.username.trim();
     const pass = this.password.trim();

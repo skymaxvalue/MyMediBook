@@ -1,0 +1,732 @@
+<main class="dashboard-container dc-container">
+
+    <section class="dashboard-card dc-panel">
+
+        <div class="card-header">
+            <div class="dc-ip-title">
+                <img class="dc-ip-title-icon" src="./assets/images/front-office/images/medical-icon-blue.png" alt="">
+
+                <div>
+                    <h3>IN-PATIENT CARE</h3>
+                    <p class="dc-ip-subtitle">
+                        Review admitted patients, monitor care status,
+                        record progress notes and manage inpatient care.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        @if (notice) {
+        <p class="dc-notice" role="status" [style.color]="noticeWarning ? '#B7791F' : ''">
+            {{ notice }}
+        </p>
+        }
+
+        <div class="dc-ip-toolbar">
+
+            <div class="search-box dc-ip-search">
+
+                <button type="button" class="search-btn" aria-label="Search in-patients">
+
+                    <img src="./assets/images/front-office/images/search.png" alt="">
+                </button>
+
+                <input type="text" [(ngModel)]="search" (ngModelChange)="onSearchChange()"
+                    placeholder="Search name, ID, diagnosis, ward, room..." aria-label="Search in-patients"
+                    autocomplete="off">
+            </div>
+
+            <div class="dc-ip-filter">
+                <label for="ipFilterWard">Ward</label>
+
+                <select id="ipFilterWard" [(ngModel)]="selectedWard" (ngModelChange)="onFilterChange()">
+
+                    <option value="">All wards</option>
+
+                    @for (ward of wards; track ward) {
+                    <option [value]="ward">{{ ward }}</option>
+                    }
+                </select>
+            </div>
+
+            <div class="dc-ip-filter">
+                <label for="ipFilterStatus">Clinical status</label>
+
+                <select id="ipFilterStatus" [(ngModel)]="selectedStatus" (ngModelChange)="onFilterChange()">
+
+                    <option value="">All statuses</option>
+
+                    @for (status of STATUSES; track status) {
+                    <option [value]="status">{{ status }}</option>
+                    }
+                </select>
+            </div>
+
+            <div class="dc-ip-filter">
+                <label for="ipFilterAcuity">Acuity</label>
+
+                <select id="ipFilterAcuity" [(ngModel)]="selectedAcuity" (ngModelChange)="onFilterChange()">
+
+                    <option value="">All acuity levels</option>
+
+                    @for (acuity of ACUITIES; track acuity) {
+                    <option [value]="acuity">{{ acuity }}</option>
+                    }
+                </select>
+            </div>
+
+            <button type="button" class="dc-ip-btn" (click)="resetFilters()">
+                Reset filters
+            </button>
+
+        </div>
+
+        <div class="dc-table-wrap dc-ip-wrap">
+
+            <table class="dc-table dc-ip-table">
+
+                <caption class="dc-ip-sr">
+                    Admitted in-patients
+                </caption>
+
+                <thead>
+                    <tr>
+                        <th scope="col">Patient</th>
+                        <th scope="col">Patient ID</th>
+                        <th scope="col">Ward</th>
+                        <th scope="col">Room / Bed</th>
+                        <th scope="col">Admitted On</th>
+                        <th scope="col">Length of Stay</th>
+                        <th scope="col">Diagnosis</th>
+                        <th scope="col">Attending Doctor</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @for (patient of paginatedPatients; track patient.id) {
+
+                    <tr>
+
+                        <td class="dc-ip-name">
+                            {{ patient.name }}
+                        </td>
+
+                        <td class="dc-ip-muted">
+                            {{ patient.id }}
+                        </td>
+
+                        <td>{{ patient.ward }}</td>
+
+                        <td>{{ roomBed(patient) }}</td>
+
+                        <td>
+                            {{ formatDate(patient.admittedOn) }}
+                        </td>
+
+                        <td>
+                            {{ lengthOfStay(patient.admittedOn) }}
+                        </td>
+
+                        <td class="dc-ip-diagnosis">
+                            {{ patient.diagnosis }}
+                        </td>
+
+                        <td>{{ patient.attending }}</td>
+
+                        <td>
+                            <div class="dc-ip-actions">
+
+                                <button type="button" class="dc-ip-btn small" (click)="openDetails(patient, $event)">
+                                    View
+                                </button>
+
+                                <button type="button" class="dc-ip-btn small primary" (click)="manageCare(patient.id)">
+                                    Manage Care
+                                </button>
+
+                            </div>
+                        </td>
+
+                    </tr>
+
+                    } @empty {
+
+                    <tr>
+                        <td colspan="9" class="dc-empty">
+                            <span class="dc-ip-empty-title">
+                                No in-patients match your search or filters.
+                            </span>
+                            Try a different search term or reset the filters.
+                        </td>
+                    </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="dc-table-footer">
+
+            <span class="dc-record-count">
+
+                @if (filteredPatients.length) {
+                Showing {{ recordStart }} to {{ recordEnd }}
+                of {{ filteredPatients.length }} records
+                } @else {
+                Showing 0 of {{ patients.length }} records
+                }
+
+            </span>
+
+            <div class="dc-pager">
+
+                @if (totalPages > 1) {
+
+                <button type="button" class="dc-page-btn" [disabled]="currentPage === 1" aria-label="Previous page"
+                    (click)="changePage(currentPage - 1)">
+                    ‹
+                </button>
+
+                @for (page of paginationPages; track page) {
+
+                <button type="button" class="dc-page-btn" [class.active]="currentPage === page"
+                    [attr.aria-current]="currentPage === page ? 'page' : null" (click)="changePage(page)">
+                    {{ page }}
+                </button>
+
+                }
+
+                <button type="button" class="dc-page-btn" [disabled]="currentPage === totalPages" aria-label="Next page"
+                    (click)="changePage(currentPage + 1)">
+                    ›
+                </button>
+
+                }
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<!-- PATIENT DETAILS MODAL -->
+
+@if (showDetailModal && selectedPatient; as patient) {
+
+<div class="dc-ip-modal" (mousedown)=" $event.target === $event.currentTarget && closeDetailModal()">
+
+    <div class="dc-ip-dialog wide" role="dialog" aria-modal="true" aria-labelledby="ipDetailTitle" tabindex="-1">
+
+        <button type="button" class="dc-ip-close" (click)="closeDetailModal()" aria-label="Close patient details">
+            &times;
+        </button>
+
+        <h3 id="ipDetailTitle">
+            {{ patient.name }}
+        </h3>
+
+        <p class="dc-ip-dialog-sub">
+            {{ patient.id }} · {{ patient.ward }} ·
+            {{ roomBed(patient) }}
+        </p>
+
+        <div id="ipDetailBody">
+
+            <!-- PATIENT INFORMATION -->
+
+            <section class="dc-ip-section">
+
+                <h4 class="dc-ip-section-head">
+                    Patient Information
+                </h4>
+
+                <div class="dc-ip-section-body">
+
+                    <dl class="dc-ip-grid">
+
+                        <div>
+                            <dt>Patient name</dt>
+                            <dd>{{ patient.name }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>Patient ID / MRN</dt>
+                            <dd>{{ patient.mrn }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>Encounter ID</dt>
+                            <dd>{{ patient.encounterId }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>Age / Gender</dt>
+                            <dd>{{ patient.age }} years / {{ patient.gender }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>Admitted on</dt>
+                            <dd>
+                                {{ formatDate(patient.admittedOn) }}
+                                ({{ lengthOfStay(patient.admittedOn) }})
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>Ward</dt>
+                            <dd>{{ patient.ward }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>Room / Bed</dt>
+                            <dd>{{ roomBed(patient) }}</dd>
+                        </div>
+
+                    </dl>
+
+                </div>
+
+            </section>
+
+
+            <!-- CLINICAL INFORMATION -->
+
+            <section class="dc-ip-section">
+
+                <h4 class="dc-ip-section-head">
+                    Clinical Information
+                </h4>
+
+                <div class="dc-ip-section-body">
+
+                    <dl class="dc-ip-grid">
+
+                        <div>
+                            <dt>Primary diagnosis</dt>
+                            <dd>{{ patient.diagnosis }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>Attending doctor</dt>
+                            <dd>{{ patient.attending }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>Known allergies</dt>
+                            <dd>{{ patient.allergies }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>Acuity</dt>
+                            <dd>
+                                <span class="dc-ip-pill" [ngClass]="getAcuityTone(patient.acuity)">
+                                    {{ patient.acuity }}
+                                </span>
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>Clinical status</dt>
+                            <dd>
+                                <span class="dc-ip-pill" [ngClass]="getStatusTone(patient.status)">
+                                    {{ patient.status }}
+                                </span>
+                            </dd>
+                        </div>
+
+                    </dl>
+
+                    <div class="dc-ip-status-row">
+
+                        <div class="dc-ip-field">
+
+                            <label for="ipStatusSelect">
+                                Update clinical status
+                            </label>
+
+                            <select #statusSelect id="ipStatusSelect">
+
+                                @for (status of STATUSES; track status) {
+                                <option [value]="status" [selected]="status === patient.status">
+                                    {{ status }}
+                                </option>
+                                }
+
+                            </select>
+
+                        </div>
+
+                        <button type="button" class="dc-ip-btn" (click)="updateClinicalStatus(statusSelect.value)">
+                            Update Status
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- LATEST OBSERVATIONS -->
+
+            <section class="dc-ip-section">
+
+                <h4 class="dc-ip-section-head">
+                    Latest Observations
+                </h4>
+
+                <div class="dc-ip-section-body">
+
+                    <dl class="dc-ip-vitals">
+
+                        <div class="dc-ip-vital">
+                            <dt>Blood pressure</dt>
+                            <dd>
+                                {{ patient.observations.bp }}
+                                <small>mmHg</small>
+                            </dd>
+                        </div>
+
+                        <div class="dc-ip-vital">
+                            <dt>Heart rate</dt>
+                            <dd>
+                                {{ patient.observations.hr }}
+                                <small>bpm</small>
+                            </dd>
+                        </div>
+
+                        <div class="dc-ip-vital">
+                            <dt>Temperature</dt>
+                            <dd>
+                                {{ patient.observations.temp }}
+                                <small>°C</small>
+                            </dd>
+                        </div>
+
+                        <div class="dc-ip-vital">
+                            <dt>Oxygen saturation</dt>
+                            <dd>
+                                {{ patient.observations.spo2 }}
+                                <small>%</small>
+                            </dd>
+                        </div>
+
+                        <div class="dc-ip-vital">
+                            <dt>Respiratory rate</dt>
+                            <dd>
+                                {{ patient.observations.rr }}
+                                <small>breaths/min</small>
+                            </dd>
+                        </div>
+
+                    </dl>
+
+                    <p class="dc-ip-caption">
+                        Recorded
+                        {{ formatDateTime(patient.observations.recordedAt) }}
+                    </p>
+
+                </div>
+
+            </section>
+
+
+            <!-- CARE OVERVIEW -->
+
+            <section class="dc-ip-section">
+
+                <h4 class="dc-ip-section-head">
+                    Care Overview
+                </h4>
+
+                <div class="dc-ip-section-body">
+
+                    <div class="dc-ip-block">
+                        <h5>Clinical summary</h5>
+                        <p>{{ patient.summary }}</p>
+                    </div>
+
+                    <div class="dc-ip-block">
+                        <h5>Current care plan</h5>
+
+                        <ul>
+                            @for (item of patient.carePlan; track $index) {
+                            <li>{{ item }}</li>
+                            }
+                        </ul>
+                    </div>
+
+                    <div class="dc-ip-block">
+                        <h5>Important observations</h5>
+
+                        <ul>
+
+                            <li>{{ patient.keyObservations }}</li>
+
+                        </ul>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- INPATIENT CARE ACTIVITY -->
+
+            @if (careSummary; as cs) {
+
+            <section class="dc-ip-section">
+
+                <h4 class="dc-ip-section-head">
+                    Inpatient Care Activity
+                </h4>
+
+                <div class="dc-ip-section-body">
+
+                    <dl class="dc-ip-grid">
+
+                        <div>
+                            <dt>Physician rounds</dt>
+                            <dd>
+                                {{ cs.roundCounts?.physician?.count ?? 0 }}
+                                /
+                                {{ cs.roundCounts?.physician?.max ?? 0 }}
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>Nursing rounds</dt>
+                            <dd>
+                                {{ cs.roundCounts?.nursing?.count ?? 0 }}
+                                /
+                                {{ cs.roundCounts?.nursing?.max ?? 0 }}
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>Team reviews</dt>
+                            <dd>{{ cs.reviews }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>Open team actions</dt>
+                            <dd>{{ cs.openActions }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>Readiness assessments</dt>
+                            <dd>{{ cs.assessments }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>Discharge record</dt>
+                            <dd>
+                                {{
+                                cs.discharge === 'none' ? 'Not started' :
+                                cs.discharge === 'draft' ? 'Draft' :
+                                cs.discharge === 'final' ? 'Finalised' :
+                                '—'
+                                }}
+                            </dd>
+                        </div>
+
+                    </dl>
+
+                </div>
+
+            </section>
+
+            }
+
+
+            <!-- RECENT PROGRESS NOTES -->
+
+            <section class="dc-ip-section">
+
+                <h4 class="dc-ip-section-head">
+                    Recent Progress Notes
+                </h4>
+
+                <div class="dc-ip-section-body">
+
+                    @if (patient.notes.length) {
+
+                    <ol class="dc-ip-notes">
+
+                        @for (note of patient.notes; track $index) {
+
+                        <li class="dc-ip-note">
+
+                            <div class="dc-ip-note-meta">
+                                <strong>{{ note.type }}</strong>
+                                <span>{{ formatDateTime(note.createdAt) }}</span>
+                                <span>{{ note.author }}</span>
+                            </div>
+
+                            <p class="dc-ip-note-text">
+                                {{ note.text }}
+                            </p>
+
+                        </li>
+
+                        }
+
+                    </ol>
+
+                    } @else {
+
+                    <p class="dc-ip-muted">
+                        No progress notes recorded yet.
+                    </p>
+
+                    }
+
+                    <!-- <button type="button" class="dc-ip-btn primary" (click)="openNoteForm(patient, true)">
+                        Add Progress Note
+                    </button> -->
+
+                </div>
+
+            </section>
+
+        </div>
+
+        <div class="dc-ip-dialog-actions">
+
+            <button type="button" class="dc-ip-btn" (click)="closeDetailModal()">
+                Close
+            </button>
+
+            <button type="button" class="dc-ip-btn primary" (click)="openSelectedPatientWorkflow()">
+                Manage Inpatient Care
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+}
+
+
+<!-- ADD PROGRESS NOTE MODAL -->
+
+@if (showNoteModal) {
+
+<div class="dc-ip-modal" (mousedown)="$event.target === $event.currentTarget && closeNoteModal()">
+
+    <div class="dc-ip-dialog" role="dialog" aria-modal="true" aria-labelledby="ipNoteTitle" tabindex="-1">
+
+        <button type="button" class="dc-ip-close" (click)="closeNoteModal()" aria-label="Close add note form">
+            &times;
+        </button>
+
+        <h3 id="ipNoteTitle">Add Progress Note</h3>
+
+        <p class="dc-ip-dialog-sub">
+            {{ selectedPatient?.name }}
+            · {{ notePatientId }}
+            · {{ selectedPatient ? roomBed(selectedPatient) : '' }}
+        </p>
+
+        <form (ngSubmit)="saveNote()" novalidate>
+
+            <div class="dc-ip-field">
+
+                <label for="ipNoteType">
+                    Note type <span aria-hidden="true">*</span>
+                </label>
+
+                <select id="ipNoteType" name="noteType" [(ngModel)]="noteType" [attr.aria-invalid]="!!noteTypeError">
+
+                    <option value="">Select note type</option>
+
+                    @for (type of NOTE_TYPES; track type) {
+                    <option [value]="type">{{ type }}</option>
+                    }
+
+                </select>
+
+                @if (noteTypeError) {
+                <p class="dc-ip-error">{{ noteTypeError }}</p>
+                }
+
+            </div>
+
+
+            <div class="dc-ip-field">
+
+                <label for="ipNoteText">
+                    Progress note <span aria-hidden="true">*</span>
+                </label>
+
+                <textarea id="ipNoteText" name="noteText" [(ngModel)]="noteText" rows="5" maxlength="1000"
+                    [attr.aria-invalid]="!!noteTextError"></textarea>
+
+                <p class="dc-ip-hint">
+                    {{ noteCounter }} / 1000
+                </p>
+
+                @if (noteTextError) {
+                <p class="dc-ip-error">{{ noteTextError }}</p>
+                }
+
+            </div>
+
+
+            <div class="dc-ip-field-row">
+
+                <div class="dc-ip-field">
+
+                    <label for="ipNoteAuthor">Author</label>
+
+                    <input type="text" id="ipNoteAuthor" name="noteAuthor" [(ngModel)]="noteAuthor" readonly>
+
+                </div>
+
+                <div class="dc-ip-field">
+
+                    <label for="ipNoteTime">Date and time</label>
+
+                    <input type="text" id="ipNoteTime" name="noteTime" [(ngModel)]="noteTime" readonly>
+
+                </div>
+
+            </div>
+
+
+            @if (noteFormError) {
+            <p class="dc-ip-error" role="alert">
+                {{ noteFormError }}
+            </p>
+            }
+
+
+            <div class="dc-ip-dialog-actions">
+
+                <button type="button" class="dc-ip-btn" (click)="closeNoteModal()">
+                    Cancel
+                </button>
+
+                <button type="submit" class="dc-ip-btn primary">
+                    Save Note
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+}

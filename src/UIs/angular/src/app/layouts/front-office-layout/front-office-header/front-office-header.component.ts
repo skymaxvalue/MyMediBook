@@ -37,7 +37,8 @@ export class FrontOfficeHeaderComponent implements OnInit {
   designationName = "";
   isProfileOpen = false;
   activePage = "";
-
+  dashboardHeading = "Front Office Dashboard";
+  role = ''
   constructor(
     private router: Router,
     private store: Store,
@@ -45,6 +46,7 @@ export class FrontOfficeHeaderComponent implements OnInit {
     private destroyRef: DestroyRef,
     private authFacade: AuthFacade
   ) { }
+
 
   ngOnInit(): void {
     this.loadUser();
@@ -63,9 +65,24 @@ export class FrontOfficeHeaderComponent implements OnInit {
   }
 
   private loadUser(): void {
+
     const user = this.readStoredUser();
+
     this.username = this.clean(user?.fullName) || DEFAULT_USERNAME;
-    this.designationName = this.clean(user?.designationName) || this.clean(user?.roleName);
+
+    this.designationName =
+      this.clean(user?.designationName) ||
+      this.clean(user?.roleName);
+
+    const role = this.clean(user?.roleName).toLowerCase();
+
+    if (role.includes("doctor")) {
+      this.role = "doctor";
+      this.dashboardHeading = "Doctor Dashboard";
+    }
+    else {
+      this.dashboardHeading = "Front Office Dashboard";
+    }
   }
 
   private readStoredUser(): {

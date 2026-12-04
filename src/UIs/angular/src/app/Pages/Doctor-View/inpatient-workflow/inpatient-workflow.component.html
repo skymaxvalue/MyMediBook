@@ -1,0 +1,525 @@
+<main class="dashboard-container dc-container">
+    <section class="dashboard-card dc-panel">
+        <div class="card-header">
+            <div>
+                <h3>IN-PATIENT CARE WORKFLOW</h3>
+                <p class="dc-ip-subtitle">Daily rounds, care coordination, team review, discharge readiness and
+                    discharge</p>
+            </div>
+        </div>
+        <div class="ipw-page">
+
+            <!-- PAGE HEADER -->
+            <div class="ipw-stage-head">
+                <div>
+                    <h2>Inpatient Care Workflow</h2>
+                    <p *ngIf="patient">
+                        {{ patient.name }} | {{ patient.id }}
+                    </p>
+                </div>
+
+                <button type="button" class="ipw-btn" (click)="goBack()">
+                    Back to Patients
+                </button>
+            </div>
+
+            <!-- MESSAGE -->
+            <div id="workflowNotice" *ngIf="message">
+                {{ message }}
+            </div>
+
+            <ng-container *ngIf="patient && care">
+
+                <!-- PATIENT INFORMATION -->
+                <div class="ipw-patient">
+
+                    <div>
+                        <span>Patient</span>
+                        <strong>{{ patient.name }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Patient ID</span>
+                        <strong>{{ patient.id }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Ward</span>
+                        <strong>{{ patient.ward }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Room / Bed</span>
+                        <strong>{{ patient.room }} / {{ patient.bed }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Diagnosis</span>
+                        <strong>{{ patient.diagnosis }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Status</span>
+                        <strong>{{ patient.status }}</strong>
+                    </div>
+
+                </div>
+
+                <!-- WORKFLOW LAYOUT -->
+                <div class="ipw-layout">
+
+                    <!-- LEFT NAVIGATION -->
+                    <nav class="ipw-nav">
+
+                        <button type="button" class="ipw-nav-item" *ngFor="let stage of stages; let i = index"
+                            [class.active]="activeStage === i + 1" (click)="selectStage(i + 1)">
+
+                            <span class="ipw-step-no">{{ i + 1 }}</span>
+                            <span>{{ stage }}</span>
+
+                        </button>
+
+                    </nav>
+
+                    <!-- MAIN CONTENT -->
+                    <main class="ipw-content">
+
+                        <!-- STAGE 1: DAILY ROUNDS -->
+                        <section *ngIf="activeStage === 1">
+
+                            <div class="ipw-stage-head">
+                                <div>
+                                    <h3>Daily Rounds</h3>
+                                    <p>Record physician and nursing observations</p>
+                                </div>
+                            </div>
+
+                            <div class="ipw-card">
+
+                                <div class="ipw-sec">
+                                    <h4>Round Information</h4>
+
+                                    <div class="ipw-form">
+
+                                        <div class="ipw-field">
+                                            <label>Round Type</label>
+                                            <select [(ngModel)]="roundType">
+                                                <option value="physician">Physician Round</option>
+                                                <option value="nursing">Nursing Round</option>
+                                            </select>
+                                        </div>
+
+                                    </div>
+                                </div>
+
+                                <div class="ipw-sec">
+                                    <h4>New Round</h4>
+
+                                    <div class="ipw-form">
+
+                                        <div class="ipw-field">
+                                            <label>Round Date</label>
+                                            <input type="date" [(ngModel)]="roundForm.roundDate">
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Round Time</label>
+                                            <input type="time" [(ngModel)]="roundForm.roundTime">
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Provider Name</label>
+                                            <input type="text" [(ngModel)]="roundForm.providerName"
+                                                placeholder="Enter provider name">
+                                        </div>
+
+                                        <ng-container *ngIf="roundType === 'physician'">
+
+                                            <div class="ipw-field">
+                                                <label>Subjective Findings</label>
+                                                <textarea [(ngModel)]="roundForm.subjective"></textarea>
+                                            </div>
+
+                                            <div class="ipw-field">
+                                                <label>Assessment</label>
+                                                <textarea [(ngModel)]="roundForm.assessment"></textarea>
+                                            </div>
+
+                                            <div class="ipw-field">
+                                                <label>Plan</label>
+                                                <textarea [(ngModel)]="roundForm.plan"></textarea>
+                                            </div>
+
+                                        </ng-container>
+
+                                        <ng-container *ngIf="roundType === 'nursing'">
+
+                                            <div class="ipw-field">
+                                                <label>Patient Status</label>
+                                                <textarea [(ngModel)]="roundForm.patientStatus"></textarea>
+                                            </div>
+
+                                            <div class="ipw-field">
+                                                <label>Interventions</label>
+                                                <textarea [(ngModel)]="roundForm.interventions"></textarea>
+                                            </div>
+
+                                            <div class="ipw-field">
+                                                <label>Response</label>
+                                                <textarea [(ngModel)]="roundForm.response"></textarea>
+                                            </div>
+
+                                        </ng-container>
+
+                                    </div>
+
+                                    <div class="ipw-actions">
+                                        <button type="button" (click)="addRound()">Save Round</button>
+                                    </div>
+                                </div>
+
+                                <div class="ipw-sec">
+                                    <h4>Round History</h4>
+
+                                    <p *ngIf="care.rounds.length === 0">
+                                        No rounds available.
+                                    </p>
+
+                                    <div class="ipw-history" *ngFor="let round of care.rounds">
+                                        <div class="ipw-history-head">
+                                            <strong>
+                                                {{ round.type | titlecase }} Round {{ round.number }}
+                                            </strong>
+                                            <span>{{ round.status }}</span>
+                                        </div>
+
+                                        <p>Provider: {{ round.values?.providerName }}</p>
+                                        <p>Date: {{ round.values?.roundDate }}</p>
+                                        <p>Assessment: {{ round.values?.assessment }}</p>
+                                        <p>Plan: {{ round.values?.plan }}</p>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </section>
+
+                        <!-- STAGE 2: CARE COORDINATION -->
+                        <section *ngIf="activeStage === 2">
+
+                            <div class="ipw-stage-head">
+                                <div>
+                                    <h3>Care Coordination / Case Management</h3>
+                                    <p>Plan patient support and discharge arrangements</p>
+                                </div>
+                            </div>
+
+                            <div class="ipw-card">
+
+                                <div class="ipw-sec">
+                                    <h4>Discharge Planning</h4>
+
+                                    <div class="ipw-form">
+
+                                        <div class="ipw-field">
+                                            <label>Expected Discharge Date</label>
+                                            <input type="date" [(ngModel)]="coordinationForm.expectedDischarge">
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Discharge Destination</label>
+                                            <select [(ngModel)]="coordinationForm.disposition">
+                                                <option value="Home">Home</option>
+                                                <option value="Rehabilitation">Rehabilitation</option>
+                                                <option value="Nursing Facility">Nursing Facility</option>
+                                                <option value="Other Hospital">Other Hospital</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Living Situation</label>
+                                            <textarea [(ngModel)]="coordinationForm.living"></textarea>
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Home Support</label>
+                                            <textarea [(ngModel)]="coordinationForm.homeSupport"></textarea>
+                                        </div>
+
+                                    </div>
+                                </div>
+
+                                <div class="ipw-sec">
+                                    <h4>Transport & Caregiver Details</h4>
+
+                                    <div class="ipw-form">
+
+                                        <div class="ipw-field">
+                                            <label>Transport Required?</label>
+                                            <select [(ngModel)]="coordinationForm.transportRequired">
+                                                <option value="Yes">Yes</option>
+                                                <option value="No">No</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Transport Mode</label>
+                                            <input type="text" [(ngModel)]="coordinationForm.transportMode">
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Caregiver Name</label>
+                                            <input type="text" [(ngModel)]="coordinationForm.caregiverName">
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Caregiver Relationship</label>
+                                            <input type="text" [(ngModel)]="coordinationForm.caregiverRel">
+                                        </div>
+
+                                    </div>
+
+                                    <div class="ipw-actions">
+                                        <button type="button" (click)="saveCoordination()">
+                                            Save Coordination
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="ipw-sec" *ngIf="care.coordination">
+                                    <h4>Saved Coordination</h4>
+                                    <div class="ipw-history">
+                                        <p>Expected Discharge: {{ care.coordination.values?.expectedDischarge }}</p>
+                                        <p>Destination: {{ care.coordination.values?.disposition }}</p>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </section>
+
+                        <!-- STAGE 3: MDT -->
+                        <section *ngIf="activeStage === 3">
+
+                            <div class="ipw-stage-head">
+                                <div>
+                                    <h3>Daily Multidisciplinary Round</h3>
+                                    <p>Review patient progress and discharge barriers</p>
+                                </div>
+                            </div>
+
+                            <div class="ipw-card">
+
+                                <div class="ipw-sec">
+                                    <h4>MDT Review Details</h4>
+
+                                    <div class="ipw-form">
+
+                                        <div class="ipw-field">
+                                            <label>Review Date and Time</label>
+                                            <input type="datetime-local" [(ngModel)]="mdtForm.reviewAt">
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Patient Condition</label>
+                                            <select [(ngModel)]="mdtForm.condition">
+                                                <option value="Stable">Stable</option>
+                                                <option value="Improving">Improving</option>
+                                                <option value="Deteriorating">Deteriorating</option>
+                                                <option value="Critical">Critical</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Progress</label>
+                                            <textarea [(ngModel)]="mdtForm.progress"></textarea>
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Barrier Notes</label>
+                                            <textarea [(ngModel)]="mdtForm.barrierNotes"></textarea>
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Target Discharge Date</label>
+                                            <input type="date" [(ngModel)]="mdtForm.targetDischarge">
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Outstanding Requirements</label>
+                                            <textarea [(ngModel)]="mdtForm.outstandingReq"></textarea>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="ipw-actions">
+                                        <button type="button" (click)="addMdtRound()">Save MDT Round</button>
+                                    </div>
+                                </div>
+
+                                <div class="ipw-sec">
+                                    <h4>MDT History</h4>
+
+                                    <p *ngIf="care.mdt.length === 0">
+                                        No MDT rounds available.
+                                    </p>
+
+                                    <div class="ipw-history" *ngFor="let mdt of care.mdt">
+                                        <strong>MDT Review</strong>
+                                        <p>{{ mdt.values?.reviewAt }}</p>
+                                        <p>{{ mdt.values?.progress }}</p>
+                                        <p>Condition: {{ mdt.values?.condition }}</p>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </section>
+
+                        <!-- STAGE 4: DISCHARGE READINESS -->
+                        <section *ngIf="activeStage === 4">
+
+                            <div class="ipw-stage-head">
+                                <div>
+                                    <h3>Discharge Readiness Assessment</h3>
+                                    <p>Evaluate patient readiness for discharge</p>
+                                </div>
+                            </div>
+
+                            <div class="ipw-card">
+
+                                <div class="ipw-sec">
+                                    <h4>Physician Assessment</h4>
+
+                                    <div class="ipw-form">
+
+                                        <div class="ipw-field">
+                                            <label>Physician Determination</label>
+                                            <select [(ngModel)]="readinessForm.determination">
+                                                <option value="Not determined">Not determined</option>
+                                                <option value="Not ready for discharge">Not ready for discharge</option>
+                                                <option value="Ready for discharge (physician determination)">
+                                                    Ready for discharge
+                                                </option>
+                                            </select>
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Reviewing Physician</label>
+                                            <input type="text" [(ngModel)]="readinessForm.reviewingPhysician">
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Assessment Summary</label>
+                                            <textarea [(ngModel)]="readinessForm.summary"></textarea>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="ipw-actions">
+                                        <button type="button" (click)="saveReadiness()">
+                                            Save Readiness Assessment
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="ipw-sec">
+                                    <h4>Previous Assessments</h4>
+
+                                    <p *ngIf="care.readiness.length === 0">
+                                        No readiness assessments available.
+                                    </p>
+
+                                    <div class="ipw-history" *ngFor="let item of care.readiness">
+                                        <strong>{{ item.determination }}</strong>
+                                        <p>Physician: {{ item.reviewingPhysician }}</p>
+                                        <p>{{ item.summary }}</p>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </section>
+
+                        <!-- STAGE 5: PATIENT DISCHARGE -->
+                        <section *ngIf="activeStage === 5">
+
+                            <div class="ipw-stage-head">
+                                <div>
+                                    <h3>Patient Discharge</h3>
+                                    <p>Complete and save patient discharge information</p>
+                                </div>
+                            </div>
+
+                            <div class="ipw-card">
+
+                                <div class="ipw-sec" *ngIf="care.discharge">
+                                    <h4>Discharge Record Already Saved</h4>
+                                    <div class="ipw-history">
+                                        <p>{{ care.discharge.dischargeDate }}</p>
+                                        <p>{{ care.discharge.dischargeSummary }}</p>
+                                    </div>
+                                </div>
+
+                                <div class="ipw-sec">
+                                    <h4>Discharge Information</h4>
+
+                                    <div class="ipw-form">
+
+                                        <div class="ipw-field">
+                                            <label>Discharge Date</label>
+                                            <input type="date" [(ngModel)]="dischargeForm.dischargeDate">
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Authorized By</label>
+                                            <input type="text" [(ngModel)]="dischargeForm.authorizedBy">
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Discharge Summary</label>
+                                            <textarea [(ngModel)]="dischargeForm.dischargeSummary"></textarea>
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Discharge Medications</label>
+                                            <textarea [(ngModel)]="dischargeForm.medications"></textarea>
+                                        </div>
+
+                                        <div class="ipw-field">
+                                            <label>Follow-up Instructions</label>
+                                            <textarea [(ngModel)]="dischargeForm.followUp"></textarea>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="ipw-actions">
+                                        <button type="button" [disabled]="!!care.discharge" (click)="saveDischarge()">
+                                            Save Discharge
+                                        </button>
+
+                                        <button type="button" *ngIf="care.discharge" (click)="printDischarge()">
+                                            Print Discharge
+                                        </button>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </section>
+
+                        <!-- PREVIOUS / NEXT -->
+                        <div class="ipw-form-foot">
+
+                            <button type="button" [disabled]="activeStage === 1" (click)="selectStage(activeStage - 1)">
+                                Previous
+                            </button>
+
+                            <button type="button" [disabled]="activeStage === 5" (click)="selectStage(activeStage + 1)">
+                                Next
+                            </button>
+
+                        </div>
+
+                    </main>
+                </div>
+
+            </ng-container>
+        </div>
+    </section>
+</main>

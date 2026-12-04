@@ -1,0 +1,850 @@
+<main class="dashboard-container dc-container">
+    <section class="dashboard-card dc-panel">
+
+        <div class="card-header">
+            <h3>REFERRAL MANAGEMENT</h3>
+        </div>
+
+        @if (notice) {
+        <p class="dc-notice" role="status">{{ notice }}</p>
+        }
+
+        <div class="dc-rf-screen">
+
+            <!-- TABS -->
+            <div class="dc-rf-tabs" role="tablist">
+                <button type="button" class="dc-rf-tab" [class.active]="activeTab === 'new'"
+                    (click)="activeTab = 'new'">
+                    New Referral
+                </button>
+
+                <button type="button" class="dc-rf-tab" [class.active]="activeTab === 'records'"
+                    (click)="activeTab = 'records'">
+                    Referral Records
+                    <span class="dc-rf-count">{{ recordCount }}</span>
+                </button>
+            </div>
+
+            <!-- NEW REFERRAL -->
+            @if (activeTab === 'new') {
+
+            <div class="dc-rf-panel">
+
+                @if (editingId) {
+                <div class="dc-rf-edit-banner">
+                    <span>Editing draft {{ editingId }}</span>
+                    <button type="button" class="dc-rf-link" (click)="resetForm()">
+                        Start a new referral
+                    </button>
+                </div>
+                }
+
+                <!-- DOCTOR INFORMATION -->
+                <div class="dc-rf-info">
+                    <div class="dc-rf-info-head">Doctor Information</div>
+
+                    <div class="dc-rf-info-body">
+
+                        <div class="dc-rf-row single">
+                            <div class="dc-rf-field">
+                                <label>Doctor Name</label>
+                                <input type="text" [value]="doctorDisplay.name || 'Not available'" readonly>
+                            </div>
+                        </div>
+
+                        <div class="dc-rf-row">
+                            <div class="dc-rf-field compact">
+                                <label>Age</label>
+                                <input type="text" [value]="doctorDisplay.age || 'Not available'" readonly>
+                            </div>
+
+                            <div class="dc-rf-field compact">
+                                <label>Gender</label>
+                                <input type="text" [value]="doctorDisplay.gender || 'Not available'" readonly>
+                            </div>
+                        </div>
+
+                        <div class="dc-rf-row single">
+                            <div class="dc-rf-field">
+                                <label>Address</label>
+                                <input type="text" [value]="doctorDisplay.address || 'Not available'" readonly>
+                            </div>
+                        </div>
+
+                        <div class="dc-rf-row">
+                            <div class="dc-rf-field">
+                                <label>Specialisation</label>
+                                <input type="text"
+                                    [value]="doctorDisplay.specialisation || doctorDisplay.specialization || 'Not available'"
+                                    readonly>
+                            </div>
+
+                            <div class="dc-rf-field">
+                                <label>Phone Number</label>
+                                <input type="text"
+                                    [value]="doctorDisplay.phone || doctorDisplay.mobile || 'Not available'" readonly>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- PATIENT -->
+                <div class="dc-rf-card">
+                    <div class="dc-rf-card-head">Patient</div>
+
+                    <div class="dc-rf-card-body">
+
+                        <div class="dc-rf-form-field dc-rf-combo">
+                            <label>Search and select an existing patient *</label>
+
+                            <input type="text" autocomplete="off" [formControl]="patientSearch"
+                                placeholder="Type a patient name" (focus)="showPatientResults = true">
+
+                            @if (showPatientResults) {
+                            <div class="dc-rf-results" role="listbox">
+
+                                @for (patient of filteredPatients; track patient.id) {
+                                <button type="button" class="dc-rf-result" (click)="selectPatient(patient)">
+
+                                    <span class="dc-rf-result-name">
+                                        {{ patient.name }}
+                                    </span>
+
+                                    <span class="dc-rf-result-meta">
+                                        {{ patient.age }} years · {{ patient.gender }}
+                                    </span>
+
+                                </button>
+                                }
+
+                                @if (filteredPatients.length === 0) {
+                                <p class="dc-rf-result-empty">
+                                    No matching patients.
+                                </p>
+                                }
+
+                            </div>
+                            }
+                        </div>
+
+                        @if (!selectedPatient) {
+                        <p class="dc-rf-empty-note">No patient selected.</p>
+                        }
+
+                        @if (selectedPatient) {
+                        <div class="dc-rf-patient">
+
+                            <div class="dc-rf-patient-top">
+                                <strong>{{ selectedPatient.name }}</strong>
+
+                                <button type="button" class="dc-rf-link" (click)="clearPatient()">
+                                    Change patient
+                                </button>
+                            </div>
+
+                            <dl class="dc-rf-detail-grid">
+
+                                <div>
+                                    <dt>Patient ID</dt>
+                                    <dd>{{ selectedPatient.id || 'Not recorded' }}</dd>
+                                </div>
+
+                                <div>
+                                    <dt>Age</dt>
+                                    <dd>{{ selectedPatient.age || 'Not recorded' }}</dd>
+                                </div>
+
+                                <div>
+                                    <dt>Gender</dt>
+                                    <dd>{{ selectedPatient.gender || 'Not recorded' }}</dd>
+                                </div>
+
+                                <div>
+                                    <dt>Contact Number</dt>
+                                    <dd>{{ selectedPatient.contact || 'Not recorded' }}</dd>
+                                </div>
+
+                                <div>
+                                    <dt>Latest Vitals</dt>
+                                    <dd>
+                                        Weight: {{ selectedPatient.weight || 'N/A' }} kg,
+                                        Height: {{ selectedPatient.height || 'N/A' }} cm,
+                                        BP: {{ selectedPatient.bloodPressure || 'N/A' }},
+                                        Sugar: {{ selectedPatient.bloodSugar || 'N/A' }}
+                                    </dd>
+                                </div>
+
+                                <div>
+                                    <dt>Last Visit Purpose</dt>
+                                    <dd>{{ selectedPatient.purpose || 'Not recorded' }}</dd>
+                                </div>
+
+                            </dl>
+                        </div>
+                        }
+
+                    </div>
+                </div>
+
+                <!-- REFERRAL DETAILS -->
+                <form [formGroup]="referralForm" novalidate>
+
+                    <div class="dc-rf-card">
+
+                        <div class="dc-rf-card-head">Referral Details</div>
+
+                        <div class="dc-rf-card-body">
+
+                            <div class="dc-rf-grid">
+
+                                <div class="dc-rf-form-field">
+                                    <label>Referral Specialisation *</label>
+
+                                    <select formControlName="specialisation">
+                                        <option value="">Select specialisation</option>
+
+                                        @for (item of specialisations; track item) {
+                                        <option [value]="item">{{ item }}</option>
+                                        }
+                                    </select>
+
+                                    @if (
+                                    referralForm.get('specialisation')?.touched &&
+                                    referralForm.get('specialisation')?.invalid
+                                    ) {
+                                    <p class="dc-rf-error">
+                                        Select referral specialisation.
+                                    </p>
+                                    }
+                                </div>
+
+                                <div class="dc-rf-form-field">
+                                    <label>Referral Type / Requested Service *</label>
+
+                                    <input type="text" formControlName="service" list="rfServiceOptions" maxlength="120"
+                                        autocomplete="off" placeholder="Select or enter a service">
+
+                                    <datalist id="rfServiceOptions">
+                                        @for (service of services; track service) {
+                                        <option [value]="service"></option>
+                                        }
+                                    </datalist>
+                                </div>
+
+                                <div class="dc-rf-form-field">
+                                    <label>Relevant Diagnosis</label>
+
+                                    <input type="text" formControlName="diagnosis" maxlength="200" autocomplete="off">
+                                </div>
+
+                                <div class="dc-rf-form-field">
+                                    <label>Urgency</label>
+
+                                    <select formControlName="urgency">
+                                        <option value="Routine">Routine</option>
+                                        <option value="Urgent">Urgent</option>
+                                    </select>
+                                </div>
+
+                                <div class="dc-rf-form-field full">
+                                    <label>Reason for Referral *</label>
+
+                                    <textarea formControlName="reason" rows="3" maxlength="1000">
+                    </textarea>
+                                </div>
+
+                                <div class="dc-rf-form-field full">
+                                    <label>Clinical Summary</label>
+
+                                    <textarea formControlName="summary" rows="3" maxlength="2000">
+                    </textarea>
+                                </div>
+
+                                <div class="dc-rf-form-field full">
+                                    <label>Additional Notes</label>
+
+                                    <textarea formControlName="notes" rows="2" maxlength="1000">
+                    </textarea>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                </form>
+
+                <!-- HOSPITAL DIRECTORY -->
+                <div class="dc-rf-heading">
+
+                    <div>
+                        <h4>Select Receiving Hospital *</h4>
+                        <p>
+                            Search the directory, filter by city or specialisation,
+                            then pick one hospital.
+                        </p>
+                    </div>
+
+                    <button type="button" class="dc-rf-button" (click)="openHospitalModal()">
+                        Add Hospital
+                    </button>
+
+                </div>
+
+                <!-- HOSPITAL FILTERS -->
+                <div class="dc-rf-toolbar">
+
+                    <div class="dc-rf-form-field">
+                        <label>Hospital name</label>
+
+                        <input type="search" [formControl]="hospitalSearch" placeholder="Search hospitals">
+                    </div>
+
+                    <div class="dc-rf-form-field">
+                        <label>City</label>
+
+                        <select [formControl]="cityFilter">
+                            <option value="">All cities</option>
+
+                            @for (city of cities; track city) {
+                            <option [value]="city">{{ city }}</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="dc-rf-form-field">
+                        <label>Specialisation</label>
+
+                        <select [formControl]="specFilter">
+                            <option value="">All specialisations</option>
+
+                            @for (item of specialisations; track item) {
+                            <option [value]="item">{{ item }}</option>
+                            }
+                        </select>
+                    </div>
+
+                    <button type="button" class="dc-rf-button" (click)="clearFilters()">
+                        Clear Filters
+                    </button>
+
+                </div>
+
+                <!-- HOSPITAL TABLE -->
+                <div class="dc-rf-table-wrap">
+
+                    <table class="dc-rf-table">
+
+                        <thead>
+                            <tr>
+                                <th>Hospital Name</th>
+                                <th>Address</th>
+                                <th>Specialisations / Services</th>
+                                <th>Phone Number</th>
+                                <th>Email Address</th>
+                                <th class="dc-rf-select-col">Selection</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @for (hospital of filteredHospitals; track hospital.id) {
+                            <tr class="dc-rf-row-item" [class.dc-rf-selected]="selectedHospitalId === hospital.id"
+                                (click)="selectHospital(hospital.id)">
+
+                                <td class="dc-rf-name">
+                                    <div>{{ hospital.name }}</div>
+
+                                    @if (hospital.source === 'local') {
+                                    <span class="dc-rf-tag local">
+                                        Local, unverified
+                                    </span>
+                                    }
+                                </td>
+
+                                <td>{{ hospital.address }}, {{ hospital.city }}</td>
+
+                                <td>
+                                    <div class="dc-rf-chips">
+                                        @for (spec of hospital.specialisations; track spec) {
+                                        <span class="dc-rf-chip">{{ spec }}</span>
+                                        }
+                                    </div>
+                                </td>
+
+                                <td>{{ hospital.phone }}</td>
+                                <td>{{ hospital.email || 'Not provided' }}</td>
+
+                                <td class="dc-rf-select-col">
+                                    <label class="dc-rf-pick">
+                                        <input type="radio" name="rfHospital" [value]="hospital.id"
+                                            [checked]="selectedHospitalId === hospital.id"
+                                            (click)="$event.stopPropagation()" (change)="selectHospital(hospital.id)">
+                                    </label>
+                                </td>
+
+                            </tr>
+                            }
+
+                            @if (filteredHospitals.length === 0) {
+                            <tr>
+                                <td colspan="6" class="dc-rf-empty">
+                                    No hospitals match your search or filters.
+                                </td>
+                            </tr>
+                            }
+
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="dc-rf-saved">
+                    Showing {{ filteredHospitals.length }} of {{ hospitals.length }} hospitals.
+                    @if (selectedHospital) {
+                    Selected: {{ selectedHospital.name }} ({{ selectedHospital.city }}).
+                    } @else {
+                    No hospital selected.
+                    }
+                </p>
+
+                @if (formError) {
+                <p class="dc-rf-error" role="alert">{{ formError }}</p>
+                }
+
+                <!-- ACTION BUTTONS -->
+                <div class="dc-rf-actions">
+
+                    <button type="button" class="dc-rf-button text" (click)="resetForm()">
+                        Reset Form
+                    </button>
+
+                    <button type="button" class="dc-rf-button" (click)="saveDraft()">
+                        Save Draft
+                    </button>
+
+                    <button type="button" class="dc-rf-button primary" (click)="requestSubmit()">
+                        Submit Referral
+                    </button>
+
+                </div>
+
+            </div>
+            }
+
+            <!-- REFERRAL RECORDS -->
+            @if (activeTab === 'records') {
+
+            <div class="dc-rf-panel">
+
+                <div class="dc-rf-heading">
+                    <div>
+                        <h4>Referral Records</h4>
+                        <p>
+                            Drafts and submitted referrals. Statuses after submission
+                            are local demonstrations only.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="dc-rf-table-wrap">
+
+                    <table class="dc-rf-table records">
+
+                        <thead>
+                            <tr>
+                                <th>Referral ID</th>
+                                <th>Patient Name</th>
+                                <th>Receiving Hospital</th>
+                                <th>Specialisation</th>
+                                <th>Referral Date</th>
+                                <th>Urgency</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @for (item of allReferrals; track item.id) {
+                            <tr>
+
+                                <td>{{ item.id }}</td>
+                                <td>{{ item.patient.name }}</td>
+                                <td>
+                                    {{ item.hospital?.name || 'Not selected' }}
+                                </td>
+                                <td>{{ item.specialisation }}</td>
+                                <td>{{ formatDate(item.createdAt) }}</td>
+                                <td>{{ item.urgency }}</td>
+
+                                <td>
+                                    <span class="dc-rf-status" [ngClass]="getStatusClass(item.status)">
+                                        {{ item.status }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <div class="dc-rf-record-actions">
+
+                                        <button type="button" class="dc-rf-link" (click)="openView(item)">
+                                            View
+                                        </button>
+
+                                        @if (item.status === 'Draft') {
+                                        <button type="button" class="dc-rf-link" (click)="editDraft(item.id)">
+                                            Edit
+                                        </button>
+                                        }
+
+                                        @if (item.status === 'Draft' || item.status === 'Submitted') {
+                                        <button type="button" class="dc-rf-link" (click)="requestCancel(item.id)">
+                                            Cancel
+                                        </button>
+                                        }
+
+                                    </div>
+                                </td>
+
+                            </tr>
+                            }
+
+                            @if (allReferrals.length === 0) {
+                            <tr>
+                                <td colspan="8" class="dc-rf-empty">
+                                    No referral records available.
+                                </td>
+                            </tr>
+                            }
+
+                        </tbody>
+                    </table>
+
+                </div>
+            </div>
+            }
+
+        </div>
+    </section>
+</main>
+
+<!-- ADD HOSPITAL MODAL -->
+@if (showHospitalModal) {
+<div class="dc-rf-modal">
+
+    <div class="dc-rf-dialog" role="dialog" aria-modal="true" aria-labelledby="rfHospitalTitle">
+
+        <button type="button" class="dc-rf-dialog-close" (click)="showHospitalModal = false">
+            &times;
+        </button>
+
+        <h3 id="rfHospitalTitle">Add Hospital</h3>
+
+        <p class="dc-rf-dialog-sub">
+            The hospital is stored locally as an unverified demo entry.
+            It is not registered with any real directory.
+        </p>
+
+        <form [formGroup]="hospitalForm" (ngSubmit)="saveHospital()" novalidate>
+
+            <div class="dc-rf-form-field">
+                <label>Hospital Name *</label>
+
+                <input type="text" formControlName="name">
+
+                @if (hospitalForm.get('name')?.touched && hospitalForm.get('name')?.invalid) {
+                <p class="dc-rf-error">
+                    @if (hospitalForm.get('name')?.hasError('duplicate')) {
+                    Hospital already exists in this city.
+                    } @else {
+                    Enter hospital name.
+                    }
+                </p>
+                }
+            </div>
+
+            <div class="dc-rf-form-field">
+                <label>Address *</label>
+                <input type="text" formControlName="address">
+
+                @if (hospitalForm.get('address')?.touched && hospitalForm.get('address')?.invalid) {
+                <p class="dc-rf-error">Enter hospital address.</p>
+                }
+            </div>
+
+            <div class="dc-rf-form-field">
+                <label>City *</label>
+                <input type="text" formControlName="city">
+
+                @if (hospitalForm.get('city')?.touched && hospitalForm.get('city')?.invalid) {
+                <p class="dc-rf-error">Enter city.</p>
+                }
+            </div>
+
+            <div class="dc-rf-form-field">
+                <label>Phone Number *</label>
+                <input type="tel" formControlName="phone" placeholder="e.g. +91 44 4000 1234">
+
+                @if (hospitalForm.get('phone')?.touched && hospitalForm.get('phone')?.invalid) {
+                <p class="dc-rf-error">
+                    Enter a valid phone number.
+                </p>
+                }
+            </div>
+
+            <div class="dc-rf-form-field">
+                <label>Email Address *</label>
+                <input type="email" formControlName="email" placeholder="name@hospital.com">
+
+                @if (hospitalForm.get('email')?.touched && hospitalForm.get('email')?.invalid) {
+                <p class="dc-rf-error">Enter a valid email address.</p>
+                }
+            </div>
+
+            <fieldset class="dc-rf-fieldset">
+                <legend>Available Specialisations *</legend>
+
+                <div class="dc-rf-checks">
+                    @for (item of specialisations; track item) {
+                    <label>
+                        <input type="checkbox" [checked]="isHospitalSpecialisationSelected(item)"
+                            (change)="toggleHospitalSpecialisation(item, $event)">
+                        {{ item }}
+                    </label>
+                    }
+                </div>
+
+                @if (
+                hospitalForm.get('specialisations')?.touched &&
+                hospitalForm.get('specialisations')?.invalid
+                ) {
+                <p class="dc-rf-error">
+                    Select at least one specialisation.
+                </p>
+                }
+            </fieldset>
+
+            <div class="dc-rf-dialog-actions">
+                <button type="button" class="dc-rf-dialog-btn" (click)="showHospitalModal = false">
+                    Cancel
+                </button>
+
+                <button type="button" class="dc-rf-dialog-btn" (click)="hospitalForm.reset({
+              name: '',
+              address: '',
+              city: '',
+              phone: '',
+              email: '',
+              specialisations: []
+            })">
+                    Clear
+                </button>
+
+                <button type="submit" class="dc-rf-dialog-btn primary">
+                    Save
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+}
+
+<!-- CONFIRM MODAL -->
+@if (showConfirmModal) {
+<div class="dc-rf-modal">
+
+    <div class="dc-rf-dialog" role="dialog" aria-modal="true">
+
+        <button type="button" class="dc-rf-dialog-close" (click)="showConfirmModal = false">
+            &times;
+        </button>
+
+        <h3>{{ confirmTitle }}</h3>
+        <p class="dc-rf-dialog-sub">{{ confirmIntro }}</p>
+
+        <p class="dc-rf-modal-note">{{ confirmNote }}</p>
+
+        <div class="dc-rf-dialog-actions">
+            <button type="button" class="dc-rf-dialog-btn" (click)="showConfirmModal = false">
+                Go Back
+            </button>
+
+            <button type="button" class="dc-rf-dialog-btn primary" (click)="confirm()">
+                {{ confirmButtonText }}
+            </button>
+        </div>
+
+    </div>
+</div>
+}
+
+<!-- RESULT MODAL -->
+@if (showResultModal) {
+<div class="dc-rf-modal">
+
+    <div class="dc-rf-dialog center" role="dialog" aria-modal="true">
+
+        <div class="dc-rf-result-icon" aria-hidden="true">&#10003;</div>
+
+        <h3>{{ resultTitle }}</h3>
+
+        <p class="dc-rf-dialog-sub">
+            Reference ID: <strong>{{ resultId }}</strong>
+        </p>
+
+        <p class="dc-rf-modal-note">
+            This submission is simulated locally.
+            No real hospital has received this referral.
+        </p>
+
+        <div class="dc-rf-dialog-actions">
+            <button type="button" class="dc-rf-dialog-btn" (click)="showResultModal = false">
+                Close
+            </button>
+
+            <button type="button" class="dc-rf-dialog-btn primary" (click)="showRecords()">
+                View Records
+            </button>
+        </div>
+
+    </div>
+</div>
+}
+
+<!-- VIEW REFERRAL MODAL -->
+@if (showViewModal && selectedView) {
+<div class="dc-rf-modal">
+
+    <div class="dc-rf-dialog wide" role="dialog" aria-modal="true">
+
+        <button type="button" class="dc-rf-dialog-close" (click)="showViewModal = false">
+            &times;
+        </button>
+
+        <h3>Referral Details</h3>
+
+        <p class="dc-rf-dialog-sub">
+            {{ selectedView.id }} · Created
+            {{ formatDate(selectedView.createdAt) }}
+        </p>
+
+        <dl class="dc-rf-detail-grid two">
+
+            <div>
+                <dt>Status</dt>
+                <dd>{{ selectedView.status }}</dd>
+            </div>
+
+            <div>
+                <dt>Urgency</dt>
+                <dd>{{ selectedView.urgency }}</dd>
+            </div>
+
+            <div>
+                <dt>Patient</dt>
+                <dd>{{ selectedView.patient.name }}</dd>
+            </div>
+
+            <div>
+                <dt>Age / Gender</dt>
+                <dd>
+                    {{ selectedView.patient.age }} /
+                    {{ selectedView.patient.gender }}
+                </dd>
+            </div>
+
+            <div>
+                <dt>Referring Doctor</dt>
+                <dd>{{ selectedView.doctor }}</dd>
+            </div>
+
+            <div>
+                <dt>Receiving Hospital</dt>
+                <dd>
+                    {{ selectedView.hospital?.name || 'Not selected' }}
+                </dd>
+            </div>
+
+            <div>
+                <dt>Specialisation</dt>
+                <dd>{{ selectedView.specialisation }}</dd>
+            </div>
+
+            <div>
+                <dt>Requested Service</dt>
+                <dd>{{ selectedView.service || '---' }}</dd>
+            </div>
+
+            <div>
+                <dt>Relevant Diagnosis</dt>
+                <dd>{{ selectedView.diagnosis || '---' }}</dd>
+            </div>
+
+            <div>
+                <dt>Reason for Referral</dt>
+                <dd>{{ selectedView.reason || '---' }}</dd>
+            </div>
+
+            <div>
+                <dt>Clinical Summary</dt>
+                <dd>{{ selectedView.summary || '---' }}</dd>
+            </div>
+
+            <div>
+                <dt>Additional Notes</dt>
+                <dd>{{ selectedView.notes || '---' }}</dd>
+            </div>
+
+        </dl>
+
+        <h4 class="dc-rf-subhead">Status History</h4>
+
+        <ol class="dc-rf-history">
+            @for (history of selectedView.history; track $index) {
+            <li>
+                <strong>{{ history.status }}</strong>
+                · {{ formatDate(history.at) }}
+
+                @if (history.simulated) {
+                · Simulated
+                }
+
+                @if (history.note) {
+                <span class="dc-rf-history-note">
+                    {{ history.note }}
+                </span>
+                }
+            </li>
+            }
+        </ol>
+
+        @if (nextStatuses.length > 0 && selectedView.status !== 'Draft') {
+        <div class="dc-rf-sim">
+
+            <label>Demo status update (simulated, not a hospital acknowledgement)</label>
+
+            <div class="dc-rf-sim-row">
+
+                <select [formControl]="simulatedStatus">
+                    @for (status of nextStatuses; track status) {
+                    <option [value]="status">{{ status }}</option>
+                    }
+                </select>
+
+                <button type="button" class="dc-rf-button" (click)="applySimulatedStatus()">
+                    Apply
+                </button>
+
+            </div>
+        </div>
+        }
+
+        <div class="dc-rf-dialog-actions">
+            <button type="button" class="dc-rf-dialog-btn primary" (click)="showViewModal = false">
+                Close
+            </button>
+        </div>
+
+    </div>
+</div>
+}

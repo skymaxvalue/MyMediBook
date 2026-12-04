@@ -31,6 +31,14 @@ export const routes: Routes = [
   },
 
   {
+    path: 'doctor',
+    loadChildren: () =>
+      import('./front-office/doctor.routes')
+        .then(m => m.DOCTOR_ROUTES)
+  },
+
+
+  {
     path: '**',
     redirectTo: ''
   }

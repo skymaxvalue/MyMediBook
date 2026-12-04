@@ -1,0 +1,284 @@
+<main class="dashboard-container dc-container">
+
+    <!-- Dashboard Statistics -->
+    <section class="stats-section dc-stats">
+
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <img src="./assets/images/front-office/images/calendar2.png" alt="Appointments">
+            </div>
+            <div class="stat-content">
+                <p>Today's Appointments</p>
+                <h2>{{ appointments.length }}</h2>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon orange">
+                <img src="./assets/images/front-office/images/clock3.png" alt="">
+            </div>
+            <div class="stat-content">
+                <p>Waiting Patients</p>
+                <h2>{{ waitingCount }}</h2>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon green">
+                <img src="./assets/images/front-office/images/check.png" alt="">
+            </div>
+            <div class="stat-content">
+                <p>Completed Consultations</p>
+                <h2>{{ completedCount }}</h2>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon purple">
+                <img src="./assets/images/front-office/images/pending.png" alt="">
+            </div>
+            <div class="stat-content">
+                <p>Pending Referrals</p>
+                <h2>{{ pendingReferralCount }}</h2>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- Dashboard Card -->
+    <section class="dashboard-card dc-panel">
+
+        <div class="card-header">
+            <h3>APPOINTMENT LIST</h3>
+        </div>
+
+        <p class="dc-notice" *ngIf="notice" role="status">
+            {{ notice }}
+        </p>
+
+        <!-- Appointment Tab -->
+        <div class="dc-tab-panel">
+
+            <div class="dc-toolbar">
+
+                <!-- Date Navigation -->
+                <div class="dc-date-nav">
+
+                    <button type="button" class="dc-date-btn" aria-label="Previous day" (click)="shiftDate(-1)">
+                        <img src="./assets/images/front-office/images/arrow-lft.png" alt="Previous day">
+                    </button>
+
+                    <div class="dc-date-banner">
+
+                        <button type="button" class="dc-calendar-trigger" aria-label="Choose appointment date"
+                            (click)="datePicker.showPicker()">
+                            <img src="./assets/images/front-office/images/calendar2.png" alt="Choose appointment date">
+                        </button>
+
+                        <span>{{ dateBanner }}</span>
+
+                        <input #datePicker type="date" class="dc-date-picker" aria-label="Choose appointment date"
+                            [value]="selectedDateValue" (change)="setSelectedDate(datePicker.value)" tabindex="-1">
+
+                    </div>
+
+                    <button type="button" class="dc-date-btn" aria-label="Next day" (click)="shiftDate(1)">
+                        <img src="./assets/images/front-office/images/arrow-rght.png" alt="Next day">
+                    </button>
+
+                </div>
+
+                <!-- Search -->
+                <div class="search-box">
+
+                    <button type="button" class="search-btn" aria-label="Search patient">
+                        <img src="./assets/images/front-office/images/search.png" alt="">
+                    </button>
+
+                    <input type="text" placeholder="Search patient..." aria-label="Search patient" autocomplete="off"
+                        [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()">
+
+                </div>
+
+            </div>
+
+            <!-- Appointment Table -->
+            <div class="dc-table-wrap">
+
+                <table class="dc-table">
+
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Patient Name</th>
+                            <th>Age</th>
+                            <th>Gender</th>
+                            <th>Status</th>
+                            <th>Compliance</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr *ngFor="let item of paginatedAppointments">
+
+                            <td>{{ item.time }}</td>
+
+                            <td>
+                                <a href="javascript:void(0)" class="dc-patient-link" (click)="openPatient(item)">
+                                    {{ item.name }}
+                                </a>
+                            </td>
+
+                            <td>{{ item.age }} years</td>
+
+                            <td>{{ item.gender }}</td>
+
+                            <td>
+                                <span class="badge" [ngClass]="getStatusClass(item.status)">
+                                    {{ item.status }}
+                                </span>
+                            </td>
+
+                            <td>{{ item.compliance }}</td>
+
+                        </tr>
+
+                        <tr *ngIf="paginatedAppointments.length === 0">
+                            <td colspan="6" class="dc-empty">
+                                {{ emptyMessage }}
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <!-- Table Footer -->
+            <div class="dc-table-footer">
+
+                <span class="dc-record-count">
+                    {{ recordCount }}
+                </span>
+
+                <div class="dc-pager">
+
+                    <button type="button" class="dc-page-btn" aria-label="Previous page" [disabled]="currentPage === 1"
+                        (click)="goToPage(currentPage - 1)">
+                        <img src="images/arrow-left.png" alt="">
+                    </button>
+
+                    <button type="button" class="dc-page-btn" *ngFor="let page of pages"
+                        [class.active]="currentPage === page" [attr.aria-current]="currentPage === page ? 'page' : null"
+                        (click)="goToPage(page)">
+                        {{ page }}
+                    </button>
+
+                    <button type="button" class="dc-page-btn" aria-label="Next page"
+                        [disabled]="currentPage === totalPages" (click)="goToPage(currentPage + 1)">
+                        <img src="images/arrow-right.png" alt="">
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Referrals Tab -->
+        <!-- <div class="dc-tab-panel" *ngIf="activeTab === 'referrals'">
+
+            <div class="dc-table-wrap">
+
+                <table class="dc-table">
+
+                    <thead>
+                        <tr>
+                            <th>Patient Name</th>
+                            <th>Receiving Doctor</th>
+                            <th>Department</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr *ngFor="let item of referrals">
+
+                            <td>{{ item.patient }}</td>
+                            <td>{{ item.receivingDoctor || '---' }}</td>
+                            <td>{{ item.department || '---' }}</td>
+
+                            <td>
+                                <span class="badge" [ngClass]="getStatusClass(item.status)">
+                                    {{ item.status }}
+                                </span>
+                            </td>
+
+                        </tr>
+
+                        <tr *ngIf="referrals.length === 0">
+                            <td colspan="4" class="dc-empty">
+                                No referrals to show. Referral data is not connected yet.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div> -->
+
+        <!-- Inpatient Tab -->
+        <!-- <div class="dc-tab-panel" *ngIf="activeTab === 'inpatient'">
+
+            <div class="dc-table-wrap">
+
+                <table class="dc-table">
+
+                    <thead>
+                        <tr>
+                            <th>Patient Name</th>
+                            <th>Room / Bed</th>
+                            <th>Admitted On</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr *ngFor="let item of inpatients">
+
+                            <td>{{ item.patient }}</td>
+                            <td>{{ item.room || '---' }}</td>
+                            <td>{{ item.admittedOn || '---' }}</td>
+
+                            <td>
+                                <span class="badge" [ngClass]="getStatusClass(item.status)">
+                                    {{ item.status }}
+                                </span>
+                            </td>
+
+                        </tr>
+
+                        <tr *ngIf="inpatients.length === 0">
+                            <td colspan="4" class="dc-empty">
+                                No in-patients to show. In-patient data is not connected yet.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div> -->
+
+    </section>
+
+</main>

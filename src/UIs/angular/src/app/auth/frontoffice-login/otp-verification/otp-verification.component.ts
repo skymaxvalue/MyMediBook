@@ -392,7 +392,33 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
 
         this.clearTimer();
 
-        await this.router.navigate(["/front-office/dashboard"]);
+        const userData = JSON.parse(
+          localStorage.getItem("user") || "{}"
+        );
+
+        const role = (
+          userData.role ||
+          userData.userRole ||
+          userData.roleName ||
+          ""
+        ).toString().toLowerCase();
+
+        if (role === "doctor") {
+
+          await this.router.navigate(["/doctor/dashboard"]);
+
+        }
+        else if (role === "associate") {
+
+          await this.router.navigate(["/front-office/dashboard"]);
+
+        }
+        else {
+
+          this.errorMessage = "Invalid user role. Please contact administrator.";
+          return;
+
+        }
 
         window.history.replaceState(
           null,

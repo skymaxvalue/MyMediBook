@@ -21,7 +21,7 @@
     <div class="header-center">
 
         <h1>
-            Front Office Dashboard
+            {{ dashboardHeading }}
         </h1>
 
         <div class="dashboard-info">
@@ -121,6 +121,57 @@
 
 
 <!-- NAVIGATION -->
+@if (role === 'doctor') {
+<nav class="dashboard-nav">
+
+    <button type="button" class="nav-item" [class.active]="activePage === 'dashboard'"
+        (click)="navigate('doctor-dashboard')">
+
+        <img src="assets/images/front-office/images/calendar2.png" alt="Dashboard" />
+
+        <span>
+            Appointment List
+        </span>
+
+    </button>
+
+
+    <button type="button" class="nav-item" [class.active]="activePage === 'patient-details'"
+        (click)="navigate('patient-details')">
+
+        <img src="assets/images/front-office/images/patient-icon-blue.png" alt="Patient Registration" />
+
+        <span>
+            Patient
+        </span>
+
+    </button>
+
+
+    <button type="button" class="nav-item" [class.active]="activePage === 'referrals'" (click)="navigate('referrals')">
+
+        <img src="assets/images/front-office/images/upload-blue.png" alt="Appointment" />
+
+        <span>
+            Referral List
+        </span>
+
+    </button>
+
+
+    <button type="button" class="nav-item" [class.active]="activePage === 'inpatient'" (click)="navigate('inpatient')">
+
+        <img src="assets/images/front-office/images/medical-icon-blue.png" alt="Check In" />
+
+        <span>
+            In-Patient Care
+        </span>
+
+    </button>
+
+
+</nav>
+}@else{
 <nav class="dashboard-nav">
 
     <button type="button" class="nav-item" [class.active]="activePage === 'dashboard'" (click)="navigate('dashboard')">
@@ -238,3 +289,4 @@
     </button>
 
 </nav>
+}
