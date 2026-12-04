@@ -1,134 +1,150 @@
-<div class="shared-patient-search" [class.layout-inline]="layout === 'inline'">
-  <div class="section-header" *ngIf="layout === 'inline'">
-    <img src="/assets/images/front-office/images/search-blue.png" alt="" />
+<section class="consultation-section" id="existingPatientSection">
+  <!-- Section Header -->
+  <div class="section-header">
+    <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
     <h2>{{ title }}</h2>
   </div>
 
-  <div class="patient-search-grid">
-    <div class="patient-search-column">
-      <div class="field-pair field-last-name">
-        <label for="patientLastNameSearch">Patient Last Name</label>
-
-        <div class="input-with-icon">
-          <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
-          <input
-            type="text"
-            id="patientLastNameSearch"
-            name="patientLastNameSearch"
-            placeholder="Enter last name"
-            [(ngModel)]="lastName"
-          />
-        </div>
-      </div>
-
-      <div class="field-pair field-dob">
-        <label for="patientDobSearch">Date of Birth</label>
-        <input type="date" id="patientDobSearch" name="patientDobSearch" [(ngModel)]="dob" />
-      </div>
+  <p class="section-helper">
+    Search for an existing patient using their last name, date of birth, or mobile number.
+  </p>
+  <div class="shared-patient-search" [class.layout-inline]="layout === 'inline'">
+    <div class="section-header" *ngIf="layout === 'inline'">
+      <img src="/assets/images/front-office/images/search-blue.png" alt="" />
+      <h2>{{ title }}</h2>
     </div>
 
-    <div class="search-or">
-      <span>OR</span>
-    </div>
+    <div class="patient-search-grid">
+      <div class="patient-search-column">
+        <div class="field-pair field-last-name">
+          <label for="patientLastNameSearch">Patient Last Name</label>
 
-    <div class="patient-search-column">
-      <div class="field-pair field-mobile">
-        <label for="patientMobileSearch">Mobile Number</label>
-
-        <div class="input-with-icon">
-          <img src="/assets/images/front-office/images/mobile-icon-blue.png" alt="" />
-          <input
-            type="tel"
-            id="patientMobileSearch"
-            name="patientMobileSearch"
-            placeholder="Enter mobile number"
-            inputmode="numeric"
-            maxlength="10"
-            [(ngModel)]="mobileNo"
-          />
-        </div>
-      </div>
-
-      <div class="search-actions">
-        <button type="button" class="btn-outline" (click)="clearSearch()">Clear</button>
-
-        <button
-          type="button"
-          class="btn-primary search-btn"
-          [disabled]="loading === LoadStatus.Loading"
-          (click)="searchPatient()"
-        >
-          <img src="/assets/images/front-office/images/search-white.png" alt="" />
-          <span *ngIf="loading === LoadStatus.Loading" class="search-spinner"></span>
-
-          {{ loading === LoadStatus.Loading ? "Searching..." : "Search" }}
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Search results -->
-  <div class="patient-search-results" *ngIf="loading === LoadStatus.Loaded">
-    <ng-container *ngIf="patients.length > 0; else noPatientsFound">
-      <button
-        type="button"
-        class="patient-result"
-        *ngFor="let patient of patients"
-        (click)="selectPatient(patient)"
-      >
-        <div class="patient-result-name">
-          <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
-          <div class="patient-result-info">
-            <small>Patient</small>
-            <strong>{{ patient.fullName || "Unnamed patient" }}</strong>
+          <div class="input-with-icon">
+            <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
+            <input
+              type="text"
+              id="patientLastNameSearch"
+              name="patientLastNameSearch"
+              placeholder="Enter last name"
+              [(ngModel)]="lastName"
+            />
           </div>
         </div>
 
-        <div class="patient-result-details">
-          <span class="patient-result-mobile">
-            {{ patient.phoneNumber || "No mobile number" }}
-          </span>
-
-          <span class="patient-result-dob">
-            {{
-              patient.dateOfBirth ? (patient.dateOfBirth | date: "dd/MM/yyyy") : "DOB unavailable"
-            }}
-          </span>
+        <div class="field-pair field-dob">
+          <label for="patientDobSearch">Date of Birth</label>
+          <input type="date" id="patientDobSearch" name="patientDobSearch" [(ngModel)]="dob" />
         </div>
-      </button>
-    </ng-container>
+      </div>
 
-    <ng-template #noPatientsFound>
-      <p class="no-patients-message">
-        {{
-          layout === "inline"
-            ? "No Matching Record Found"
-            : "No patients found. Please check your search details and try again."
-        }}
-      </p>
-    </ng-template>
-  </div>
+      <div class="search-or">
+        <span>OR</span>
+      </div>
 
-  <!-- Selected patient -->
-  <div class="selected-patient-bar" *ngIf="selectedPatient as patient">
-    <div class="selected-patient-main">
-      <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
-      <div>
-        <small>Selected Patient</small>
-        <strong>{{ patient.fullName || "—" }}</strong>
+      <div class="patient-search-column">
+        <div class="field-pair field-mobile">
+          <label for="patientMobileSearch">Mobile Number</label>
+
+          <div class="input-with-icon">
+            <img src="/assets/images/front-office/images/mobile-icon-blue.png" alt="" />
+            <input
+              type="tel"
+              id="patientMobileSearch"
+              name="patientMobileSearch"
+              placeholder="Enter mobile number"
+              inputmode="numeric"
+              maxlength="10"
+              [(ngModel)]="mobileNo"
+            />
+          </div>
+        </div>
+
+        <div class="search-actions">
+          <button type="button" class="btn-outline" (click)="clearSearch()">Clear</button>
+
+          <button
+            type="button"
+            class="btn-primary search-btn"
+            [disabled]="loading === LoadStatus.Loading"
+            (click)="searchPatient()"
+          >
+            <img src="/assets/images/front-office/images/search-white.png" alt="" />
+            <span *ngIf="loading === LoadStatus.Loading" class="search-spinner"></span>
+
+            {{ loading === LoadStatus.Loading ? "Searching..." : "Search" }}
+          </button>
+        </div>
       </div>
     </div>
 
-    <div class="selected-patient-phone">
-      <img src="/assets/images/front-office/images/mobile-icon-blue.png" alt="" />
-      <div>
-        <small>Mobile Number</small>
-        <strong>{{ patient.phoneNumber || "—" }}</strong>
-      </div>
+    <!-- Search results -->
+    <div class="patient-search-results" *ngIf="loading === LoadStatus.Loaded">
+      <ng-container *ngIf="patients.length > 0; else noPatientsFound">
+        <button
+          type="button"
+          class="patient-result"
+          *ngFor="let patient of patients"
+          (click)="selectPatient(patient)"
+        >
+          <div class="patient-result-name">
+            <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
+            <div class="patient-result-info">
+              <small>Patient</small>
+              <strong>{{ patient.fullName || "Unnamed patient" }}</strong>
+            </div>
+          </div>
+
+          <div class="patient-result-details">
+            <span class="patient-result-mobile">
+              {{ patient.phoneNumber || "No mobile number" }}
+            </span>
+
+            <span class="patient-result-dob">
+              {{
+                patient.dateOfBirth ? (patient.dateOfBirth | date: "dd/MM/yyyy") : "DOB unavailable"
+              }}
+            </span>
+          </div>
+        </button>
+      </ng-container>
+
+      <ng-template #noPatientsFound>
+        <p class="no-patients-message">
+          {{
+            layout === "inline"
+              ? "No Matching Record Found"
+              : "No patients found. Please check your search details and try again."
+          }}
+        </p>
+      </ng-template>
     </div>
 
-    <button type="button" class="btn-switch" (click)="switchPatientProfile()">
-      Switch Profile
-    </button>
+    <!-- Selected patient -->
+    @if (selectedPatient) {
+      <div class="selected-patient-bar">
+        <div class="selected-patient-main">
+          <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
+
+          <div>
+            <small>Selected Patient</small>
+            <strong>
+              {{ selectedPatient.firstName }}
+              {{ selectedPatient.lastName }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="selected-patient-phone">
+          <img src="/assets/images/front-office/images/mobile-icon-blue.png" alt="" />
+
+          <div>
+            <small>Mobile Number</small>
+            <strong>{{ selectedPatient.phoneNumber }}</strong>
+          </div>
+        </div>
+
+        <button type="button" class="btn-switch" (click)="onSwitchProfile()">Switch Profile</button>
+      </div>
+    }
   </div>
-</div>
+</section>

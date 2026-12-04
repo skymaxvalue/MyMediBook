@@ -1,4 +1,4 @@
-import { InsuranceData, PaymentData } from "./appointment/appointment.model";
+import { InsuranceData, PaymentData } from "../appointment/appointment.model";
 
 export interface PatientRegister {
   patientId?: number;
@@ -117,3 +117,4 @@ interface Appointment {
   paymentData: PaymentData | null;
   otpMethod: string;
 }
+

@@ -2,7 +2,7 @@
 
 namespace Medicare.Application.Models.Patient
 {
-    public class SearchPatientRequestModel
+    public class SearchPatientProfileRequestModel
     {
         public string? Name { get; set; }
         public DateTime? DOB { get; set; }
@@ -11,6 +11,14 @@ namespace Medicare.Application.Models.Patient
         public string? MobileNo { get; set; }
         public DateTime? FromDate { get; set; }
         public DateTime? ToDate { get; set; }
+    }
+    public class SearchPatientAccountRequestModel
+    {
+        public string? Name { get; set; }
+        public DateTime? DOB { get; set; }
+        [JsonIgnore]
+        public int? AssociateId { get; set; }
+        public string? MobileNo { get; set; }
     }
     public class SearchPatientResponseModel
     {

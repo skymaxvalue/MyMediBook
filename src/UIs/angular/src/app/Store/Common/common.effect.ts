@@ -1,5 +1,3 @@
-import { Store } from "@ngrx/store";
-import * as S from "./common.selectors";
 import { Injectable } from "@angular/core";
 import * as A from "./common.actions";
 import { Dialog } from "@angular/cdk/dialog";
@@ -8,6 +6,7 @@ import { Actions, createEffect, ofType } from "@ngrx/effects";
 import { CommonService } from "../../core/Services/common/common.service";
 import { PatientSelectionDialogComponent } from "../../shared/Components/shared-patient-search/patient-selection-dialog/patient-selection-dialog.component";
 import { ISearchPatientResponseModel } from "../../core/Models/common/search-patient.model";
+import { Router } from "@angular/router";
 
 @Injectable()
 export class CommonEffects {
@@ -15,7 +14,7 @@ export class CommonEffects {
     private actions$: Actions,
     private commonService: CommonService,
     private dialog: Dialog,
-    private store: Store
+    private router: Router
   ) {}
 
   SearchPatients$ = createEffect(() =>
@@ -51,5 +50,50 @@ export class CommonEffects {
   patientSelectedFromSearch$ = this.actions$.pipe(
     ofType(A.patientSelectedFromSearch),
     map((a) => a.patient)
+  );
+
+  redirectToOtpVerificationPage$ = createEffect(
+    () =>
+      this.actions$.pipe(
+        ofType(A.redirectToOtpVerificationPage),
+        tap(() => {
+          this.router.navigate(["/front-office/patient-booking-info"]);
+        })
+      ),
+    { dispatch: false }
+  );
+
+  redirectToBookingInfoPage$ = createEffect(
+    () =>
+      this.actions$.pipe(
+        ofType(A.redirectToBookingInfoPage),
+        tap(() => {
+          this.router.navigate(["/front-office/patient-booking-info"]);
+        })
+      ),
+    { dispatch: false }
+  );
+
+  redirectToPatientRegistration$ = createEffect(
+    () =>
+      this.actions$.pipe(
+        ofType(A.redirectToPatientRegistration),
+        tap(() => {
+          this.router.navigate(["/front-office/patient-registration"]);
+        })
+      ),
+    { dispatch: false }
+  );
+
+  searchPatientAccount$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(A.searchPatientAccount),
+      switchMap(({ payload }) =>
+        this.commonService.searchPatientAccount(payload).pipe(
+          map((response) => A.searchPatientAccountSuccess({ response })),
+          catchError((error) => of(A.searchPatientsFailure({ error })))
+        )
+      )
+    )
   );
 }

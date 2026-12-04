@@ -88,11 +88,21 @@ namespace Medicare.API.Controllers.V1
 
         [HttpPost]
         [Route("SearchPatientInAppointments")]
-        public async Task<IActionResult> SearchPatient(SearchPatientRequestModel model)
+        public async Task<IActionResult> SearchPatient(SearchPatientProfileRequestModel model)
         {
             model.AssociateId = int.Parse(User.FindFirst("RefId")!.Value);
             List<SearchPatientResponseModel> response = new List<SearchPatientResponseModel>();
             response = await _mediator.Send(new SearchPatientInAppointmentsCommand(model));
+            return HandleListResponse(response);
+        }
+
+        [HttpPost]
+        [Route("SearchPatientAccounts")]
+        public async Task<IActionResult> SearchPatientAccounts(SearchPatientAccountRequestModel model)
+        {
+            model.AssociateId = int.Parse(User.FindFirst("RefId")!.Value);
+            List<PatientAccountSearchResult> response = new List<PatientAccountSearchResult>();
+            response = await _mediator.Send(new SearchPatientAccountQuery(model));
             return HandleListResponse(response);
         }
 

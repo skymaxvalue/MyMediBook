@@ -2,8 +2,6 @@ import { CommonModule } from "@angular/common";
 import { Component, ElementRef, OnInit, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
-import { MedicineOrder } from "src/app/core/Models/Patient-Model";
-
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 
@@ -16,6 +14,7 @@ import { ToastService } from "src/app/shared/Components/Toaster/toast.service";
 
 import { selectGetAllMedicineDetailsOfPatient } from "src/app/Store/Patient/patient.selectors";
 import { PdfService } from "src/app/core/Services/helper/pdf-service/pdf.service";
+import { MedicineOrder } from "../../../core/Models/patient/patient.model";
 
 @Component({
   selector: "app-medicine-orders",

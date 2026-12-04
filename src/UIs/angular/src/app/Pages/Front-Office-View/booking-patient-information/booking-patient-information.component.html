@@ -1,1359 +1,706 @@
 <main class="dashboard-container">
+  <div class="availability-container">
+    <div class="schedule-box">
+      <!-- PAGE HEADER -->
+      <header class="patient-info-header consultation-header">
+        <div class="header-title-row">
+          <span class="icon-badge" aria-hidden="true">
+            <img src="/assets/images/front-office/images/patient-icon-blue.png" alt="" />
+          </span>
 
+          <div class="header-copy">
+            <h2>Patient Information</h2>
+            <p>Please provide patient details to continue with the appointment booking.</p>
+          </div>
+        </div>
+      </header>
 
+      <form [formGroup]="bookingForm" (ngSubmit)="submitBooking()">
+        <section class="consultation-section patient-selection-section">
+          <div class="section-header">
+            <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
+            <h2>Patient Type</h2>
+          </div>
 
+          <div
+            class="history-check-grid two-up patient-type-cards"
+            role="radiogroup"
+            aria-label="Patient type"
+          >
+            <label class="check-card">
+              <input type="radio" name="patientType" value="existing" checked="" />
+              Existing Patient
+            </label>
+            <label class="check-card">
+              <input
+                type="radio"
+                name="patientType"
+                value="new"
+                (change)="onPatientTypeChange('new')"
+              />
+              New Patient
+            </label>
+          </div>
+        </section>
 
-    <div class="availability-container">
+        @if (bookingForm.get("patientType")?.value === "existing") {
+          <app-shared-patient-search
+            title="Select Patient Profile"
+            [patients]="(patients$ | async) ?? []"
+            [loading]="(isSearching$ | async) ?? LoadStatus.NotLoaded"
+            (searchRequested)="searchPatientRequest($event)"
+            (clearRequested)="clearPatientSearch()"
+            (patientSelected)="onPatientSelected($event)"
+            (switchProfile)="onSwitchPatientProfile()"
+          ></app-shared-patient-search>
+        }
 
-        <div class="schedule-box">
+        <!-- LINKED ACCOUNT MESSAGE -->
+        @if (linkedAccountMessage) {
+          <div class="success-badge">
+            {{ linkedAccountMessage }}
+          </div>
+        }
 
+        <!-- PATIENT DETAILS -->
+        <section class="consultation-section booking-detail-section">
+          <div class="section-header">
+            <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
+            <h2>Patient Details</h2>
+          </div>
 
-            <!-- HEADER -->
+          <div class="detail-grid patient-details-grid">
+            <div class="field-pair">
+              <label> First Name <span class="req">*</span> </label>
 
-            <div class="patient-info-header">
+              <input
+                type="text"
+                formControlName="firstName"
+                placeholder="Enter patient first name"
+                [disabled]="true"
+              />
 
-                <div class="header-title-row">
-
-                    <span class="icon-badge" aria-hidden="true">
-
-                        <img src="/assets/images/front-office/images/patient-icon-blue.png" alt="">
-
-                    </span>
-
-                    <h2>
-                        Patient Information
-                    </h2>
-
-                </div>
-
-                <p>
-                    Please provide patient details to continue
-                    with the appointment booking.
-                </p>
-
+              @if (isInvalid("firstName")) {
+                <small class="error">First name is required.</small>
+              }
             </div>
 
+            <div class="field-pair">
+              <label> Last Name <span class="req">*</span> </label>
 
+              <input
+                type="text"
+                formControlName="lastName"
+                placeholder="Enter patient last name"
+                [disabled]="true"
+              />
+            </div>
 
-            <form [formGroup]="bookingForm" (ngSubmit)="submitBooking()">
+            <div class="field-pair">
+              <label> Gender <span class="req">*</span> </label>
 
+              <select formControlName="gender" [disabled]="true">
+                <option value="">Select patient gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
 
+            <div class="field-pair">
+              <label> Date Of Birth <span class="req">*</span> </label>
 
+              <input type="date" formControlName="dateOfBirth" [disabled]="true" />
+            </div>
 
-                <div class="top-fields">
+            <div class="field-pair">
+              <label> Age <span class="req">*</span> </label>
 
+              <input type="number" formControlName="age" placeholder="Enter age" [disabled]="true" />
+            </div>
 
-                    <!-- PATIENT TYPE -->
+            <div class="field-pair age-type-pair">
+              <label>Age Type</label>
 
-                    <div class="field-pair">
+              <div class="mobile-radio-group age-type-group">
+                <label class="radio-item">
+                  <input type="radio" formControlName="ageType" value="years" [disabled]="true"/>
+                  <span>Year(s)</span>
+                </label>
 
-                        <label>
-                            Patient Selection
-                        </label>
+                <label class="radio-item">
+                  <input type="radio" formControlName="ageType" value="months" [disabled]="true"/>
+                  <span>Month(s)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
 
-                        <div class="mobile-radio-group patient-type-group">
+        <!-- CONTACT INFORMATION -->
+        <section class="consultation-section booking-detail-section">
+          <div class="section-header">
+            <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
+            <h2>Contact Information</h2>
+          </div>
 
-                            <label class="radio-item">
+          <div class="detail-grid">
+            <div class="field-pair">
+              <label> Mobile Number <span class="req">*</span> </label>
 
-                                <input type="radio" formControlName="patientType" value="existing">
+              <input
+                type="tel"
+                formControlName="phone"
+                placeholder="Enter Mobile Number"
+                maxlength="10"
+              />
+            </div>
 
-                                <span>
-                                    Existing Patient
-                                </span>
+            <div class="field-pair">
+              <label> Email Address <span class="req">*</span> </label>
 
-                            </label>
+              <input type="email" formControlName="email" placeholder="Enter email address" />
+            </div>
+          </div>
+        </section>
 
+        <!-- ADDRESS INFORMATION -->
+        <section class="consultation-section booking-detail-section">
+          <div class="section-header">
+            <img src="/assets/images/front-office/images/location-icon-blue.png" alt="" />
+            <h2>Address Information</h2>
+          </div>
 
-                            <label class="radio-item">
+          <div class="detail-grid">
+            <!-- PRESENT ADDRESS -->
+            <div class="field-pair full-width-field">
+              <label> Present Address <span class="req">*</span> </label>
 
-                                <input type="radio" formControlName="patientType" value="new">
+              <textarea formControlName="address" placeholder="Enter present address"></textarea>
 
-                                <span>
-                                    New Patient
-                                </span>
+              <div class="address-subfields">
+                <div class="field-pair">
+                  <label>State <span class="req">*</span></label>
 
-                            </label>
+                  <select formControlName="state" (change)="onStateChange($event, 'state')">
+                    <option value="">Select state</option>
 
-                        </div>
-
-                    </div>
-
-
-                    <!-- PATIENT PROFILE -->
-
-                    @if (patientType === 'existing') {
-                    <div class="field-pair">
-
-                        <label>
-                            Select Patient Profile
-                        </label>
-
-                        <button type="button" class="patient-dropdown-trigger" (click)="openSelectPatientModal()">
-
-                            <span class="patient-avatar-icon">
-
-                                <img src="/assets/images/front-office/images/patient-icon-blue.png" alt="">
-
-                            </span>
-
-                            <span class="patient-dropdown-label">
-
-                                @if (selectedPatient) {
-
-                                {{ selectedPatient.firstName }}
-                                {{ selectedPatient.lastName }}
-
-                                } @else {
-
-                                Select Patient
-
-                                }
-
-                            </span>
-
-                            <span class="chevron">
-                                &#9662;
-                            </span>
-
-                        </button>
-
-                    </div>
+                    @for (state of states; track state.stateId) {
+                      <option [value]="state.stateId">
+                        {{ state.stateName }}
+                      </option>
                     }
-
+                  </select>
                 </div>
 
-
-                @if (patientType === 'new') {
-
-                <div class="responsible-party-section">
-
-
-                    <!-- ACCOUNT HOLDER -->
-
-                    <div class="field-pair">
-
-                        <label>
-                            Who will manage this patient's
-                            account and billing?
-
-                            <span class="req">*</span>
-                        </label>
-
-                        <div class="mobile-radio-group">
-
-                            <label class="radio-item">
-
-                                <input type="radio" formControlName="accountHolder" value="self">
-
-                                <span>
-                                    The Patient
-                                </span>
-
-                            </label>
-
-
-                            <label class="radio-item">
-
-                                <input type="radio" formControlName="accountHolder" value="other">
-
-                                <span>
-                                    Another Person
-                                </span>
-
-                            </label>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- OTHER PERSON -->
-
-                    @if (accountHolder === 'other') {
-
-                    <div class="field-pair rp-card">
-
-                        <h3 class="rp-card-title">
-                            Search Responsible Party
-                        </h3>
-
-                        <p class="rp-card-subtitle">
-                            Search using the account holder's registered mobile number.
-                        </p>
-
-
-                        <div [formGroup]="responsiblePartySearchForm">
-
-                            <div class="rp-search-row">
-
-                                <!-- MOBILE -->
-
-                                <div class="rp-search-option">
-
-                                    <div class="mobile-search-input">
-
-                                        <span class="mobile-prefix">
-                                            +91
-                                        </span>
-
-                                        <input type="tel" formControlName="mobile" placeholder="Enter mobile number"
-                                            maxlength="10" inputmode="numeric">
-
-                                    </div>
-
-                                </div>
-
-
-                                <!-- OR -->
-
-                                <div class="rp-search-divider">
-
-                                    <span>
-                                        OR
-                                    </span>
-
-                                </div>
-
-
-                                <!-- NAME + DOB -->
-
-                                <div class="rp-search-option rp-search-name-dob">
-
-                                    <div class="field-pair">
-
-                                        <label>
-                                            Patient Full Name
-                                        </label>
-
-                                        <input type="text" formControlName="name" placeholder="Enter full name">
-
-                                    </div>
-
-
-                                    <div class="field-pair">
-
-                                        <label>
-                                            Date of Birth
-                                        </label>
-
-                                        <input type="date" formControlName="dob">
-
-                                    </div>
-
-                                </div>
-
-
-                                <!-- SEARCH BUTTON -->
-
-                                <button type="button" class="book-btn rp-search-btn" (click)="searchResponsibleParty()">
-
-                                    Search
-
-                                </button>
-
-                            </div>
-
-                        </div>
-
-
-                        <!-- ERROR -->
-
-                        @if (responsiblePartySearchError) {
-
-                        <p class="rp-search-error">
-                            {{ responsiblePartySearchError }}
-                        </p>
-
-                        }
-
-                    </div>
-
-
-
-
-                    @if (responsiblePartySearched && responsiblePartyFound) {
-
-                    <div class="field-pair rp-card">
-
-                        <p class="rp-card-title rp-found-title">
-                            &#9989; Responsible Party Found
-                        </p>
-
-                        <div class="saved-info-card">
-
-
-                            <div class="saved-row"><strong>Account Holder Name</strong><span>{{
-                                    responsiblePartyFound.name
-                                    }}
-                                </span></div>
-                            <div class="saved-row"><strong>Account ID</strong><span> {{ responsiblePartyFound.id }}
-                                </span></div>
-                            <div class="saved-row"><strong>Mobile Number</strong><span>+91 {{
-                                    responsiblePartyFound.phone }}
-                                </span></div>
-                            <div class="saved-row"><strong>Email</strong><span> {{ responsiblePartyFound.email }}
-                                </span>
-                            </div>
-                            <div class="saved-row"><strong>Patients Linked</strong><span> {{
-                                    responsiblePartyFound.id }} </span>
-                            </div>
-
-                        </div>
-
-
-                        <div class="rp-card-actions">
-
-                            <button type="button" class="book-btn" (click)="continueWithAccount()">
-
-                                Continue
-
-                            </button>
-
-
-                            <button type="button" class="clear-btn" (click)="searchAgainResponsibleParty()">
-
-                                Search Again
-
-                            </button>
-
-                        </div>
-
-                    </div>
-
+                <div class="field-pair">
+                  <label>City <span class="req">*</span></label>
+
+                  <select formControlName="city">
+                    <option value="">Select City</option>
+
+                    @for (city of cities; track city.cityId) {
+                      <option [value]="city.cityId">
+                        {{ city.cityName }}
+                      </option>
                     }
-
-
-
-                    @if (responsiblePartySearched && responsiblePartyNotFound) {
-
-                    <div class="field-pair rp-card">
-
-                        <p class="rp-card-title rp-warning-title">
-                            &#9888; No Responsible Party Found
-                        </p>
-
-                        <p class="rp-card-subtitle">
-                            No account exists for the entered details.
-                        </p>
-
-
-                        <div class="rp-card-actions">
-
-                            <button type="button" class="clear-btn" (click)="searchAgainResponsibleParty()">
-
-                                Search Again
-
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                    }
-
-                    }
-
+                  </select>
                 </div>
 
+                <div class="field-pair">
+                  <label>PIN Code <span class="req">*</span></label>
+
+                  <input
+                    type="text"
+                    formControlName="pinCode"
+                    maxlength="6"
+                    inputmode="numeric"
+                    placeholder="Enter PIN code"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- PERMANENT ADDRESS -->
+            <div class="field-pair full-width-field">
+              <label class="checkbox-row">
+                <input type="checkbox" formControlName="sameAsPresentAddress" />
+                <span class="checkbox-row-text"> Same as Present Address </span>
+              </label>
+
+              <div class="address-subfieldsText">
+                <div class="field-pair">
+                  <label> Permanent Address <span class="req">*</span> </label>
+
+                  <textarea
+                    formControlName="permanentAddress"
+                    placeholder="Enter permanent address"
+                  ></textarea>
+                </div>
+
+                <div class="field-pair">
+                  <label> Country <span class="req">*</span> </label>
+
+                  <select formControlName="permanentCountry" (change)="onCountryChange($event)">
+                    <option value="">Select Country</option>
+
+                    @for (contry of countries; track contry.countryId) {
+                      <option [value]="contry.countryId">
+                        {{ contry.countryName }}
+                      </option>
+                    }
+                  </select>
+                </div>
+              </div>
+
+              <div class="address-subfields">
+                <div class="field-pair">
+                  <label>State <span class="req">*</span></label>
+
+                  <select
+                    formControlName="permanentState"
+                    (change)="onStateChange($event, 'permanentState')"
+                  >
+                    <option value="">Select State</option>
+
+                    @for (state of states; track state.stateId) {
+                      <option [value]="state.stateId">
+                        {{ state.stateName }}
+                      </option>
+                    }
+                  </select>
+                </div>
+
+                <div class="field-pair">
+                  <label>City <span class="req">*</span></label>
+
+                  <select formControlName="permanentCity">
+                    <option value="">Select city</option>
+
+                    @for (city of permanentCities; track city.cityId) {
+                      <option [value]="city.cityId">
+                        {{ city.cityName }}
+                      </option>
+                    }
+                  </select>
+                </div>
+
+                <div class="field-pair">
+                  <label>PIN Code <span class="req">*</span></label>
+
+                  <input
+                    type="text"
+                    formControlName="permanentPinCode"
+                    maxlength="6"
+                    inputmode="numeric"
+                    placeholder="Enter PIN code"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADDITIONAL DETAILS -->
+        <section class="consultation-section booking-detail-section">
+          <div class="section-header">
+            <img src="/assets/images/front-office/images/profile-outline.png" alt="" />
+            <h2>Additional Details</h2>
+          </div>
+
+          <div class="detail-grid">
+            <div class="field-pair">
+              <label> Dr. Visit Purpose <span class="req">*</span> </label>
+
+              <textarea
+                formControlName="visitPurpose"
+                placeholder="Enter visit purpose / symptoms"
+              ></textarea>
+            </div>
+
+            <div class="field-pair">
+              <label> Type Of Visit <span class="req">*</span> </label>
+
+              <select formControlName="visitType">
+                <option value="">Select type of visit</option>
+                <option value="Consultation">Consultation</option>
+                <option value="Follow-up">Follow-up</option>
+              </select>
+            </div>
+
+            <div class="field-pair">
+              <label> OTP Verification <span class="req">*</span> </label>
+
+              <div class="mobile-radio-group otp-method-group">
+                @for (
+                  method of [
+                    { value: "mobile", label: "Mobile Number" },
+                    { value: "email", label: "Email Address" },
+                    { value: "none", label: "None" },
+                  ];
+                  track method.value
+                ) {
+                  <label class="radio-item">
+                    <input type="radio" formControlName="otp" [value]="method.value" />
+                    <span>{{ method.label }}</span>
+                  </label>
                 }
-
-
-
-                @if (linkedAccountMessage) {
-
-                <div class="success-badge">
-
-                    {{ linkedAccountMessage }}
-
-                </div>
-
-                }
-
-
-
-
-                <div class="section-header">
-                    Patient Details
-                </div>
-
-
-                <div class="detail-grid patient-details-grid">
-
-
-                    <!-- FIRST NAME -->
-
-                    <div class="field-pair">
-
-                        <label>
-                            First Name
-                            <span class="req">*</span>
-                        </label>
-
-                        <input type="text" formControlName="firstName" placeholder="Enter patient first name">
-
-                        @if (isInvalid('firstName')) {
-
-                        <small class="error">
-                            First name is required.
-                        </small>
-
-                        }
-
-                    </div>
-
-
-                    <!-- LAST NAME -->
-
-                    <div class="field-pair">
-
-                        <label>
-                            Last Name
-                            <span class="req">*</span>
-                        </label>
-
-                        <input type="text" formControlName="lastName" placeholder="Enter patient last name">
-
-                    </div>
-
-
-                    <!-- GENDER -->
-
-                    <div class="field-pair">
-
-                        <label>
-                            Gender
-                            <span class="req">*</span>
-                        </label>
-
-                        <select formControlName="gender">
-
-                            <option value="">
-                                Select patient gender
-                            </option>
-
-                            <option value="Male">
-                                Male
-                            </option>
-
-                            <option value="Female">
-                                Female
-                            </option>
-
-                        </select>
-
-                    </div>
-
-
-                    <!-- DOB -->
-
-                    <div class="field-pair">
-
-                        <label>
-                            Date Of Birth
-                            <span class="req">*</span>
-                        </label>
-
-                        <input type="date" formControlName="dateOfBirth">
-
-                    </div>
-
-
-                    <!-- AGE -->
-
-                    <div class="field-pair">
-
-                        <label>
-                            Age
-                            <span class="req">*</span>
-                        </label>
-
-                        <input type="number" formControlName="age" placeholder="Enter age">
-
-                    </div>
-
-
-                    <!-- AGE TYPE -->
-
-                    <div class="field-pair age-type-pair">
-
-                        <div class="mobile-radio-group age-type-group">
-
-                            <label class="radio-item">
-
-                                <input type="radio" formControlName="ageType" value="years">
-
-                                <span>
-                                    Year(s)
-                                </span>
-
-                            </label>
-
-
-                            <label class="radio-item">
-
-                                <input type="radio" formControlName="ageType" value="months">
-
-                                <span>
-                                    Month(s)
-                                </span>
-
-                            </label>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-                <div class="section-header">
-                    Contact Information
-                </div>
-
-
-                <div class="detail-grid">
-
-                    <div class="field-pair">
-
-                        <label>
-                            Mobile Number
-                            <span class="req">*</span>
-                        </label>
-
-                        <input type="tel" formControlName="phone" placeholder="Enter Mobile Number" maxlength="10">
-
-                    </div>
-
-
-                    <div class="field-pair">
-
-                        <label>
-                            Email Address
-                            <span class="req">*</span>
-                        </label>
-
-                        <input type="email" formControlName="email" placeholder="Enter email address">
-
-                    </div>
-
-                </div>
-
-
-
-                <div class="section-header">
-                    Address Information
-                </div>
-
-
-                <div class="detail-grid">
-
-
-                    <!-- PRESENT ADDRESS -->
-
-                    <div class="field-pair full-width-field">
-
-
-
-                        <label>
-                            Present Address
-                            <span class="req">*</span>
-                        </label>
-                        <textarea formControlName="address" placeholder="Enter present address"></textarea>
-
-
-
-
-
-                        <div class="address-subfields">
-
-                            <div class="field-pair">
-
-                                <label>
-                                    State
-                                    <span class="req">*</span>
-                                </label>
-
-                                <select formControlName="state" (change)="onStateChange($event)">
-
-                                    <option value="">
-                                        Select state
-                                    </option>
-
-                                    @for (state of states; track state.stateId) {
-
-                                    <option [value]="state.stateId">
-                                        {{ state.stateName }}
-                                    </option>
-
-                                    }
-
-                                </select>
-
-                            </div>
-                            <div class="field-pair">
-
-                                <label>
-                                    City
-                                    <span class="req">*</span>
-                                </label>
-
-                                <select formControlName="city">
-
-                                    <option value="">
-                                        Select City
-                                    </option>
-
-                                    @for (city of cities; track city.cityId) {
-
-                                    <option [value]="city.cityId">
-                                        {{ city.cityName }}
-                                    </option>
-
-                                    }
-
-                                </select>
-                            </div>
-
-                            <div class="field-pair">
-
-                                <label>
-                                    PIN Code
-                                    <span class="req">*</span>
-                                </label>
-
-                                <input type="text" formControlName="pinCode" maxlength="6" inputmode="numeric"
-                                    placeholder="Enter PIN code">
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- PERMANENT ADDRESS -->
-
-                    <div class="field-pair full-width-field">
-
-
-                        <label class="checkbox-row">
-
-                            <input type="checkbox" formControlName="sameAsPresentAddress">
-
-                            <span class="checkbox-row-text">
-                                Same as Present Address
-                            </span>
-
-                        </label>
-
-
-
-
-                        <div class="address-subfieldsText">
-
-
-                            <div class="field-pair">
-                                <label>
-                                    Permanent Address
-                                    <span class="req">*</span>
-                                </label>
-                                <textarea formControlName="permanentAddress"
-                                    placeholder="Enter permanent address"></textarea>
-                            </div>
-
-
-                            <div class="field-pair">
-
-                                <label>
-                                    Country
-                                    <span class="req">*</span>
-                                </label>
-
-                                <select formControlName="permanentCountry" (change)="onCountryChange($event)">
-
-                                    <option value="">
-                                        Select Country
-                                    </option>
-
-                                    @for (
-                                    contry of countries;
-                                    track contry.countryId
-                                    ) {
-
-                                    <option [value]="contry.countryId">
-                                        {{ contry.countryName }}
-                                    </option>
-
-                                    }
-
-                                </select>
-
-                            </div>
-                        </div>
-
-
-
-
-                        <div class="address-subfields">
-
-
-                            <div class="field-pair">
-
-                                <label>
-                                    State
-                                    <span class="req">*</span>
-                                </label>
-
-                                <select formControlName="permanentState" (change)="onStateChange($event)">
-
-                                    <option value="">
-                                        Select State
-                                    </option>
-
-                                    @for (state of states; track state.stateId) {
-
-                                    <option [value]="state.stateId">
-                                        {{ state.stateName }}
-                                    </option>
-
-                                    }
-
-                                </select>
-                            </div>
-
-
-                            <div class="field-pair">
-
-                                <label>
-                                    City
-                                    <span class="req">*</span>
-                                </label>
-
-                                <select formControlName="permanentCity">
-
-                                    <option value="">
-                                        Select city
-                                    </option>
-
-                                    @for (
-                                    city of cities;
-                                    track city.cityId
-                                    ) {
-
-                                    <option [value]="city.cityId">
-                                        {{ city.cityName }}
-                                    </option>
-
-                                    }
-
-                                </select>
-
-                            </div>
-
-
-                            <div class="field-pair">
-
-                                <label>
-                                    PIN Code
-                                    <span class="req">*</span>
-                                </label>
-
-                                <input type="text" formControlName="permanentPinCode" maxlength="6" inputmode="numeric"
-                                    placeholder="Enter PIN code">
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-
-                <div class="section-header">
-                    Additional Details
-                </div>
-
-
-                <div class="detail-grid">
-
-
-                    <!-- VISIT PURPOSE -->
-
-                    <div class="field-pair">
-
-                        <label>
-                            Dr. Visit Purpose
-                            <span class="req">*</span>
-                        </label>
-
-                        <textarea formControlName="visitPurpose"
-                            placeholder="Enter visit purpose / symptoms"></textarea>
-
-                    </div>
-
-
-                    <!-- VISIT TYPE -->
-
-                    <div class="field-pair">
-
-                        <label>
-                            Type Of Visit
-                            <span class="req">*</span>
-                        </label>
-
-                        <select formControlName="visitType">
-
-                            <option value="">
-                                Select type of visit
-                            </option>
-
-                            <option value="Consultation">
-                                Consultation
-                            </option>
-
-                            <option value="Follow-up">
-                                Follow-up
-                            </option>
-
-                        </select>
-
-                    </div>
-
-
-                    <!-- OTP -->
-
-                    <div class="field-pair">
-
-                        <label>
-                            OTP Verification
-                            <span class="req">*</span>
-                        </label>
-
-                        <div class="mobile-radio-group otp-method-group">
-
-                            @for (
-                            method of [
-                            { value: 'mobile', label: 'Mobile Number' },
-                            { value: 'email', label: 'Email Address' },
-                            { value: 'none', label: 'None' }
-                            ];
-                            track method.value
-                            ) {
-
-                            <label class="radio-item">
-
-                                <input type="radio" formControlName="otp" [value]="method.value">
-
-                                <span>
-                                    {{ method.label }}
-                                </span>
-
-                            </label>
-
-                            }
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- INSURANCE -->
-
-                    <div class="field-pair">
-
-                        <label>
-                            Insurance Coverage
-                            <span class="req">*</span>
-                        </label>
-
-                        <div class="mobile-radio-group insurance-group">
-
-                            <label class="radio-item">
-
-                                <input type="radio" formControlName="insurance" value="yes">
-
-                                <span>
-                                    Yes
-                                </span>
-
-                            </label>
-
-
-                            <label class="radio-item">
-
-                                <input type="radio" formControlName="insurance" value="no">
-
-                                <span>
-                                    No
-                                </span>
-
-                            </label>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-                <div class="form-actions">
-
-                    <button type="submit" class="book-btn">
-
-                        <span class="btn-icon">
-                            &#10003;
-                        </span>
-
-                        Confirm
-
-                    </button>
-
-
-                    <button type="button" class="clear-btn" (click)="clearForm()">
-
-                        <span class="btn-icon">
-                            &#8635;
-                        </span>
-
-                        Clear
-
-                    </button>
-
-                </div>
-
-            </form>
-
+              </div>
+            </div>
+
+            <div class="field-pair">
+              <label> Insurance Coverage <span class="req">*</span> </label>
+
+              <div class="mobile-radio-group insurance-group">
+                <label class="radio-item">
+                  <input type="radio" formControlName="insurance" value="yes" />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-item">
+                  <input type="radio" formControlName="insurance" value="no" />
+                  <span>No</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        @if (bookingErrorMessage) {
+          <div class="error" role="alert">
+            {{ bookingErrorMessage }}
+          </div>
+        }
+
+        @if (bookingSuccess) {
+          <div class="success-badge" role="status">Appointment booked successfully.</div>
+        }
+
+        @if (bookingFailed) {
+          <div class="error" role="alert">
+            {{ bookingErrorMessage || "Appointment booking failed. Please try again." }}
+          </div>
+        }
+
+        <!-- FORM ACTIONS -->
+        <div class="form-actions">
+          <button type="button" class="clear-btn" (click)="clearForm()">
+            <span class="btn-icon">&#8635;</span>
+            Clear
+          </button>
+
+          <button type="submit" class="book-btn">
+            <span class="btn-icon">&#10003;</span>
+            Confirm
+          </button>
         </div>
-
+      </form>
     </div>
-
+  </div>
 </main>
 
-
+<!-- SELECT EXISTING PATIENT MODAL -->
 @if (selectPatientModal) {
-
-<div class="modal">
-
+  <div class="modal">
     <div class="modal-content patient-modal-content">
+      <button
+        type="button"
+        class="close-icon booking-popup-close"
+        (click)="closeSelectPatientModal()"
+        aria-label="Close"
+      >
+        &times;
+      </button>
 
-        <!-- CLOSE -->
-        <div class="close-icon" (click)="closeSelectPatientModal()">
-            X
+      <div class="patient-modal-header">
+        <span class="icon-badge" aria-hidden="true">
+          <img src="/assets/images/front-office/images/patient-icon-blue.png" alt="" />
+        </span>
+
+        <h2>Select Existing Patient</h2>
+      </div>
+
+      <div [formGroup]="patientSearchForm">
+        <div class="patient-search-row">
+          <div class="patient-search-box">
+            <input
+              type="text"
+              formControlName="search"
+              placeholder="Search by full name"
+              (input)="highlightedPatient = null"
+            />
+
+            <button type="button" class="patient-search-btn" aria-label="Search">
+              <span class="search-icon">
+                <img
+                  src="/assets/images/front-office/images/search-white.png"
+                  alt=""
+                  class="btn-icon-img"
+                />
+              </span>
+            </button>
+          </div>
+
+          <input type="date" class="patient-dob-input" [formControl]="patientDobControl" />
         </div>
+      </div>
 
+      <p class="patient-modal-hint patient-modal-hint-lg">
+        Search by name, date of birth, or both to avoid selecting the wrong record.
+      </p>
 
-        <!-- HEADER -->
-        <div class="patient-modal-header">
+      <!-- PATIENT LIST -->
+      <div class="patient-list">
+        @for (patient of filteredPatients; track patient.id) {
+          <div
+            class="patient-item"
+            [class.best-match]="highlightedPatient?.id === patient.id"
+            (click)="selectPatient(patient)"
+          >
+            <span class="patient-item-avatar">👤</span>
 
-            <span class="icon-badge" aria-hidden="true">
-                <img src="/assets/images/front-office/images/patient-icon-blue.png" alt="">
-            </span>
+            <div class="patient-item-details">
+              <p class="patient-item-name">{{ patient.firstName }} {{ patient.lastName }}</p>
 
-            <h2>
-                Select Existing Patient
-            </h2>
-
-        </div>
-
-
-        <!-- SEARCH -->
-        <div [formGroup]="patientSearchForm">
-
-            <div class="patient-search-row">
-
-                <div class="patient-search-box">
-
-                    <input type="text" formControlName="search" placeholder="Search by full name"
-                        (input)="highlightedPatient = null">
-
-                    <button type="button" class="patient-search-btn" aria-label="Search">
-
-                        <span class="search-icon">
-                            <img src="/assets/images/front-office/images/search-white.png" alt="" class="btn-icon-img">
-                        </span>
-
-                    </button>
-
-                </div>
-
-
-                <input type="date" class="patient-dob-input" [formControl]="patientDobControl">
-
+              <p class="patient-item-relation">DOB: {{ patient.dateOfBirth }} Self</p>
             </div>
-        </div>
 
+            @if (highlightedPatient?.id === patient.id) {
+              <div class="patient-selected-icon">
+                <span class="match-badge">Best match</span>
+              </div>
+            }
+          </div>
+        }
 
+        @if (filteredPatients.length === 0) {
+          <div class="no-patients">No patient found.</div>
+        }
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="clear-btn" (click)="closeSelectPatientModal()">Cancel</button>
+
+        <button
+          type="button"
+          class="book-btn"
+          [disabled]="!highlightedPatient"
+          (click)="confirmPatientSelection()"
+        >
+          Select Patient
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- RESPONSIBLE PARTY OTP MODAL -->
+@if (responsiblePartyOtpModal) {
+  <div class="modal">
+    <div class="modal-content saved-info-modal-content">
+      <button
+        type="button"
+        class="close-icon booking-popup-close"
+        (click)="closeResponsiblePartyOtpModal()"
+        aria-label="Close"
+      >
+        &times;
+      </button>
+
+      <div class="patient-modal-header">
+        <span class="icon-badge">
+          <img src="/assets/images/front-office/images/patient-icon-blue.png" alt="" />
+        </span>
+
+        <h2>Enter Verification Code</h2>
+      </div>
+
+      <div class="rp-otp-hint-row">
         <p class="patient-modal-hint patient-modal-hint-lg">
-            Search by name, date of birth, or both to avoid selecting the wrong record.
+          An OTP has been sent to the registered mobile number.
         </p>
 
+        <button type="button" class="rp-otp-change-channel" (click)="changeRpOtpChannel()">
+          Change
+        </button>
+      </div>
 
-        <!-- PATIENT LIST -->
-        <div class="patient-list">
+      <div class="field-pair">
+        <label> Enter OTP <span class="req">*</span> </label>
 
-            @for (patient of filteredPatients; track patient.id) {
+        <input
+          type="text"
+          maxlength="4"
+          inputmode="numeric"
+          placeholder="Enter OTP"
+          [value]="otp"
+          (input)="otp = $any($event.target).value"
+        />
 
-            <div class="patient-item" [class.best-match]="highlightedPatient?.id === patient.id"
-                (click)="selectPatient(patient)">
-                <span class="patient-item-avatar">👤</span>
-                <div class="patient-item-details" [class.selected]>
-                    <p class="patient-item-name">{{patient.firstName}} {{ patient.lastName }}</p>
-                    <p class="patient-item-relation">DOB: {{ patient.dateOfBirth }} Self</p>
-                </div>
-                @if (highlightedPatient?.id === patient.id) {
+        <div class="rp-otp-meta">
+          <span class="rp-otp-timer">
+            Expires in <strong>{{ otpTimerText }}</strong>
+          </span>
 
-                <div class="patient-selected-icon">
-                    <span class="match-badge">Best match</span>
-                </div>
-
-                }
-
-                <!-- <div class="patient-list-avatar">
-
-                    <img src="/assets/images/front-office/images/patient-icon-blue.png" alt="">
-
-                </div> -->
-
-
-                <!-- <div class="patient-list-info">
-
-                    <div class="patient-name">
-                        {{ patient.firstName }}
-                        {{ patient.lastName }}
-                    </div>
-
-                    <div class="patient-details">
-
-                        <span>
-                            {{ patient.gender }}
-                        </span>
-
-                        <span>
-                            DOB: {{ patient.dateOfBirth }}
-                        </span>
-
-                        <span>
-                            +91 {{ patient.phone }}
-                        </span>
-
-                    </div>
-
-                </div> -->
-
-
-
-
-            </div>
-
-            }
-
-            @if (filteredPatients.length === 0) {
-
-            <div class="no-patients">
-                No patient found.
-            </div>
-
-            }
-
+          @if (otpTimeRemaining === 0) {
+            <button type="button" class="rp-otp-resend" (click)="resendOtp()">Resend OTP</button>
+          }
         </div>
 
+        @if (otpError) {
+          <p class="otp-error-text">
+            {{ otpError }}
+          </p>
+        }
+      </div>
 
-        <!-- ACTIONS -->
-        <div class="form-actions">
+      <div class="form-actions">
+        <button type="button" class="clear-btn" (click)="closeResponsiblePartyOtpModal()">
+          Cancel
+        </button>
 
-            <button type="button" class="clear-btn" (click)="closeSelectPatientModal()">
-
-                Cancel
-
-            </button>
-
-
-            <button type="button" class="book-btn" [disabled]="!highlightedPatient" (click)="confirmPatientSelection()">
-
-                Select patient
-
-            </button>
-
-        </div>
-
+        <button type="button" class="book-btn" (click)="verifyResponsiblePartyOtp()">
+          Verify OTP
+        </button>
+      </div>
     </div>
-
-</div>
-
+  </div>
 }
 
-@if (responsiblePartyOtpModal) {
-
-<div class="modal">
-
-    <div class="modal-content saved-info-modal-content">
-
-        <div class="close-icon" (click)="closeResponsiblePartyOtpModal()">
-            X
-        </div>
-
-
-        <div class="patient-modal-header">
-
-            <span class="icon-badge">
-
-                <img src="images/patient-icon-blue.png" alt="">
-
-            </span>
-
-            <h2>
-                Enter Verification Code
-            </h2>
-
-        </div>
-
-
-        <div class="rp-otp-hint-row">
-
-            <p class="patient-modal-hint patient-modal-hint-lg">
-
-                An OTP has been sent to the
-                registered mobile number.
-
-            </p>
-
-
-            <button type="button" class="rp-otp-change-channel" (click)="changeRpOtpChannel()">
-                Change
-            </button>
-
-        </div>
-
-
-        <div class="field-pair">
-
-            <label>
-                Enter OTP
-                <span class="req">*</span>
-            </label>
-
-
-            <input type="text" maxlength="4" inputmode="numeric" placeholder="Enter OTP" [(value)]="otp"
-                (input)="otp = $any($event.target).value">
-
-
-            <div class="rp-otp-meta">
-
-                <span class="rp-otp-timer">
-
-                    Expires in
-
-                    <strong>
-                        {{ otpTimerText }}
-                    </strong>
-
-                </span>
-
-
-                @if (otpTimeRemaining === 0) {
-
-                <button type="button" class="rp-otp-resend" (click)="resendOtp()">
-                    Resend OTP
-                </button>
-
-                }
-
-            </div>
-
-
-            @if (otpError) {
-
-            <p class="otp-error-text">
-                {{ otpError }}
-            </p>
-
-            }
-
-        </div>
-
-
-        <div class="form-actions">
-
-            <button type="button" class="clear-btn" (click)="closeResponsiblePartyOtpModal()">
-                Cancel
-            </button>
-
-
-            <button type="button" class="book-btn" (click)="verifyResponsiblePartyOtp()">
-                Verify OTP
-            </button>
-
-        </div>
-
-    </div>
-
-</div>
-
-}
-
-
+<!-- INSURANCE MODAL -->
 @if (insuranceModal) {
+  <div class="modal modal-open">
+    <div class="modal-content booking-popup-content">
+      <button
+        type="button"
+        class="close-icon booking-popup-close"
+        (click)="closeInsuranceModal()"
+        aria-label="Close"
+      >
+        &times;
+      </button>
 
-<div class="modal">
+      <div class="booking-popup-header">
+        <span class="booking-popup-icon">
+          <img src="/assets/images/front-office/images/medical-icon-blue.png" alt="" />
+        </span>
 
-    <div class="modal-content">
+        <div>
+          <h2>Insurance Details</h2>
+          <p>Enter the patient's insurance policy information.</p>
+        </div>
+      </div>
 
-
-        <div class="close-icon" (click)="closeInsuranceModal()">
-            X
+      <div class="booking-popup-section">
+        <div class="booking-popup-section-title">
+          <img src="/assets/images/front-office/images/medical-icon-blue.png" alt="" />
+          <h3>Insurance Information</h3>
         </div>
 
+        <div class="booking-popup-fields" [formGroup]="insuranceForm">
+          <div class="field-pair">
+            <label>Provider Name</label>
+            <input formControlName="provider" placeholder="Enter provider name" />
+          </div>
 
-        <h2>
-            Insurance Details
-        </h2>
+          <div class="field-pair">
+            <label>Insurance Policy ID</label>
+            <input formControlName="policy" placeholder="Enter policy ID" />
+          </div>
 
+          <div class="field-pair">
+            <label>Insurance Group ID</label>
+            <input formControlName="groupId" placeholder="Enter group ID" />
+          </div>
 
-        <form [formGroup]="insuranceForm">
+          <div class="field-pair">
+            <label>Primary Holder Name</label>
+            <input formControlName="holderName" placeholder="Enter primary holder name" />
+          </div>
 
-            <div class="form-grid">
+          <div class="field-pair booking-popup-full">
+            <label>Primary Address</label>
+            <textarea formControlName="address" placeholder="Enter primary address"></textarea>
+          </div>
+        </div>
+      </div>
 
+      <div class="form-actions booking-popup-actions">
+        <button type="button" class="clear-btn" (click)="closeInsuranceModal()">Cancel</button>
 
-                <label>
-                    Provider Name
-                </label>
-
-                <input formControlName="provider" placeholder="Enter Value">
-
-
-                <label>
-                    Insurance Policy Id
-                </label>
-
-                <input formControlName="policy" placeholder="Enter Value">
-
-
-                <label>
-                    Insurance Group Id
-                </label>
-
-                <input formControlName="groupId" placeholder="Enter Value">
-
-
-                <label>
-                    Primary Holder Name
-                </label>
-
-                <input formControlName="holderName" placeholder="Enter Value">
-
-
-                <label>
-                    Primary Address
-                </label>
-
-                <input formControlName="address" placeholder="Enter Value">
-
-            </div>
-
-
-            <div class="form-actions">
-
-                <button type="button" class="book-btn" (click)="confirmInsurance()">
-                    Confirm
-                </button>
-
-
-                <button type="button" class="cancel-btn" (click)="closeInsuranceModal()">
-                    Cancel
-                </button>
-
-            </div>
-
-        </form>
-
+        <button type="button" class="book-btn" (click)="confirmInsurance()">Confirm</button>
+      </div>
     </div>
-
-</div>
-
+  </div>
 }
 
-
+<!-- PAYMENT MODAL -->
 @if (paymentModal) {
+  <div class="modal modal-open">
+    <div class="modal-content booking-popup-content">
+      <button
+        type="button"
+        class="close-icon booking-popup-close"
+        (click)="closePaymentModal()"
+        aria-label="Close"
+      >
+        &times;
+      </button>
 
-<div class="modal">
+      <div class="booking-popup-header">
+        <span class="booking-popup-icon">
+          <img src="/assets/images/front-office/images/profile-outline.png" alt="" />
+        </span>
 
-    <div class="modal-content">
+        <div>
+          <h2>Payment Details</h2>
+          <p>Enter the payment method and card details.</p>
+        </div>
+      </div>
 
-
-        <div class="close-icon" (click)="closePaymentModal()">
-            X
+      <div class="booking-popup-section">
+        <div class="booking-popup-section-title">
+          <img src="/assets/images/front-office/images/profile-outline.png" alt="" />
+          <h3>Payment Information</h3>
         </div>
 
+        <div class="booking-popup-fields" [formGroup]="paymentForm">
+          <div class="field-pair">
+            <label>Payment Type</label>
+            <input formControlName="paymentType" placeholder="Enter payment type" />
+          </div>
 
-        <h2 class="modal-title">
-            Payment Details
-        </h2>
+          <div class="field-pair">
+            <label>Card Holder Name</label>
+            <input formControlName="cardHolder" placeholder="Enter card holder name" />
+          </div>
 
+          <div class="field-pair booking-popup-full">
+            <label>Card Number</label>
+            <input
+              type="text"
+              formControlName="cardNumber"
+              placeholder="Enter card number"
+              maxlength="19"
+            />
+          </div>
 
-        <form [formGroup]="paymentForm">
+          <div class="field-pair">
+            <label>Expiry Date</label>
+            <input formControlName="expiry" placeholder="MM/YY" />
+          </div>
 
-            <div class="form-grid">
+          <div class="field-pair">
+            <label>CVV</label>
+            <input type="password" formControlName="cvv" placeholder="XXX" maxlength="4" />
+          </div>
+        </div>
+      </div>
 
+      <div class="form-actions booking-popup-actions">
+        <button type="button" class="clear-btn" (click)="closePaymentModal()">Cancel</button>
 
-                <label>
-                    Payment Type
-                </label>
-
-                <input formControlName="paymentType" placeholder="Enter Value">
-
-
-                <label>
-                    Card Holder Name
-                </label>
-
-                <input formControlName="cardHolder" placeholder="Enter Value">
-
-
-                <label>
-                    Card Number
-                </label>
-
-                <input type="text" formControlName="cardNumber" placeholder="Enter Value" maxlength="19">
-
-
-                <label>
-                    Expiry Date
-                </label>
-
-                <div class="inline-row">
-
-                    <input formControlName="expiry" placeholder="MM/YY">
-
-                    <span class="cvv-label">
-                        CVV
-                    </span>
-
-                    <input type="password" formControlName="cvv" placeholder="XXX" maxlength="4">
-
-                </div>
-
-            </div>
-
-
-            <div class="form-actions">
-
-                <button type="button" class="book-btn" (click)="confirmPayment()">
-                    Confirm
-                </button>
-
-
-                <button type="button" class="cancel-btn" (click)="closePaymentModal()">
-                    Cancel
-                </button>
-
-            </div>
-
-        </form>
-
+        <button type="button" class="book-btn" (click)="confirmPayment()">Confirm</button>
+      </div>
     </div>
-
-</div>
-
+  </div>
 }
