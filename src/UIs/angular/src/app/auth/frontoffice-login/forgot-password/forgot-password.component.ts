@@ -58,7 +58,7 @@ export class ForgotPasswordComponent {
     // Store value for OTP flow
     localStorage.setItem("passwordRecoveryUser", value);
 
-    await this.store.dispatch(requestOTP({ email: value }));
+    // await this.store.dispatch(requestOTP({ email: value }));
 
     await this.store.select(selectRequestedOTP).subscribe((res: any) => {
       if (res) {

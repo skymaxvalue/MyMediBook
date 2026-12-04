@@ -1,11 +1,11 @@
 import { Action, createReducer, on } from "@ngrx/store";
 import * as AuthActions from "./auth.actions";
-import { PatientRegister } from "../../core/Models/Patient-Model";
 import {
   ICityModel,
   ICountryModel,
   IStateModel,
 } from "../../core/Models/location/location-master.model";
+import { PatientRegister } from "../../core/Models/patient/patient.model";
 
 export const AUTH_FEATURE_KEY = "auth";
 
@@ -104,10 +104,10 @@ export const reducer = createReducer(
     isLoading: true,
   })),
 
-  on(AuthActions.requestOTPSuccess, (state, action) => ({
+  on(AuthActions.requestOTPSuccess, (state, { response }) => ({
     ...state,
     isLoading: false,
-    requestedOtp: action.requestedOtp,
+    requestedOtp: response,
   })),
 
   on(AuthActions.requestOTPFailure, (state, action) => ({
@@ -168,7 +168,7 @@ export const reducer = createReducer(
     ...state,
     isLoading: true,
   })),
-  on(AuthActions.getStatesSuccess, (state, {response}) => ({
+  on(AuthActions.getStatesSuccess, (state, { response }) => ({
     ...state,
     isLoading: false,
     getStates: response,
@@ -182,7 +182,7 @@ export const reducer = createReducer(
     ...state,
     isLoading: true,
   })),
-  on(AuthActions.getCitiesSuccess, (state, {response}) => ({
+  on(AuthActions.getCitiesSuccess, (state, { response }) => ({
     ...state,
     isLoading: false,
     getCities: response,
@@ -198,10 +198,10 @@ export const reducer = createReducer(
     isLoading: true,
   })),
 
-  on(AuthActions.verifyOTPSuccess, (state, action) => ({
+  on(AuthActions.verifyOTPSuccess, (state, { response }) => ({
     ...state,
     isLoading: false,
-    otpres: action.otpres,
+    otpres: response,
   })),
 
   on(AuthActions.verifyOTPFailure, (state, action) => ({

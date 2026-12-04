@@ -1,11 +1,20 @@
+import { OtpPasswordsFacade } from "./../../../Store/Otp-passwords/otp-passwords.facade";
+import { CommonFacade } from "./../../../Store/Common/common.facade";
 import { CommonModule } from "@angular/common";
-import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy, inject, DestroyRef } from "@angular/core";
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { Router, RouterModule } from "@angular/router";
 import { Store } from "@ngrx/store";
 import { AppState } from "src/app/Store/app.state";
 import * as AuthActions from "src/app/Store/Auth/auth.actions";
 import { selectRequestedOTP } from "src/app/Store/Auth/auth.selectors";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { filter, take } from "rxjs/operators";
+import {
+  IPatientAccountSearchRequestModel,
+  IPatientAccountSearchResponseModel,
+} from "../../../core/Models/common/search-patient.model";
+import { LoadStatus } from "../../../utils/enum/load-status.enum";
 
 interface InsuranceData {
   provider: string;
@@ -23,23 +32,12 @@ interface PaymentData {
   cvv: string;
 }
 
-interface Appointment {
-  firstName: string;
-  lastName: string;
-  phone: string;
-  email: string;
+/** The person who manages the patient's account & billing when it is not the patient. */
+interface ResponsibleParty {
+  id: number | string;
+  fullName: string;
   dateOfBirth: string;
-  age: number | "";
-  ageUnit: string;
-  gender: string;
-  address: string;
-  cityVillage: string;
-  state: string;
-  pinCode: string;
-  insurance: string;
-  insuranceData: InsuranceData | null;
-  paymentData: PaymentData | null;
-  otpMethod: string;
+  mobile: string;
 }
 
 @Component({
@@ -66,19 +64,58 @@ export class PatientRegistrationFOComponent implements OnInit {
   paymentData: any = null;
   insuranceData: any;
   insuranceError: string = "";
+  paymentType = ["Credit Card", "Debit Card"];
+
+  // ----- Account & Billing / responsible party -----
+  responsibleForm!: FormGroup;
+  showAccountHolderModal = false;
+  foundParty: ResponsibleParty | null = null;
+  confirmedParty: ResponsibleParty | null = null;
+  accountModalError = "";
+  readonly LoadStatus = LoadStatus;
+  searchResults: IPatientAccountSearchResponseModel[] = [];
+  searchStatus: LoadStatus = LoadStatus.NotLoaded;
+  searchAttempted = false;
+  responsibleError = "";
+  relationships = ["Father", "Mother", "Spouse", "Son", "Daughter", "Guardian", "Other"];
+
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private fb: FormBuilder,
     private store: Store<AppState>,
-    private router: Router
-  ) { }
+    private router: Router,
+    private otpPasswordsFacade: OtpPasswordsFacade,
+    private commonFacade: CommonFacade
+  ) {}
+
+  // =========================
+  // GETTERS / TEMPLATE HELPERS
+  // =========================
+
+  get accountHolder(): string {
+    return this.registrationForm?.get("accountBilling.accountHolder")?.value ?? "";
+  }
+
+  /** True once we know who manages billing (patient, or a confirmed responsible party). */
+  get accountResolved(): boolean {
+    return (
+      this.accountHolder === "self" || (this.accountHolder === "other" && !!this.confirmedParty)
+    );
+  }
+
+  /** Touched + invalid check used by the template to show error text. */
+  isInvalid(path: string): boolean {
+    const control = this.registrationForm.get(path);
+    return !!control && control.touched && control.invalid;
+  }
 
   ngOnInit(): void {
     this.setMaxDateOfBirth();
     this.createForm();
 
-
     this.initialAPICalls();
+    this.watchPatientSearch();
     this.restoreRegistrationData();
     this.store
       .select((state) => state.auth.getStates)
@@ -131,7 +168,16 @@ export class PatientRegistrationFOComponent implements OnInit {
           permanentAddress.get("cityId")?.enable();
         }
       });
-
+    this.registrationForm
+      .get("verification.otpMethod")
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((m) => {
+        const email = this.registrationForm.get("contactInformation.email");
+        email?.setValidators(
+          m === "email" ? [Validators.required, Validators.email] : [Validators.email]
+        );
+        email?.updateValueAndValidity();
+      });
   }
 
   createForm(): void {
@@ -152,8 +198,22 @@ export class PatientRegistrationFOComponent implements OnInit {
         age: [{ value: "", disabled: true }, Validators.required],
 
         ageUnit: [{ value: "Years", disabled: true }],
+      }),
 
-        insuranceChoice: ["", Validators.required],
+      // =========================
+      // ACCOUNT & BILLING
+      // =========================
+
+      accountBilling: this.fb.group({
+        // "self" = the patient, "other" = another person (responsible party)
+        accountHolder: ["", Validators.required],
+
+        relationship: [""],
+
+        responsibleParty: [null],
+
+        // Disabled until the account holder is resolved, so it doesn't block validity before then
+        insuranceChoice: [{ value: "", disabled: true }, Validators.required],
       }),
 
       // =========================
@@ -161,20 +221,13 @@ export class PatientRegistrationFOComponent implements OnInit {
       // =========================
 
       contactInformation: this.fb.group({
-        // =========================
-        // CONTACT DETAILS
-        // =========================
-
         phoneCode: ["", Validators.required],
 
         phone: ["", [Validators.required, Validators.pattern(/^[0-9]{10}$/)]],
 
         email: ["", Validators.email],
 
-        // =========================
         // PRESENT ADDRESS
-        // =========================
-
         presentAddress: this.fb.group({
           address: ["", Validators.required],
 
@@ -187,10 +240,7 @@ export class PatientRegistrationFOComponent implements OnInit {
           pinCode: ["", [Validators.required, Validators.pattern(/^[0-9]{6}$/)]],
         }),
 
-        // =========================
         // PERMANENT ADDRESS
-        // =========================
-
         permanentAddress: this.fb.group({
           sameAsPresentAddress: [false],
 
@@ -235,36 +285,27 @@ export class PatientRegistrationFOComponent implements OnInit {
       // =========================
 
       paymentDetails: this.fb.group({
-        paymentType: [''],
+        paymentType: [""],
 
-        cardHolder: [''],
+        cardHolder: [""],
 
-        cardNumber: [
-          '',
-          [
+        cardNumber: ["", [Validators.pattern(/^(\d{4} ){3}\d{4}$/)]],
 
-            Validators.pattern(/^(\d{4} ){3}\d{4}$/)
-          ]
-        ],
+        expiry: ["", [Validators.pattern(/^(0[1-9]|1[0-2]) \/ \d{2}$/)]],
 
-        expiry: [
-          '',
-          [
-
-            Validators.pattern(/^(0[1-9]|1[0-2]) \/ \d{2}$/)
-          ]
-        ],
-
-        cvv: [
-          '',
-          [
-
-            Validators.pattern(/^[0-9]{3}$/)
-          ]
-        ]
+        cvv: ["", [Validators.pattern(/^[0-9]{3}$/)]],
       }),
     });
+
+    // Responsible-party modal (kept outside registrationForm so it isn't submitted)
+    this.responsibleForm = this.fb.group({
+      fullName: [""],
+      dob: [""],
+      mobile: [""],
+      relationship: [""],
+    });
   }
+
   initialAPICalls(): void {
     console.log("Dispatching getCountries action");
     this.store.dispatch(AuthActions.getCountries());
@@ -280,13 +321,224 @@ export class PatientRegistrationFOComponent implements OnInit {
       });
   }
 
+  // =========================
+  // ACCOUNT HOLDER / RESPONSIBLE PARTY
+  // =========================
+
+  onAccountHolderChange(): void {
+    // Any change of account holder invalidates earlier insurance / payment answers
+    this.resetInsurancePaymentFlow();
+    this.clearResponsibleParty();
+
+    if (this.accountHolder === "self") {
+      this.setInsuranceEnabled(true);
+    } else if (this.accountHolder === "other") {
+      this.setInsuranceEnabled(false);
+      this.openAccountHolderModal();
+    }
+  }
+
+  openAccountHolderModal(): void {
+    this.accountModalError = "";
+    this.foundParty = null; // confirmedParty is kept until replaced
+    this.commonFacade.clear(); // don't show results left over from another page
+
+    this.responsibleForm.reset({
+      fullName: "",
+      dob: "",
+      mobile: "",
+      relationship: this.registrationForm.get("accountBilling.relationship")?.value ?? "",
+    });
+    this.searchAttempted = false;
+    this.searchResults = [];
+    this.responsibleError = "";
+
+    this.showAccountHolderModal = true;
+  }
+
+  closeAccountHolderModal(): void {
+    // Cancelled before a party was confirmed -> un-select "Another Person"
+    if (!this.confirmedParty) {
+      this.registrationForm.get("accountBilling.accountHolder")?.setValue("");
+      this.registrationForm.get("accountBilling.accountHolder")?.markAsUntouched();
+    }
+
+    this.foundParty = null;
+    this.commonFacade.clear();
+    this.showAccountHolderModal = false;
+    this.accountModalError = "";
+  }
+
+  // ----- responsible party search (results come from the shared patient search store) -----
+
+  /** Keep local copies of the account-search results / status / error from the store. */
+  private watchPatientSearch(): void {
+    this.commonFacade.searchPatientAccount$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((results) => {
+        this.searchResults = results ?? [];
+        this.autoSelectSingleResult();
+      });
+  }
+
+  /** One match -> pre-select it (design shows it as "Responsible Party Found"). */
+  private autoSelectSingleResult(): void {
+    if (
+      this.showAccountHolderModal &&
+      this.searchAttempted &&
+      this.searchStatus === LoadStatus.Loaded &&
+      this.searchResults.length === 1 &&
+      !this.foundParty
+    ) {
+      this.selectResponsibleParty(this.searchResults[0]);
+    }
+  }
+
+  searchResponsibleParty(): void {
+    const { fullName, dob, mobile } = this.responsibleForm.getRawValue();
+
+    const hasMobile = /^[0-9]{10}$/.test((mobile ?? "").trim());
+    const hasNameAndDob = !!(fullName ?? "").trim() && !!dob;
+
+    this.foundParty = null;
+    this.responsibleError = "";
+    this.accountModalError = "";
+
+    if (!hasMobile && !hasNameAndDob) {
+      this.responsibleError =
+        "Enter a 10 digit mobile number, or the patient's full name and date of birth.";
+      return;
+    }
+
+    this.searchAttempted = true;
+
+    // Mobile number takes precedence when both are filled
+    const request: IPatientAccountSearchRequestModel = {
+      name: hasMobile ? null : fullName.trim(),
+      dob: hasMobile ? null : dob,
+      mobileNo: hasMobile ? mobile.trim() : null,
+    };
+
+    this.commonFacade.searchPatientAccount(request);
+  }
+
+  resetResponsibleSearch(): void {
+    this.responsibleForm.patchValue({ fullName: "", dob: "", mobile: "" });
+    this.foundParty = null;
+    this.searchAttempted = false;
+    this.responsibleError = "";
+    this.commonFacade.clear();
+  }
+
+  selectResponsibleParty(patient: IPatientAccountSearchResponseModel): void {
+    this.foundParty = {
+      id: patient.patientId,
+      fullName: `${patient.firstName ?? ""} ${patient.lastName ?? ""}`.trim(),
+      dateOfBirth: patient.dateOfBirth ?? "",
+      mobile: patient.phoneNumber ?? "",
+    };
+    this.accountModalError = "";
+  }
+
+  confirmResponsibleParty(): void {
+    const party = this.foundParty ?? this.confirmedParty;
+    const relationship = this.responsibleForm.get("relationship")?.value;
+
+    if (!party) {
+      this.accountModalError = "Search and select a responsible party first.";
+      return;
+    }
+
+    if (!relationship) {
+      this.accountModalError = "Please select the relationship with the patient.";
+      return;
+    }
+
+    this.confirmedParty = party;
+
+    this.registrationForm.get("accountBilling")?.patchValue({
+      relationship,
+      responsibleParty: party,
+    });
+
+    this.setInsuranceEnabled(true);
+
+    this.commonFacade.clear();
+    this.foundParty = null;
+    this.accountModalError = "";
+    this.showAccountHolderModal = false;
+  }
+
+  private clearResponsibleParty(): void {
+    this.confirmedParty = null;
+    this.foundParty = null;
+    this.accountModalError = "";
+
+    this.registrationForm.get("accountBilling")?.patchValue({
+      relationship: "",
+      responsibleParty: null,
+    });
+
+    this.responsibleForm.reset({ fullName: "", dob: "", mobile: "", relationship: "" });
+    this.searchAttempted = false;
+    this.responsibleError = "";
+  }
+
+  private setInsuranceEnabled(enabled: boolean): void {
+    const control = this.registrationForm.get("accountBilling.insuranceChoice");
+
+    if (enabled) {
+      control?.enable();
+    } else {
+      control?.setValue("");
+      control?.markAsUntouched();
+      control?.disable();
+    }
+  }
+
+  private resetInsurancePaymentFlow(): void {
+    this.showInsuranceModal = false;
+    this.showPaymentModal = false;
+
+    this.registrationForm.get("accountBilling.insuranceChoice")?.setValue("");
+    this.registrationForm.get("insuranceDetails")?.reset();
+    this.registrationForm.get("paymentDetails")?.reset();
+    this.updatePaymentValidators(false);
+
+    this.insuranceData = null;
+    this.paymentData = null;
+    this.insuranceError = "";
+    this.paymentError = "";
+  }
+
+  /** Rebuild Account & Billing UI state after the form is patched from saved data. */
+  private restoreAccountBilling(): void {
+    const billing = this.registrationForm.get("accountBilling")?.getRawValue();
+
+    if (!billing?.accountHolder) {
+      return;
+    }
+
+    if (billing.accountHolder === "other") {
+      if (!billing.responsibleParty) {
+        return;
+      }
+      this.confirmedParty = billing.responsibleParty;
+    }
+
+    this.setInsuranceEnabled(true);
+  }
+
+  // =========================
+  // ADDRESS (COUNTRY / STATE / CITY)
+  // =========================
+
   onCountryChange(event: Event): void {
     const countryId = Number((event.target as HTMLSelectElement).value);
 
     const presentAddress = this.registrationForm.get(
       "contactInformation.presentAddress"
     ) as FormGroup;
-
 
     this.addressType = "present";
 
@@ -308,7 +560,6 @@ export class PatientRegistrationFOComponent implements OnInit {
       return;
     }
 
-
     // Get States API
     this.store.dispatch(
       AuthActions.getStates({
@@ -316,6 +567,7 @@ export class PatientRegistrationFOComponent implements OnInit {
       })
     );
   }
+
   onPermanentCountryChange(event: Event): void {
     const countryId = Number((event.target as HTMLSelectElement).value);
 
@@ -384,15 +636,13 @@ export class PatientRegistrationFOComponent implements OnInit {
       permanentAddress.get("cityId")?.enable();
     }
 
-
     this.updateAgeFromDob();
+    this.restoreAccountBilling();
 
     this.addressType = "present";
-    history.replaceState(
-      { ...state, restoreRegistration: false, registrationData: null },
-      ""
-    );
+    history.replaceState({ ...state, restoreRegistration: false, registrationData: null }, "");
   }
+
   onStateChange(event: Event): void {
     const stateId = Number((event.target as HTMLSelectElement).value);
 
@@ -420,6 +670,7 @@ export class PatientRegistrationFOComponent implements OnInit {
       })
     );
   }
+
   onPermanentStateChange(event: Event): void {
     const stateId = Number((event.target as HTMLSelectElement).value);
 
@@ -448,27 +699,19 @@ export class PatientRegistrationFOComponent implements OnInit {
     );
   }
 
-  logInvalidControls(formGroup: FormGroup, parentKey = ''): void {
-
-    Object.keys(formGroup.controls).forEach(key => {
-
+  logInvalidControls(formGroup: FormGroup, parentKey = ""): void {
+    Object.keys(formGroup.controls).forEach((key) => {
       const control = formGroup.get(key);
       const controlName = parentKey ? `${parentKey}.${key}` : key;
 
       if (control instanceof FormGroup) {
-
         this.logInvalidControls(control, controlName);
-
       } else if (control?.invalid) {
-
-        console.log('Invalid Field:', controlName);
-        console.log('Errors:', control.errors);
-        console.log('Value:', control.value);
-
+        console.log("Invalid Field:", controlName);
+        console.log("Errors:", control.errors);
+        console.log("Value:", control.value);
       }
-
     });
-
   }
 
   updateAgeFromDob(): void {
@@ -524,125 +767,92 @@ export class PatientRegistrationFOComponent implements OnInit {
 
     ageUnitControl?.setValue(years === 1 ? "Year" : "Years");
   }
+
+  // =========================
+  // INSURANCE / PAYMENT
+  // =========================
+
   onInsuranceChange(): void {
+    const insuranceChoice = this.registrationForm.get("accountBilling.insuranceChoice")?.value;
 
-    const insuranceChoice = this.registrationForm.get(
-      'personalDetails.insuranceChoice'
-    )?.value;
+    const insuranceGroup = this.registrationForm.get("insuranceDetails") as FormGroup;
 
-    const insuranceGroup = this.registrationForm.get(
-      'insuranceDetails'
-    ) as FormGroup;
-
-    const requiredFields = [
-      'provider',
-      'policy',
-      'holderName',
-      'insuranceAddress'
-    ];
+    const requiredFields = ["provider", "policy", "holderName", "insuranceAddress"];
 
     this.showInsuranceModal = false;
     this.showPaymentModal = false;
 
-    if (insuranceChoice === 'yes') {
-
+    if (insuranceChoice === "yes") {
       this.updatePaymentValidators(false);
 
-      requiredFields.forEach(field => {
-        insuranceGroup.get(field)?.setValidators([
-          Validators.required
-        ]);
+      requiredFields.forEach((field) => {
+        insuranceGroup.get(field)?.setValidators([Validators.required]);
         insuranceGroup.get(field)?.updateValueAndValidity();
       });
 
-      this.insuranceError = '';
+      this.insuranceError = "";
       this.showInsuranceModal = true;
-
-    } else if (insuranceChoice === 'no') {
-
-      requiredFields.forEach(field => {
+    } else if (insuranceChoice === "no") {
+      requiredFields.forEach((field) => {
         insuranceGroup.get(field)?.clearValidators();
         insuranceGroup.get(field)?.updateValueAndValidity();
       });
 
       insuranceGroup.reset();
 
-      this.insuranceError = '';
+      this.insuranceError = "";
 
       this.updatePaymentValidators(true);
 
       this.showPaymentModal = true;
-
     }
-
   }
 
   updatePaymentValidators(isRequired: boolean): void {
+    const paymentGroup = this.registrationForm.get("paymentDetails") as FormGroup;
 
-    const paymentGroup = this.registrationForm.get(
-      'paymentDetails'
-    ) as FormGroup;
-
-    Object.keys(paymentGroup.controls).forEach(field => {
-
+    Object.keys(paymentGroup.controls).forEach((field) => {
       const control = paymentGroup.get(field);
 
       if (isRequired) {
-
-        if (field === 'cardNumber') {
+        if (field === "cardNumber") {
+          control?.setValidators([Validators.required, Validators.pattern(/^(\d{4} ){3}\d{4}$/)]);
+        } else if (field === "expiry") {
           control?.setValidators([
             Validators.required,
-            Validators.pattern(/^(\d{4} ){3}\d{4}$/)
+            Validators.pattern(/^(0[1-9]|1[0-2]) \/ \d{2}$/),
           ]);
-        }
-        else if (field === 'expiry') {
-          control?.setValidators([
-            Validators.required,
-            Validators.pattern(/^(0[1-9]|1[0-2]) \/ \d{2}$/)
-          ]);
-        }
-        else if (field === 'cvv') {
-          control?.setValidators([
-            Validators.required,
-            Validators.pattern(/^[0-9]{3}$/)
-          ]);
-        }
-        else {
+        } else if (field === "cvv") {
+          control?.setValidators([Validators.required, Validators.pattern(/^[0-9]{3}$/)]);
+        } else {
           control?.setValidators([Validators.required]);
         }
-
       } else {
-
         control?.clearValidators();
         control?.setErrors(null);
-
       }
 
       control?.updateValueAndValidity();
-
     });
-
   }
 
   confirmInsurance(): void {
-    const insuranceGroup = this.registrationForm.get(
-      'insuranceDetails'
-    ) as FormGroup;
+    const insuranceGroup = this.registrationForm.get("insuranceDetails") as FormGroup;
 
     if (insuranceGroup.invalid) {
       insuranceGroup.markAllAsTouched();
-      this.insuranceError = 'Please fill all required insurance details.';
+      this.insuranceError = "Please fill all required insurance details.";
       return;
     }
 
-    this.insuranceError = '';
+    this.insuranceError = "";
     this.showInsuranceModal = false;
-    // this.showPaymentModal = true;
   }
+
   closeInsuranceModal(): void {
     this.showInsuranceModal = false;
 
-    this.registrationForm.get("personalDetails.insuranceChoice")?.setValue("");
+    this.registrationForm.get("accountBilling.insuranceChoice")?.setValue("");
 
     this.registrationForm.get("insuranceDetails")?.reset();
 
@@ -654,7 +864,7 @@ export class PatientRegistrationFOComponent implements OnInit {
   closePaymentModal(): void {
     this.showPaymentModal = false;
 
-    this.registrationForm.get("personalDetails.insuranceChoice")?.setValue("");
+    this.registrationForm.get("accountBilling.insuranceChoice")?.setValue("");
 
     this.registrationForm.get("paymentDetails")?.reset();
 
@@ -664,28 +874,25 @@ export class PatientRegistrationFOComponent implements OnInit {
   }
 
   // =========================
-  // DOB → AGE
+  // DOB LIMIT
   // =========================
 
   setMaxDateOfBirth(): void {
-    const today = new Date();
-
-    today.setFullYear(today.getFullYear() - 18);
-
-    this.maxDateOfBirth = today.toISOString().split("T")[0];
+    // Today in local time (YYYY-MM-DD). The old "must be 18+" limit is removed so
+    // minors can be registered with a responsible party handling billing.
+    this.maxDateOfBirth = new Date().toLocaleDateString("en-CA");
   }
+
   confirmPayment(): void {
-    const paymentGroup = this.registrationForm.get(
-      'paymentDetails'
-    ) as FormGroup;
+    const paymentGroup = this.registrationForm.get("paymentDetails") as FormGroup;
 
     if (paymentGroup.invalid) {
       paymentGroup.markAllAsTouched();
-      this.paymentError = 'Please fill all required payment details.';
+      this.paymentError = "Please fill all required payment details.";
       return;
     }
 
-    this.paymentError = '';
+    this.paymentError = "";
     this.showPaymentModal = false;
   }
 
@@ -693,34 +900,54 @@ export class PatientRegistrationFOComponent implements OnInit {
   // FORM SUBMIT
   // =========================
 
-  async submitRegistration(): Promise<void> {
+  submitRegistration(): void {
     if (this.registrationForm.invalid) {
-      // console.log("Form is invalid");
-
-      // console.log("Form Errors:", this.registrationForm.errors);
-
-      // console.log("Form Values:", this.registrationForm.getRawValue());
       this.logInvalidControls(this.registrationForm);
-
       this.registrationForm.markAllAsTouched();
       return;
     }
 
     const formData = this.registrationForm.getRawValue();
+    const method = formData.verification.otpMethod;
+    const email = formData.contactInformation.email?.trim();
 
-    // console.log("Registration Data:", formData);
-    await this.store.dispatch(AuthActions.requestOTP({ email: formData.contactInformation.email }));
-    await this.store.select(selectRequestedOTP).subscribe((res: any) => {
-      if (res?.data) {
-        this.router.navigate(["/front-office/otp-verification-for-registration"], {
-          state: {
-            registrationData: formData,
-            isRegisterPatient: true,
-          },
-        });
-        // API call here
-      }
-    });
+    const goToNext = (skipOtp: boolean) =>
+      this.router.navigate(["/front-office/otp-verification-for-registration"], {
+        state: { registrationData: formData, isRegisterPatient: true, skipOtp },
+      });
+
+    if (method === "none") {
+      goToNext(true); // staff chose to skip verification
+      return;
+    }
+
+    if (method === "mobile") {
+      // TODO: replace with a toast
+      console.warn("Mobile OTP is not supported yet. Choose Email or None.");
+      return;
+    }
+
+    if (!email) {
+      this.registrationForm.get("contactInformation.email")?.markAsTouched();
+      return;
+    }
+
+    this.otpPasswordsFacade.resetRegister();
+    this.otpPasswordsFacade.requestRegisterOtp(email);
+
+    this.otpPasswordsFacade.register$
+      .pipe(
+        filter((s) => s.otpSent || !!s.error), // wait for the result
+        take(1), // auto-unsubscribes
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((s) => {
+        if (s.error) {
+          // show s.error in a toast or inline
+          return;
+        }
+        goToNext(false);
+      });
   }
 
   // =========================
@@ -746,6 +973,11 @@ export class PatientRegistrationFOComponent implements OnInit {
     this.registrationForm.get("personalDetails.ageUnit")?.setValue("Years");
 
     this.registrationForm.get("personalDetails.age")?.setValue("");
+
+    // Account & Billing back to its initial state
+    this.clearResponsibleParty();
+    this.setInsuranceEnabled(false);
+    this.showAccountHolderModal = false;
 
     this.insuranceData = null;
     this.paymentData = null;
@@ -773,8 +1005,6 @@ export class PatientRegistrationFOComponent implements OnInit {
     if (checked) {
       const presentValue = presentAddress.getRawValue();
 
-      // console.log("Present Address:", presentValue);
-
       permanentAddress.patchValue({
         address: presentValue.address,
         countryId: presentValue.countryId,
@@ -787,11 +1017,9 @@ export class PatientRegistrationFOComponent implements OnInit {
       permanentAddress.get("stateId")?.enable();
       permanentAddress.get("cityId")?.enable();
 
-      // Optional: copy dropdown lists also
+      // Copy dropdown lists also
       this.permanentStates = [...this.states];
       this.permanentCities = [...this.cities];
-
-      // console.log("Permanent Address After Patch:", permanentAddress.getRawValue());
     } else {
       permanentAddress.patchValue({
         address: "",

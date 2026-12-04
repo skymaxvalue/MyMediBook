@@ -1,6 +1,9 @@
 import { Action, createReducer, on } from "@ngrx/store";
 import * as A from "./common.actions";
-import { ISearchPatientResponseModel } from "../../core/Models/common/search-patient.model";
+import {
+  IPatientAccountSearchResponseModel,
+  ISearchPatientResponseModel,
+} from "../../core/Models/common/search-patient.model";
 import { LoadStatus } from "../../utils/enum/load-status.enum";
 
 export const COMMON_FEATURE_KEY = "common";
@@ -14,6 +17,7 @@ export interface CommonState {
   searchByName: string;
   searchByDob: string;
   searchByPhoneNumber: number;
+  searchPatientAccount: IPatientAccountSearchResponseModel[];
 }
 
 export const initialState: CommonState = {
@@ -25,6 +29,7 @@ export const initialState: CommonState = {
   searchByName: "",
   searchByDob: "",
   searchByPhoneNumber: 0,
+  searchPatientAccount: [],
 };
 
 export const reducer = createReducer(
@@ -72,7 +77,30 @@ export const reducer = createReducer(
     searchByEndDate: "",
     searchByFromDate: "",
     searchByName: "",
-  }))
+  })),
+
+  on(A.searchPatientAccount, (state) => ({
+    ...state,
+    results: [],
+    status: LoadStatus.Loading,
+    error: null,
+  })),
+
+  on(A.searchPatientAccountSuccess, (state, { response }) => ({
+    ...state,
+    searchPatientAccount: response,
+    status: LoadStatus.Loaded,
+    error: null,
+  })),
+
+  on(A.searchPatientAccountFailure, (state, { error }) => ({
+    ...state,
+    results: [],
+    status: LoadStatus.NotLoaded,
+    error,
+  })),
+
+  on(A.clearPatientAccountSearch, () => initialState)
 );
 
 export function CommonReducer(state: CommonState | undefined, action: Action) {

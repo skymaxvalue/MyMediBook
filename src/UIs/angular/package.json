@@ -50,6 +50,7 @@
     "@angular/cli": "^22.1.8",
     "@angular/compiler-cli": "^22.1.7",
     "@angular/language-service": "^22.1.7",
+    "@ngrx/schematics": "^22.0.1",
     "@types/jest": "^30.0.0",
     "@types/node": "^25.0.9",
     "jest": "^30.2.0",

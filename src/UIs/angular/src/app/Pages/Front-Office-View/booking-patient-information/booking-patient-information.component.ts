@@ -1,7 +1,5 @@
 import { Component, Input, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
-
 import { CommonModule } from "@angular/common";
-
 import {
   FormBuilder,
   FormGroup,
@@ -10,31 +8,45 @@ import {
   Validators,
 } from "@angular/forms";
 import { Store } from "@ngrx/store";
-import { AppState } from "src/app/Store/app.state";
-import * as AuthActions from "src/app/Store/Auth/auth.actions";
-import {
-  selectCity,
-  selectCountry,
-  selectRequestedOTP,
-  selectState,
-} from "src/app/Store/Auth/auth.selectors";
+import { Actions, ofType } from "@ngrx/effects";
 import { Router } from "@angular/router";
-import { createAppointment } from "src/app/Store/Appointments/appointment.actions";
-import { getCities, getCountries, getStates, requestOTP } from "src/app/Store/Auth/auth.actions";
-import { getPatientListForReceptionist } from "src/app/Store/Patient/patient.action";
 import { HttpClient } from "@angular/common/http";
-import { selectPatientListForReceptionist } from "src/app/Store/Patient/patient.selectors";
-import { filter, take } from "rxjs/operators";
-import { MasterFacade } from "../../../Store/Master/master.facade";
+import { Subject } from "rxjs";
+import { filter, take, takeUntil } from "rxjs/operators";
 
-interface Doctor {
-  id?: number | string;
-  name?: string;
-  specialization?: string;
-}
+import { AppState } from "src/app/Store/app.state";
+
+import { selectCity, selectCountry, selectState } from "src/app/Store/Auth/auth.selectors";
+
+import { getCities, getCountries, getStates } from "src/app/Store/Auth/auth.actions";
+
+import { getPatientListForReceptionist } from "src/app/Store/Patient/patient.action";
+
+import { selectPatientListForReceptionist } from "src/app/Store/Patient/patient.selectors";
+
+import {
+  createAppointment,
+  createAppointmentSuccess,
+  createAppointmentFailure,
+} from "src/app/Store/Appointments/appointment.actions";
+
+import { MasterFacade } from "../../../Store/Master/master.facade";
+import { PatientFacade } from "../../../Store/Patient/patient.facade";
+import { CommonFacade } from "../../../Store/Common/common.facade";
+import { OtpPasswordsFacade } from "../../../Store/Otp-passwords/otp-passwords.facade";
+
+import {
+  ISearchPatientRequestModel,
+  ISearchPatientResponseModel,
+} from "../../../core/Models/common/search-patient.model";
+
+import { SharedPatientSearchComponent } from "../../../shared/Components/shared-patient-search/shared-patient-search.component";
+import { LoadStatus } from "../../../utils/enum/load-status.enum";
 
 interface Patient {
   id: number | string;
+  patientId?: number;
+  profileId?: number;
   firstName: string;
   lastName: string;
   gender?: string;
@@ -65,127 +77,135 @@ interface ResponsibleParty {
 @Component({
   selector: "app-booking-patient-information",
   standalone: true,
-
-  imports: [CommonModule, ReactiveFormsModule],
-
+  imports: [CommonModule, ReactiveFormsModule, SharedPatientSearchComponent],
   templateUrl: "./booking-patient-information.component.html",
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: "./booking-patient-information.component.css",
+  changeDetection: ChangeDetectionStrategy.Default,
 })
 export class BookingPatientInformationComponent implements OnInit, OnDestroy {
   @Input() doctor!: any;
-
-  @Input() selectedDate: string = "";
-
+  @Input() selectedDate = "";
   @Input() selectedSlot: any;
 
-  user: any = JSON.parse(localStorage.getItem("user") || "null");
+  private destroy$ = new Subject<void>();
 
-  appointmentOtpModal = false;
+  user: any = null;
 
-  appointmentOtp = "";
-
-  appointmentOtpError = "";
-
-  appointmentOtpTimeRemaining = 60;
-
-  private appointmentOtpTimer?: ReturnType<typeof setInterval>;
-
-  bookingSuccess = false;
-
-  bookingFailed = false;
-
-  bookingErrorMessage = "";
-
+  // Forms
   bookingForm!: FormGroup;
-
-  responsiblePartyOtpModal = false;
-
   patientSearchForm!: FormGroup;
-
   responsiblePartySearchForm!: FormGroup;
-
   responsiblePartyForm!: FormGroup;
-  responsiblePartySearchError = "";
-
   insuranceForm!: FormGroup;
-
   paymentForm!: FormGroup;
+
+  // Patient search
+  searchedPatients: ISearchPatientResponseModel[] = [];
+  isSearching: any = 1;
+
+  patients: Patient[] = [];
+  selectedPatient: Patient | null = null;
+  highlightedPatient: Patient | null = null;
 
   patientType: "existing" | "new" = "existing";
 
-  accountHolder: "self" | "other" | null = null;
-
-  insuranceChoice: "yes" | "no" | null = null;
-
-  otpMethod: "mobile" | "email" | "none" | null = null;
-
-  rpOtpChannel: "phone" | "email" | "none" = "phone";
-
-  selectPatientModal = false;
-
-  savedInfoModal = false;
-
-  responsiblePartyChannelModal = false;
-  citiesLoading = false;
+  // Address data
+  states: any[] = [];
+  countries: any[] = [];
   cities: any[] = [];
   permanentCities: any[] = [];
 
-  insuranceModal = false;
+  selectedCountryId: number | null = null;
 
+  private activeCityTarget: "city" | "permanentCity" = "city";
+
+  citiesLoading = false;
+
+  // Booking state
+  bookingSuccess = false;
+  bookingFailed = false;
+  bookingErrorMessage = "";
+
+  // OTP state
+  appointmentOtpModal = false;
+  appointmentOtp = "";
+  appointmentOtpError = "";
+  appointmentOtpTimeRemaining = 60;
+  private appointmentOtpTimer?: ReturnType<typeof setInterval>;
+
+  responsiblePartyOtpModal = false;
+  responsiblePartyChannelModal = false;
+
+  otp = "";
+  otpError = "";
+  otpTimeRemaining = 60;
+  private otpTimer?: ReturnType<typeof setInterval>;
+
+  otpMethod: "mobile" | "email" | "none" | null = null;
+  rpOtpChannel: "phone" | "email" | "none" = "phone";
+
+  // Modal state
+  selectPatientModal = false;
+  savedInfoModal = false;
+  insuranceModal = false;
   paymentModal = false;
 
-  patients: Patient[] = [];
-
-  selectedPatient: Patient | null = null;
-
-  highlightedPatient: Patient | null = null;
-
+  // Responsible party
+  responsiblePartySearchError = "";
   responsiblePartyFound: ResponsibleParty | null = null;
-
   responsiblePartySearched = false;
-
   responsiblePartyNotFound = false;
+
+  // Other state
+  accountHolder: "self" | "other" | null = null;
+  insuranceChoice: "yes" | "no" | null = null;
 
   linkedAccountMessage = "";
 
   savedInfoType: "phone" | "email" | null = null;
-
   savedInfoPatient: Patient | null = null;
 
-  otp = "";
-
-  otpError = "";
-
-  otpTimeRemaining = 60;
-
-  private otpTimer?: ReturnType<typeof setInterval>;
-
-  states: any[] = [];
-  countries: any[] = [];
-
-  selectedCountryId: number | null = null;
+  patients$ = this.commonFacade.searchedPatient$;
+  isSearching$ = this.commonFacade.patientSearchLoadingStatus$;
+  LoadStatus = LoadStatus;
 
   constructor(
     private fb: FormBuilder,
     private store: Store<AppState>,
     private router: Router,
     private http: HttpClient,
-    private masterFacade: MasterFacade
-  ) { }
+    private actions$: Actions,
+    private masterFacade: MasterFacade,
+    private otpPasswordsFacade: OtpPasswordsFacade,
+    private patientFacade: PatientFacade,
+    private commonFacade: CommonFacade
+  ) {}
 
   get patientDobControl(): FormControl {
     return this.patientSearchForm.get("dob") as FormControl;
   }
 
   ngOnInit(): void {
+    this.loadUser();
     this.createForms();
     this.InitialApiCall();
     this.loadPatients();
-
     this.setupFormSubscriptions();
-    console.log(this.doctor);
+    this.setupPatientSearchSubscriptions();
+    this.setupAppointmentResultSubscription();
   }
+
+  private loadUser(): void {
+    try {
+      this.user = JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+      this.user = null;
+    }
+  }
+
+  // =====================================================
+  // FORMS
+  // =====================================================
 
   private createForms(): void {
     this.bookingForm = this.fb.group({
@@ -197,11 +217,9 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
       firstName: ["", Validators.required],
       lastName: ["", Validators.required],
       gender: ["", Validators.required],
-
       dateOfBirth: ["", Validators.required],
 
       age: ["", [Validators.required, Validators.min(0)]],
-
       ageType: ["years", Validators.required],
       ageTypeId: [null],
 
@@ -220,14 +238,14 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
       permanentAddress: ["", Validators.required],
       permanentCity: ["", Validators.required],
       permanentState: ["", Validators.required],
-      permanentCountry: [""],
+      permanentCountry: ["", Validators.required],
+
       permanentPinCode: ["", [Validators.required, Validators.pattern(/^[0-9]{6}$/)]],
 
       visitPurpose: ["", Validators.required],
       visitType: ["", Validators.required],
 
       otp: ["", Validators.required],
-
       insurance: ["", Validators.required],
 
       accountHolder: [""],
@@ -238,152 +256,269 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
 
     this.patientSearchForm = this.fb.group({
       search: [""],
-
       dob: [""],
     });
 
     this.responsiblePartySearchForm = this.fb.group({
       mobile: ["", Validators.pattern(/^[0-9]{10}$/)],
-
       name: [""],
-
       dob: [""],
     });
 
     this.responsiblePartyForm = this.fb.group({
       accountHolder: ["", Validators.required],
-
       accountHolderName: [""],
-
       relationToPatient: [""],
     });
 
     this.insuranceForm = this.fb.group({
       provider: ["", Validators.required],
-
       policy: ["", Validators.required],
-
       groupId: ["", Validators.required],
-
       holderName: ["", Validators.required],
-
       address: ["", Validators.required],
     });
 
     this.paymentForm = this.fb.group({
       paymentType: ["", Validators.required],
-
       cardHolder: ["", Validators.required],
-
       cardNumber: ["", [Validators.required, Validators.pattern(/^[0-9]{12,19}$/)]],
-
       expiry: ["", Validators.required],
-
       cvv: ["", [Validators.required, Validators.pattern(/^[0-9]{3,4}$/)]],
     });
   }
 
-  // submitBooking(): void {
+  // =====================================================
+  // INITIAL API CALLS
+  // =====================================================
 
-  //   if (this.bookingForm.invalid) {
+  private InitialApiCall(): void {
+    this.store.dispatch(getCountries());
 
-  //     this.bookingForm.markAllAsTouched();
+    this.masterFacade.getStatusKeyList();
 
-  //     return;
-  //   }
+    if (this.user?.refId) {
+      this.store.dispatch(
+        getPatientListForReceptionist({
+          receptionistId: this.user.refId,
+        })
+      );
+    }
 
-  //   const otpMethod = this.bookingForm.get('otp')?.value;
+    this.store
+      .select(selectCountry)
+      .pipe(
+        filter((res: any) => {
+          const list = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
 
-  //   console.log('Selected OTP Method:', otpMethod);
+          return list.length > 0;
+        }),
+        take(1),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((res: any) => {
+        this.countries = Array.isArray(res) ? res : (res?.data ?? []);
+        this.getCurrentLocation();
+      });
 
-  //   // -----------------------------
-  //   // MOBILE OTP
-  //   // -----------------------------
+    this.store
+      .select(selectState)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((res: any) => {
+        this.states = Array.isArray(res) ? res : (res?.data ?? []);
+      });
 
-  //   if (otpMethod === 'mobile') {
+    this.store
+      .select(selectCity)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((res: any) => {
+        const cityList = Array.isArray(res) ? res : (res?.data ?? []);
 
-  //     this.sendAppointmentOtp('mobile');
+        if (this.activeCityTarget === "permanentCity") {
+          this.permanentCities = cityList;
+        } else {
+          this.cities = cityList;
+        }
 
-  //     return;
-  //   }
+        this.citiesLoading = false;
+      });
 
-  //   // -----------------------------
-  //   // EMAIL OTP
-  //   // -----------------------------
+    this.masterFacade.statusKeyList$.pipe(takeUntil(this.destroy$)).subscribe((res: any) => {
+      console.log("Appointment Status:", res);
+    });
 
-  //   if (otpMethod === 'email') {
-
-  //     this.sendAppointmentOtp('email');
-
-  //     return;
-  //   }
-
-  //   // -----------------------------
-  //   // NO OTP
-  //   // -----------------------------
-
-  //   if (otpMethod === 'none') {
-
-  //     this.bookAppointment();
-
-  //     return;
-  //   }
-
-  // }
-
-  private getCitiesByState(stateId: number): void {
-    console.log("Loading cities for state:", stateId);
-
-    this.store.dispatch(
-      getCities({
-        stateId: stateId,
-      })
-    );
+    this.store
+      .select(selectPatientListForReceptionist)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((res: any) => {
+        console.log("Patients:", res);
+      });
   }
+
+  private loadPatients(): void {
+    this.patientFacade.selectPatientListByReceptionList$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((data: any) => {
+        const list = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
+
+        this.patients = list.map((item: any) => ({
+          ...item,
+          id: item.id ?? item.patientId,
+          patientId: item.patientId ?? item.id,
+          firstName: item.firstName ?? "",
+          lastName: item.lastName ?? "",
+          phone: item.phone ?? item.phoneNumber ?? "",
+        }));
+      });
+  }
+
+  // =====================================================
+  // SHARED PATIENT SEARCH
+  // =====================================================
+
+  private setupPatientSearchSubscriptions(): void {
+    this.commonFacade.searchedPatient$.pipe(takeUntil(this.destroy$)).subscribe((res: any) => {
+      this.searchedPatients = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
+    });
+
+    this.commonFacade.patientSearchLoadingStatus$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((status: any) => {
+        this.isSearching = status;
+      });
+  }
+
+  searchPatientRequest(payload: ISearchPatientRequestModel): void {
+    this.commonFacade.searchPatient(payload);
+  }
+
+  clearPatientSearch(): void {
+    this.commonFacade.clearPatientSearch();
+
+    this.searchedPatients = [];
+    this.selectedPatient = null;
+  }
+
+  onSwitchPatientProfile(): void {
+    const payload: ISearchPatientRequestModel = {
+      name: null,
+      dob: null,
+      mobileNo: null,
+      fromDate: null,
+      toDate: null,
+    };
+
+    this.commonFacade.searchPatient(payload);
+  }
+  onPatientTypeChange(type: string): void {
+    if (type === "new") {
+      this.commonFacade.redirectToPatientRegistration();
+    }
+  }
+  onPatientSelected(patient: ISearchPatientResponseModel): void {
+    if (!patient) {
+      return;
+    }
+
+    this.patientType = "existing";
+
+    this.selectedPatient = {
+      id: patient.patientId,
+      patientId: patient.patientId,
+      firstName: patient.firstName ?? "",
+      lastName: patient.lastName ?? "",
+      phone: patient.phoneNumber ?? "",
+      dateOfBirth: patient.dateOfBirth ?? "",
+      gender: patient.gender ?? "",
+      email: patient.email ?? "",
+    };
+
+    this.bookingForm.patchValue({
+      patientType: "existing",
+      patientId: patient.patientId ?? null,
+      profileId: (patient as any).profileId ?? null,
+
+      firstName: patient.firstName ?? "",
+      lastName: patient.lastName ?? "",
+      phone: patient.phoneNumber ?? "",
+      dateOfBirth: patient.dateOfBirth ?? "",
+      gender: patient.gender ?? "",
+      email: patient.email ?? "",
+    });
+
+    this.linkedAccountMessage = "";
+  }
+
+  // =====================================================
+  // APPOINTMENT BOOKING
+  // =====================================================
+
   async submitBooking(): Promise<void> {
+    this.bookingErrorMessage = "";
+    this.bookingSuccess = false;
+    this.bookingFailed = false;
+
     if (this.bookingForm.invalid) {
       this.bookingForm.markAllAsTouched();
-
       return;
     }
 
     const formData = this.bookingForm.getRawValue();
 
-    console.log("Appointment Form Data:", formData);
-
-    const otpMethod = formData.otp;
-
-    if (otpMethod === "none") {
+    if (formData.otp === "none") {
       this.bookAppointment();
+      return;
+    }
+
+    // The current OTP request model accepts email only.
+    if (formData.otp === "mobile") {
+      this.bookingErrorMessage =
+        "Mobile OTP verification is not available yet. Please select Email Address or None.";
 
       return;
-    } else {
-      await this.store.dispatch(requestOTP({ email: formData.email }));
+    }
 
-      await this.store.select(selectRequestedOTP).subscribe((res: any) => {
-        if (res?.data) {
+    if (!formData.email) {
+      this.bookingErrorMessage = "Please enter a valid email address.";
+      return;
+    }
+
+    this.otpPasswordsFacade.resetRegister();
+
+    this.otpPasswordsFacade.register$
+      .pipe(
+        filter((state: any) => !state.requesting && (state.otpSent || !!state.error)),
+        take(1),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((state: any) => {
+        if (state.error) {
+          this.bookingErrorMessage = state.error;
+          return;
+        }
+
+        if (state.otpSent) {
           this.router.navigate(["/front-office/otp-verification-for-appointment"], {
             state: {
               appointmentData: formData,
-
               doctor: this.doctor,
-
               selectedDate: this.selectedDate,
-
               selectedSlot: this.selectedSlot,
-
               isBookAppointment: true,
-
               otpMethod: "email",
             },
           });
         }
       });
 
-      return;
-    }
+    this.otpPasswordsFacade.requestRegisterOtp(formData.email);
   }
+
   bookAppointment(): void {
+    this.bookingErrorMessage = "";
+    this.bookingSuccess = false;
+    this.bookingFailed = false;
+
     const formData = this.bookingForm.getRawValue();
 
     const payload = {
@@ -426,7 +561,7 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
         expiry: this.paymentForm.value.expiry ?? "",
       },
 
-      insurance: this.insuranceChoice === "yes",
+      insurance: formData.insurance === "yes",
 
       createdBy: "current-user",
       associateRole: "Doctor",
@@ -435,137 +570,105 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
     console.log("BOOK APPOINTMENT PAYLOAD:", payload);
 
     this.store.dispatch(createAppointment({ appointment: payload }));
-
-    this.bookingSuccess = true;
   }
 
-  onCountryChange(event: any) {
-    this.store.dispatch(
-      getStates({
-        countryId: event.target.value,
-      })
-    );
-  }
-
-  private InitialApiCall(): void {
-    // ==============================
-    // COUNTRIES
-    // ==============================
-
-    this.store.dispatch(getCountries());
-
-    // ==============================
-    // APPOINTMENT STATUS
-    // ==============================
-
-    this.masterFacade.getStatusKeyList();
-
-    // ==============================
-    // PATIENTS
-    // ==============================
-
-    this.store.dispatch(
-      getPatientListForReceptionist({
-        receptionistId: this.user.refId,
-      })
-    );
-
-    this.store
-      .select(selectCountry)
-      .pipe(
-        filter((res: any) => {
-          const countries = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
-
-          return countries.length > 0;
-        }),
-        take(1)
-      )
-      .subscribe((res: any) => {
-        console.log("COUNTRY RESPONSE:", res);
-
-        this.countries = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
-
-        console.log("COUNTRIES:", this.countries);
-
-        // Country list मिळाल्यानंतर location फक्त एकदाच
-        this.getCurrentLocation();
+  private setupAppointmentResultSubscription(): void {
+    this.actions$
+      .pipe(ofType(createAppointmentSuccess, createAppointmentFailure), takeUntil(this.destroy$))
+      .subscribe((action: any) => {
+        if (action.type === createAppointmentSuccess.type) {
+          this.bookingSuccess = true;
+          this.bookingFailed = false;
+          this.bookingErrorMessage = "";
+        } else {
+          this.bookingSuccess = false;
+          this.bookingFailed = true;
+          this.bookingErrorMessage =
+            action.error || "Appointment booking failed. Please try again.";
+        }
       });
-
-    // ==============================
-    // STATES
-    // ==============================
-
-    this.store.select(selectState).subscribe((res: any) => {
-      console.log("STATE RESPONSE:", res);
-
-      this.states = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
-
-      console.log("STATES:", this.states);
-    });
-
-    // ==============================
-    // CITIES
-    // ==============================
-
-    this.store.select(selectCity).subscribe((res: any) => {
-      console.log("CITY RESPONSE:", res);
-
-      this.cities = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
-
-      console.log("CITIES:", this.cities);
-
-      // City API response आल्यानंतर enable
-      this.citiesLoading = false;
-    });
-
-    // ==============================
-    // APPOINTMENT STATUS
-    // ==============================
-
-    this.masterFacade.statusKeyList$.subscribe((res: any) => {
-      console.log("Appointment Status:", res);
-    });
-
-    // ==============================
-    // PATIENTS
-    // ==============================
-
-    this.store.select(selectPatientListForReceptionist).subscribe((res: any) => {
-      console.log("Patients:", res);
-    });
   }
 
-  onStateChange(event: Event): void {
+  // =====================================================
+  // COUNTRY, STATE AND CITY
+  // =====================================================
+
+  onCountryChange(event: Event): void {
+    const countryId = Number((event.target as HTMLSelectElement).value);
+
+    this.selectedCountryId = countryId || null;
+
+    this.bookingForm.patchValue({
+      permanentState: "",
+      permanentCity: "",
+    });
+
+    this.permanentCities = [];
+
+    if (countryId) {
+      this.getStatesByCountry(countryId);
+    }
+  }
+
+  onStateChange(event: Event, target: "state" | "permanentState" = "state"): void {
     const stateId = Number((event.target as HTMLSelectElement).value);
 
+    const cityControl = target === "permanentState" ? "permanentCity" : "city";
+
     if (!stateId) {
-      this.cities = [];
+      if (target === "permanentState") {
+        this.permanentCities = [];
+      } else {
+        this.cities = [];
+      }
+
       this.bookingForm.patchValue({
-        city: "",
+        [cityControl]: "",
       });
+
       return;
     }
 
+    this.activeCityTarget = cityControl;
+    this.citiesLoading = true;
+
+    this.bookingForm.patchValue({
+      [cityControl]: "",
+    });
+
     this.getCitiesByState(stateId);
   }
+
+  private getCitiesByState(stateId: number): void {
+    this.store.dispatch(
+      getCities({
+        stateId,
+      })
+    );
+  }
+
+  private getStatesByCountry(countryId: number): void {
+    this.store.dispatch(
+      getStates({
+        countryId,
+      })
+    );
+  }
+
+  // =====================================================
+  // CURRENT LOCATION
+  // =====================================================
+
   private getCurrentLocation(): void {
     if (!navigator.geolocation) {
       console.log("Geolocation is not supported by this browser.");
-
       return;
     }
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const latitude = position.coords.latitude;
-        const longitude = position.coords.longitude;
-
-        console.log("Latitude:", latitude);
-        console.log("Longitude:", longitude);
-
-        this.getCountryFromLocation(latitude, longitude);
+        this.getCountryFromLocation(position.coords.latitude, position.coords.longitude);
       },
-
       (error) => {
         console.log("Unable to get current location:", error);
       }
@@ -574,26 +677,24 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
 
   private getCountryFromLocation(latitude: number, longitude: number): void {
     const url =
-      `https://nominatim.openstreetmap.org/reverse` +
-      `?format=jsonv2` +
-      `&lat=${latitude}` +
-      `&lon=${longitude}`;
+      "https://nominatim.openstreetmap.org/reverse" +
+      `?format=jsonv2&lat=${latitude}&lon=${longitude}`;
 
-    this.http.get<any>(url).subscribe({
-      next: (response: any) => {
-        const countryCode = response?.address?.country_code?.toUpperCase();
+    this.http
+      .get<any>(url)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          const countryCode = response?.address?.country_code?.toUpperCase();
 
-        console.log("Detected Country Code:", countryCode);
-
-        if (countryCode) {
-          this.findCountryAndLoadStates(countryCode);
-        }
-      },
-
-      error: (error: any) => {
-        console.error("Reverse geocoding failed:", error);
-      },
-    });
+          if (countryCode) {
+            this.findCountryAndLoadStates(countryCode);
+          }
+        },
+        error: (error) => {
+          console.error("Reverse geocoding failed:", error);
+        },
+      });
   }
 
   private findCountryAndLoadStates(countryCode: string): void {
@@ -603,130 +704,82 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
 
     if (!country) {
       console.log("Country not found in API list:", countryCode);
-
       return;
     }
 
-    console.log("Matched Country:", country);
-
     this.selectedCountryId = country.countryId;
 
-    console.log("Detected Country ID:", this.selectedCountryId);
+    this.bookingForm.patchValue({
+      permanentCountry: country.countryId,
+    });
 
-    this.getStatesByCountry(this.selectedCountryId);
+    this.getStatesByCountry(country.countryId);
   }
 
-  private getStatesByCountry(countryId: any): void {
-    console.log("Loading states for countryId:", countryId);
-
-    this.store.dispatch(
-      getStates({
-        countryId: countryId,
-      })
-    );
-  }
+  // =====================================================
+  // FORM VALUE SUBSCRIPTIONS
+  // =====================================================
 
   private setupFormSubscriptions(): void {
-    // Patient Type
+    this.bookingForm
+      .get("patientType")
+      ?.valueChanges.pipe(takeUntil(this.destroy$))
+      .subscribe((value) => {
+        this.patientType = value;
 
-    this.bookingForm.get("patientType")?.valueChanges.subscribe((value) => {
-      this.patientType = value;
+        if (value === "existing") {
+          this.openSelectPatientModal();
+        } else {
+          this.clearPatientDetails();
+          this.closeSelectPatientModal();
+        }
+      });
 
-      if (value === "existing") {
-        this.openSelectPatientModal();
-      } else {
-        this.clearPatientDetails();
+    this.bookingForm
+      .get("sameAsPresentAddress")
+      ?.valueChanges.pipe(takeUntil(this.destroy$))
+      .subscribe((checked) => {
+        if (checked) {
+          this.copyPresentAddress();
+        }
+      });
 
-        this.closeSelectPatientModal();
-      }
-    });
+    this.bookingForm
+      .get("insurance")
+      ?.valueChanges.pipe(takeUntil(this.destroy$))
+      .subscribe((value) => {
+        this.insuranceChoice = value;
 
-    // Same Address
+        this.insuranceModal = value === "yes";
+        this.paymentModal = value === "no";
+      });
 
-    this.bookingForm.get("sameAsPresentAddress")?.valueChanges.subscribe((checked) => {
-      if (checked) {
-        this.copyPresentAddress();
-      }
-    });
-
-    // Insurance
-
-    this.bookingForm.get("insurance")?.valueChanges.subscribe((value) => {
-      this.insuranceChoice = value;
-
-      if (value === "yes") {
-        // Yes → Open Insurance Modal
-        this.openInsuranceModal();
-      } else if (value === "no") {
-        // No → Open Payment Modal
-        this.openPaymentModal();
-      }
-    });
-
-    // Account holder
-
-    this.bookingForm.get("accountHolder")?.valueChanges.subscribe((value) => {
-      this.accountHolder = value;
-    });
+    this.bookingForm
+      .get("accountHolder")
+      ?.valueChanges.pipe(takeUntil(this.destroy$))
+      .subscribe((value) => {
+        this.accountHolder = value;
+      });
   }
 
-  private loadPatients(): void {
-    // Replace this with API call
-
-    this.patients = [
-      {
-        id: 1,
-        firstName: "Rahul",
-        lastName: "Patil",
-        gender: "Male",
-        dateOfBirth: "1995-05-12",
-        age: 31,
-        ageType: "years",
-        phone: "9876543210",
-        email: "rahul@example.com",
-        address: "Pimpri",
-        city: "Pune",
-        state: "Maharashtra",
-        pinCode: "411018",
-      },
-
-      {
-        id: 2,
-        firstName: "Sneha",
-        lastName: "Shinde",
-        gender: "Female",
-        dateOfBirth: "1998-10-20",
-        age: 27,
-        ageType: "years",
-        phone: "9876501234",
-        email: "sneha@example.com",
-        address: "Wakad",
-        city: "Pune",
-        state: "Maharashtra",
-        pinCode: "411057",
-      },
-    ];
-  }
+  // =====================================================
+  // EXISTING PATIENT MODAL
+  // =====================================================
 
   get filteredPatients(): Patient[] {
-    const search = this.patientSearchForm.get("search")?.value?.trim()?.toLowerCase() || "";
+    const search = this.patientSearchForm?.get("search")?.value?.trim()?.toLowerCase() || "";
 
-    const dob = this.patientSearchForm.get("dob")?.value || "";
+    const dob = this.patientSearchForm?.get("dob")?.value || "";
 
     return this.patients.filter((patient) => {
       const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
 
       const matchesName = !search || fullName.includes(search);
-
       const matchesDob = !dob || patient.dateOfBirth === dob;
 
       return matchesName && matchesDob;
     });
   }
-
-  // ====================================================
-  // EXISTING PATIENT MODAL
-  // ====================================================
 
   openSelectPatientModal(): void {
     this.selectPatientModal = true;
@@ -752,42 +805,41 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.selectedPatient = this.highlightedPatient;
+    const patient = this.highlightedPatient;
+
+    this.selectedPatient = patient;
 
     this.bookingForm.patchValue({
-      patientId: this.selectedPatient.id,
+      patientId: patient.patientId ?? patient.id,
+      profileId: patient.profileId ?? null,
 
-      firstName: this.selectedPatient.firstName,
+      firstName: patient.firstName ?? "",
+      lastName: patient.lastName ?? "",
+      gender: patient.gender ?? "",
+      dateOfBirth: patient.dateOfBirth ?? "",
+      age: patient.age ?? "",
+      ageType: patient.ageType ?? "years",
 
-      lastName: this.selectedPatient.lastName,
+      phone: patient.phone ?? "",
+      email: patient.email ?? "",
 
-      gender: this.selectedPatient.gender,
+      address: patient.address ?? "",
+      city: patient.city ?? "",
+      state: patient.state ?? "",
+      pinCode: patient.pinCode ?? "",
 
-      dateOfBirth: this.selectedPatient.dateOfBirth,
-
-      age: this.selectedPatient.age,
-
-      ageType: this.selectedPatient.ageType || "years",
-
-      phone: this.selectedPatient.phone,
-
-      email: this.selectedPatient.email,
-
-      address: this.selectedPatient.address,
-
-      city: this.selectedPatient.city,
-
-      state: this.selectedPatient.state,
-
-      pinCode: this.selectedPatient.pinCode,
+      permanentAddress: patient.permanentAddress ?? "",
+      permanentCity: patient.permanentCity ?? "",
+      permanentState: patient.permanentState ?? "",
+      permanentPinCode: patient.permanentPinCode ?? "",
     });
 
     this.closeSelectPatientModal();
   }
 
-  // ====================================================
+  // =====================================================
   // RESPONSIBLE PARTY
-  // ====================================================
+  // =====================================================
 
   searchResponsibleParty(): void {
     const form = this.responsiblePartySearchForm;
@@ -796,96 +848,51 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
     const name = (form.get("name")?.value || "").trim();
     const dob = form.get("dob")?.value || "";
 
-    console.log("SEARCH CLICKED");
-    console.log("Mobile:", mobile);
-    console.log("Name:", name);
-    console.log("DOB:", dob);
-
-    // Reset previous result
     this.responsiblePartySearchError = "";
     this.responsiblePartyFound = null;
     this.responsiblePartyNotFound = false;
     this.responsiblePartySearched = false;
 
-    // ----------------------------------------
-    // VALIDATION
-    // ----------------------------------------
-
     if (!mobile && !name) {
       this.responsiblePartySearchError = "Please enter mobile number or patient full name.";
-
       return;
     }
 
-    // Mobile validation
     if (mobile && !/^[0-9]{10}$/.test(mobile)) {
       this.responsiblePartySearchError = "Please enter a valid 10-digit mobile number.";
-
       return;
     }
-
-    // ----------------------------------------
-    // SEARCH
-    // ----------------------------------------
 
     const result = this.patients.find((patient) => {
       const patientFullName = `${patient.firstName} ${patient.lastName}`.trim().toLowerCase();
 
-      const enteredName = name.toLowerCase();
-
-      // Search by mobile
       if (mobile) {
         return patient.phone === mobile;
       }
 
-      // Search by name
       if (name) {
-        const nameMatch = patientFullName === enteredName;
+        const nameMatch = patientFullName === name.toLowerCase();
 
-        // If DOB entered, check DOB also
-        if (dob) {
-          return nameMatch && patient.dateOfBirth === dob;
-        }
-
-        return nameMatch;
+        return dob ? nameMatch && patient.dateOfBirth === dob : nameMatch;
       }
 
       return false;
     });
 
-    console.log("SEARCH RESULT:", result);
-
     this.responsiblePartySearched = true;
-
-    // ----------------------------------------
-    // FOUND
-    // ----------------------------------------
 
     if (result) {
       this.responsiblePartyFound = {
         id: result.id,
-
         name: `${result.firstName} ${result.lastName}`,
-
         phone: result.phone,
-
         email: result.email,
       };
 
       this.responsiblePartyNotFound = false;
-
-      console.log("Responsible Party Found:", this.responsiblePartyFound);
-    }
-
-    // ----------------------------------------
-    // NOT FOUND
-    // ----------------------------------------
-    else {
+    } else {
       this.responsiblePartyFound = null;
-
       this.responsiblePartyNotFound = true;
-
-      console.log("Responsible Party NOT Found");
     }
   }
 
@@ -901,24 +908,21 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
 
   searchAgainResponsibleParty(): void {
     this.responsiblePartyFound = null;
-
     this.responsiblePartyNotFound = false;
-
     this.responsiblePartySearched = false;
-
     this.responsiblePartySearchError = "";
 
     this.responsiblePartySearchForm.reset();
   }
 
-  // ====================================================
+  // =====================================================
   // RESPONSIBLE PARTY OTP
-  // ====================================================
+  // =====================================================
 
   continueResponsiblePartyChannel(): void {
     this.responsiblePartyChannelModal = false;
-
     this.responsiblePartyOtpModal = true;
+    this.otpError = "";
 
     this.startOtpTimer();
   }
@@ -929,23 +933,22 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
 
   closeResponsiblePartyOtpModal(): void {
     this.responsiblePartyOtpModal = false;
-
     this.stopOtpTimer();
   }
 
   changeRpOtpChannel(): void {
     this.responsiblePartyOtpModal = false;
-
     this.responsiblePartyChannelModal = true;
+    this.stopOtpTimer();
   }
 
   verifyResponsiblePartyOtp(): void {
-    // Replace with API OTP verification
-
+    // MOCK ONLY: Replace with the actual OTP verification API.
     if (this.otp === "1234") {
       this.responsiblePartyOtpModal = false;
-
       this.linkedAccountMessage = "Responsible party verified successfully.";
+
+      this.stopOtpTimer();
     } else {
       this.otpError = "Incorrect OTP. Please try again.";
     }
@@ -953,9 +956,7 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
 
   resendOtp(): void {
     this.otp = "";
-
     this.otpError = "";
-
     this.startOtpTimer();
   }
 
@@ -976,7 +977,6 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
   stopOtpTimer(): void {
     if (this.otpTimer) {
       clearInterval(this.otpTimer);
-
       this.otpTimer = undefined;
     }
   }
@@ -991,9 +991,9 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
     return `${minutes}:${seconds}`;
   }
 
-  // ====================================================
+  // =====================================================
   // INSURANCE
-  // ====================================================
+  // =====================================================
 
   openInsuranceModal(): void {
     this.insuranceModal = true;
@@ -1006,16 +1006,15 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
   confirmInsurance(): void {
     if (this.insuranceForm.invalid) {
       this.insuranceForm.markAllAsTouched();
-
       return;
     }
 
     this.insuranceModal = false;
   }
 
-  // ====================================================
+  // =====================================================
   // PAYMENT
-  // ====================================================
+  // =====================================================
 
   openPaymentModal(): void {
     this.paymentModal = true;
@@ -1028,34 +1027,31 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
   confirmPayment(): void {
     if (this.paymentForm.invalid) {
       this.paymentForm.markAllAsTouched();
-
       return;
     }
 
     this.paymentModal = false;
   }
 
-  // ====================================================
+  // =====================================================
   // ADDRESS
-  // ====================================================
+  // =====================================================
 
   copyPresentAddress(): void {
     this.bookingForm.patchValue({
       permanentCountry: this.selectedCountryId,
-
       permanentAddress: this.bookingForm.get("address")?.value,
-
       permanentCity: this.bookingForm.get("city")?.value,
-
       permanentState: this.bookingForm.get("state")?.value,
-
       permanentPinCode: this.bookingForm.get("pinCode")?.value,
     });
+
+    this.permanentCities = [...this.cities];
   }
 
-  // ====================================================
+  // =====================================================
   // SAVED INFO
-  // ====================================================
+  // =====================================================
 
   closeSavedInfoModal(): void {
     this.savedInfoModal = false;
@@ -1066,7 +1062,19 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.bookingForm.patchValue(this.savedInfoPatient);
+    this.bookingForm.patchValue({
+      firstName: this.savedInfoPatient.firstName ?? "",
+      lastName: this.savedInfoPatient.lastName ?? "",
+      gender: this.savedInfoPatient.gender ?? "",
+      dateOfBirth: this.savedInfoPatient.dateOfBirth ?? "",
+      age: this.savedInfoPatient.age ?? "",
+      phone: this.savedInfoPatient.phone ?? "",
+      email: this.savedInfoPatient.email ?? "",
+      address: this.savedInfoPatient.address ?? "",
+      city: this.savedInfoPatient.city ?? "",
+      state: this.savedInfoPatient.state ?? "",
+      pinCode: this.savedInfoPatient.pinCode ?? "",
+    });
 
     this.savedInfoModal = false;
   }
@@ -1075,96 +1083,80 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
     this.savedInfoModal = false;
   }
 
-  // ====================================================
+  // =====================================================
   // CLEAR
-  // ====================================================
+  // =====================================================
 
   clearPatientDetails(): void {
     this.selectedPatient = null;
 
     this.bookingForm.patchValue({
       patientId: null,
+      profileId: null,
 
       firstName: "",
-
       lastName: "",
-
       gender: "",
-
       dateOfBirth: "",
-
       age: "",
-
       ageType: "years",
+
+      phone: "",
+      email: "",
     });
   }
 
   clearForm(): void {
-    this.bookingForm.reset({
-      patientType: "existing",
+    this.bookingForm.reset(
+      {
+        patientType: "existing",
+        ageType: "years",
+        sameAsPresentAddress: false,
+      },
+      { emitEvent: false }
+    );
 
-      ageType: "years",
-
-      sameAsPresentAddress: false,
-    });
-
+    this.patientType = "existing";
     this.selectedPatient = null;
+    this.highlightedPatient = null;
 
     this.insuranceChoice = null;
-
     this.accountHolder = null;
+
+    this.linkedAccountMessage = "";
+    this.bookingErrorMessage = "";
+    this.bookingSuccess = false;
+    this.bookingFailed = false;
+
+    this.insuranceForm.reset();
+    this.paymentForm.reset();
+
+    this.closeSelectPatientModal();
+    this.closeInsuranceModal();
+    this.closePaymentModal();
+
+    this.clearPatientSearch();
   }
-
-  // ====================================================
-  // SUBMIT
-  // ====================================================
-
-  // submitBooking(): void {
-
-  //   if (this.bookingForm.invalid) {
-
-  //     this.bookingForm.markAllAsTouched();
-
-  //     return;
-
-  //   }
-
-  //   const payload = {
-
-  //     doctor: this.doctor,
-
-  //     appointmentDate: this.selectedDate,
-
-  //     appointmentSlot: this.selectedSlot,
-
-  //     patient: this.bookingForm.value,
-
-  //     insurance: this.insuranceForm.value,
-
-  //     payment: this.paymentForm.value
-
-  //   };
-
-  //   console.log(
-  //     'Booking Payload:',
-  //     payload
-  //   );
-
-  //   // Call your booking API here
-
-  // }
-
-  // ====================================================
-  // HELPERS
-  // ====================================================
 
   isInvalid(controlName: string): boolean {
     const control = this.bookingForm.get(controlName);
 
-    return !!(control && control.invalid && control.touched);
+    return !!(control && control.invalid && (control.touched || control.dirty));
   }
+
+  // =====================================================
+  // DESTROY
+  // =====================================================
 
   ngOnDestroy(): void {
     this.stopOtpTimer();
+
+    if (this.appointmentOtpTimer) {
+      clearInterval(this.appointmentOtpTimer);
+      this.appointmentOtpTimer = undefined;
+    }
+
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }
