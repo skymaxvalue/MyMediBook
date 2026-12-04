@@ -1,1145 +1,826 @@
 <main class="dashboard-container">
-
-
-    <section class="registration-card">
-
-        <div class="page-header">
-            <div class="page-header-row">
-                <div class="page-icon-circle">
-                    <img src="/assets/images/front-office/images/profile-outline.png" alt="Patient">
-                </div>
-
-                <h1 class="page-title">Patient Registration</h1>
-            </div>
-
-            <p class="page-subtitle">
-                Complete all required fields to register a new patient.
-            </p>
+  <section class="registration-card">
+    <div class="page-header">
+      <div class="page-header-row">
+        <div class="page-icon-circle">
+          <img src="/assets/images/front-office/images/profile-outline.png" alt="Patient" />
         </div>
 
-        <div class="patient-registration-container">
+        <h1 class="page-title">Patient Registration</h1>
+      </div>
 
-            <form [formGroup]="registrationForm" (ngSubmit)="submitRegistration()" novalidate>
-
-                <section class="form-section" formGroupName="personalDetails">
-
-                    <div class="section-title">
-
-                        <img src="/assets/images/front-office/images/profile-outline.png" alt="Personal">
-
-                        <h2>
-
-                            Personal Details
-
-                        </h2>
-
-                    </div>
-
-                    <div class="form-grid">
-
-                        <!-- First Name -->
-                        <div class="form-group">
-                            <label for="firstName">
-                                First Name <span class="required">*</span>
-                            </label>
-
-                            <input id="firstName" type="text" class="form-control" formControlName="firstName"
-                                placeholder="Enter first name" />
-
-                            @if (
-                            registrationForm.get('personalDetails.firstName')?.touched &&
-                            registrationForm.get('personalDetails.firstName')?.invalid
-                            ) {
-                            <small class="error-text">
-                                First name is required.
-                            </small>
-                            }
-                        </div>
-
-
-                        <!-- Last Name -->
-                        <div class="form-group">
-                            <label for="lastName">
-                                Last Name <span class="required">*</span>
-                            </label>
-
-                            <input id="lastName" type="text" class="form-control" formControlName="lastName"
-                                placeholder="Enter last name" />
-
-                            @if (
-                            registrationForm.get('personalDetails.lastName')?.touched &&
-                            registrationForm.get('personalDetails.lastName')?.invalid
-                            ) {
-                            <small class="error-text">
-                                Last name is required.
-                            </small>
-                            }
-                        </div>
-
-
-                        <!-- Gender -->
-                        <div class="form-group">
-                            <label for="gender">
-                                Gender <span class="required">*</span>
-                            </label>
-
-                            <select id="gender" class="form-control" formControlName="gender">
-                                <option value="">Select Gender</option>
-                                <option value="Male">Male</option>
-                                <option value="Female">Female</option>
-                                <option value="Other">Other</option>
-                            </select>
-
-                            @if (
-                            registrationForm.get('personalDetails.gender')?.touched &&
-                            registrationForm.get('personalDetails.gender')?.invalid
-                            ) {
-                            <small class="error-text">
-                                Please select gender.
-                            </small>
-                            }
-                        </div>
-
-
-                        <!-- Date of Birth -->
-                        <div class="form-group">
-                            <label for="dateOfBirth">
-                                Date of Birth <span class="required">*</span>
-                            </label>
-
-                            <input id="dateOfBirth" type="date" class="form-control" formControlName="dateOfBirth"
-                                (change)="updateAgeFromDob()" [max]="maxDateOfBirth" />
-
-                            @if (
-                            registrationForm.get('personalDetails.dateOfBirth')?.touched &&
-                            registrationForm.get('personalDetails.dateOfBirth')?.invalid
-                            ) {
-                            <small class="error-text">
-                                Date of birth is required.
-                            </small>
-                            }
-                        </div>
-
-
-                        <!-- Age -->
-                        <div class="form-group">
-                            <label for="age">Age</label>
-
-                            <div class="age-wrapper">
-
-                                <input id="age" type="text" class="form-control" formControlName="age" readonly />
-
-                                <span class="age-unit">
-                                    {{ registrationForm.get('personalDetails.ageUnit')?.value }}
-                                </span>
-
-                            </div>
-                        </div>
-
-
-                        <!-- Insurance -->
-                        <div class="form-group insurance-group">
-
-                            <label>
-                                Do you have Insurance?
-                                <span class="required">*</span>
-                            </label>
-
-                            <div class="radio-group">
-
-                                <label class="radio-label">
-                                    <input type="radio" formControlName="insuranceChoice" value="yes"
-                                        (change)="onInsuranceChange()" />
-
-                                    <span>Yes</span>
-                                </label>
-
-
-                                <label class="radio-label">
-                                    <input type="radio" formControlName="insuranceChoice" value="no"
-                                        (change)="onInsuranceChange()" />
-
-                                    <span>No</span>
-                                </label>
-
-                            </div>
-
-                            @if (
-                            registrationForm.get('personalDetails.insuranceChoice')?.touched &&
-                            registrationForm.get('personalDetails.insuranceChoice')?.invalid
-                            ) {
-                            <small class="error-text">
-                                Please select an option.
-                            </small>
-                            }
-
-                        </div>
-
-                    </div>
-
-                </section>
-
-
-
-
-                <section class="form-section" formGroupName="contactInformation">
-
-                    <div class="section-title">
-
-                        <img src="/assets/images/front-office/images/contact.png" alt="Location">
-
-                        <h2>
-
-                            Contact Information
-
-                        </h2>
-
-                    </div>
-
-
-
-                    <!-- Mobile -->
-                    <!-- Mobile Number -->
-                    <div class="form-grid_2">
-                        <div class="form-group phone-number-field">
-
-                            <label for="phoneNumber">
-                                Phone Number <span class="required">*</span>
-                            </label>
-
-                            <div class="phone-control">
-
-                                <!-- Country Code -->
-                                <select id="phoneCountryCode" formControlName="phoneCode" class="phone-code-select">
-
-                                    @for (c of countries; track c.countryId) {
-                                    <option [value]="c.phoneCode">
-                                        {{ c.countryCode }} {{ c.phoneCode }}
-                                    </option>
-                                    }
-
-                                </select>
-
-                                <!-- Mobile Number -->
-                                <input id="phoneNumber" type="tel" formControlName="phone" class="phone-number-input"
-                                    placeholder="Enter phone number" maxlength="10"
-                                    (keypress)="allowOnlyNumbers($event)" />
-
-                            </div>
-
-                            @if (
-                            registrationForm.get(
-                            'contactInformation.phone'
-                            )?.touched &&
-                            registrationForm.get(
-                            'contactInformation.phone'
-                            )?.invalid
-                            ) {
-                            <small class="error-text">
-                                Enter a valid 10 digit mobile number.
-                            </small>
-                            }
-
-                        </div>
-
-                        <div class="form-group">
-
-                            <label for="email">
-                                Email Address
-                            </label>
-
-                            <input id="email" type="email" class="form-control" formControlName="email"
-                                placeholder="Enter email address" />
-
-                            @if (
-                            registrationForm.get(
-                            'contactInformation.email'
-                            )?.touched &&
-                            registrationForm.get(
-                            'contactInformation.email'
-                            )?.invalid
-                            ) {
-                            <small class="error-text">
-                                Please enter a valid email address.
-                            </small>
-                            }
-
-                        </div>
-                    </div>
-
-
-                </section>
-                <section class="form-section" formGroupName="contactInformation">
-
-                    <div class="section-title">
-
-                        <img src="/assets/images/front-office/images/location.png" alt="Location">
-
-                        <h2>
-
-                            Address Information
-
-                        </h2>
-
-                    </div>
-
-
-
-
-                    <div class="address-section" formGroupName="presentAddress">
-
-
-
-
-                        <div class="form-grid">
-
-                            <!-- Address -->
-                            <div class="form-group full-width">
-
-                                <label for="presentAddress">
-                                    Current Address <span class="required">*</span>
-                                </label>
-
-                                <textarea id="presentAddress" class="form-control" formControlName="address"
-                                    placeholder="Enter present address" rows="3"></textarea>
-
-                                @if (
-                                registrationForm.get(
-                                'contactInformation.presentAddress.address'
-                                )?.touched &&
-                                registrationForm.get(
-                                'contactInformation.presentAddress.address'
-                                )?.invalid
-                                ) {
-                                <small class="error-text">
-                                    Address is required.
-                                </small>
-                                }
-
-                            </div>
-
-
-                            <!-- Country -->
-
-
-
-
-                        </div>
-                        <div class="form-grid_2">
-
-                            <div class="form-group">
-
-                                <label for="presentCountry">
-                                    Country <span class="required">*</span>
-                                </label>
-
-                                <select id="presentCountry" class="form-control" formControlName="countryId"
-                                    (change)="onCountryChange($event)">
-
-                                    <option value="">
-                                        Select Country
-                                    </option>
-
-                                    @for (country of countries; track country.countryId) {
-
-                                    <option [value]="country.countryId">
-                                        {{ country.countryName }}
-                                    </option>
-
-                                    }
-
-                                </select>
-
-                                @if (
-                                registrationForm.get(
-                                'contactInformation.presentAddress.countryId'
-                                )?.touched &&
-                                registrationForm.get(
-                                'contactInformation.presentAddress.countryId'
-                                )?.invalid
-                                ) {
-                                <small class="error-text">
-                                    Please select country.
-                                </small>
-                                }
-
-                            </div>
-
-                            <!-- State -->
-                            <div class="form-group">
-
-                                <label for="presentState">
-                                    State <span class="required">*</span>
-                                </label>
-
-                                <select id="presentState" class="form-control" formControlName="stateId"
-                                    (change)="onStateChange($event)">
-
-                                    <option value="">
-                                        Select State
-                                    </option>
-
-                                    @for (state of states; track state.stateId) {
-
-                                    <option [value]="state.stateId">
-                                        {{ state.stateName }}
-                                    </option>
-
-                                    }
-
-                                </select>
-
-                                @if (
-                                registrationForm.get(
-                                'contactInformation.presentAddress.stateId'
-                                )?.touched &&
-                                registrationForm.get(
-                                'contactInformation.presentAddress.stateId'
-                                )?.invalid
-                                ) {
-                                <small class="error-text">
-                                    Please select state.
-                                </small>
-                                }
-
-                            </div>
-                        </div>
-
-                        <div class="form-grid_2">
-
-                            <!-- City -->
-                            <div class="form-group">
-
-                                <label for="presentCity">
-                                    City / Village <span class="required">*</span>
-                                </label>
-
-                                <select id="presentCity" class="form-control" formControlName="cityId">
-
-                                    <option value="">
-                                        Select City / Village
-                                    </option>
-
-                                    @for (city of cities; track city.cityId) {
-
-                                    <option [value]="city.cityId">
-                                        {{ city.cityName }}
-                                    </option>
-
-                                    }
-
-                                </select>
-
-                                @if (
-                                registrationForm.get(
-                                'contactInformation.presentAddress.cityId'
-                                )?.touched &&
-                                registrationForm.get(
-                                'contactInformation.presentAddress.cityId'
-                                )?.invalid
-                                ) {
-                                <small class="error-text">
-                                    Please select city.
-                                </small>
-                                }
-
-                            </div>
-
-
-                            <!-- PIN Code -->
-                            <div class="form-group">
-
-                                <label for="presentPinCode">
-                                    PIN Code <span class="required">*</span>
-                                </label>
-
-                                <input id="presentPinCode" type="text" maxlength="6" class="form-control"
-                                    formControlName="pinCode" placeholder="Enter PIN code"
-                                    (keydown)="allowOnlyNumbers($event)" />
-
-                                @if (
-                                registrationForm.get(
-                                'contactInformation.presentAddress.pinCode'
-                                )?.touched &&
-                                registrationForm.get(
-                                'contactInformation.presentAddress.pinCode'
-                                )?.invalid
-                                ) {
-                                <small class="error-text">
-                                    Enter a valid 6 digit PIN code.
-                                </small>
-                                }
-
-                            </div>
-                        </div>
-
-
-                    </div>
-
-
-
-                    <hr>
-                    <div class="address-section permanent-address" formGroupName="permanentAddress">
-
-                        <div class="address-header">
-
-                            <!-- Same as Present -->
-                            <label class="checkbox-label same-address-row">
-
-                                <input type="checkbox" formControlName="sameAsPresentAddress"
-                                    (change)="onSameAsPresentAddressChange($event)" />
-
-                                <span>
-                                    Same as Current Address
-                                </span>
-
-                            </label>
-
-                        </div>
-
-
-
-
-                        <div class="form-grid">
-
-                            <!-- Address -->
-                            <div class="form-group full-width">
-
-                                <label for="permanentAddress">
-                                    Billing Address <span class="required">*</span>
-                                </label>
-
-                                <textarea id="permanentAddress" class="form-control" formControlName="address"
-                                    placeholder="Enter permanent address" rows="3"></textarea>
-
-                                @if (
-                                registrationForm.get(
-                                'contactInformation.permanentAddress.address'
-                                )?.touched &&
-                                registrationForm.get(
-                                'contactInformation.permanentAddress.address'
-                                )?.invalid
-                                ) {
-                                <small class="error-text">
-                                    Address is required.
-                                </small>
-                                }
-
-                            </div>
-
-
-
-                        </div>
-                        <div class="form-grid_2">
-
-                            <div class="form-group">
-
-                                <label for="permanentCountry">
-                                    Country <span class="required">*</span>
-                                </label>
-
-                                <select id="permanentCountry" class="form-control" formControlName="countryId"
-                                    (change)="onPermanentCountryChange($event)">
-
-                                    <option value="">
-                                        Select Country
-                                    </option>
-
-                                    @for (
-                                    country of countries;
-                                    track country.countryId
-                                    ) {
-
-                                    <option [value]="country.countryId">
-                                        {{ country.countryName }}
-                                    </option>
-
-                                    }
-
-                                </select>
-
-                                @if (
-                                registrationForm.get(
-                                'contactInformation.permanentAddress.countryId'
-                                )?.touched &&
-                                registrationForm.get(
-                                'contactInformation.permanentAddress.countryId'
-                                )?.invalid
-                                ) {
-                                <small class="error-text">
-                                    Please select country.
-                                </small>
-                                }
-
-                            </div>
-
-
-                            <!-- State -->
-                            <div class="form-group">
-
-                                <label for="permanentState">
-                                    State <span class="required">*</span>
-                                </label>
-
-                                <select id="permanentState" class="form-control" formControlName="stateId"
-                                    (change)="onPermanentStateChange($event)">
-
-                                    <option value="">
-                                        Select State
-                                    </option>
-
-                                    @for (
-                                    state of permanentStates;
-                                    track state.stateId
-                                    ) {
-
-                                    <option [value]="state.stateId">
-                                        {{ state.stateName }}
-                                    </option>
-
-                                    }
-
-                                </select>
-
-                                @if (
-                                registrationForm.get(
-                                'contactInformation.permanentAddress.stateId'
-                                )?.touched &&
-                                registrationForm.get(
-                                'contactInformation.permanentAddress.stateId'
-                                )?.invalid
-                                ) {
-                                <small class="error-text">
-                                    Please select state.
-                                </small>
-                                }
-
-                            </div>
-                        </div>
-                        <!-- Country -->
-
-                        <div class="form-grid_2">
-
-                            <div class="form-group">
-
-                                <label for="permanentCity">
-                                    City / Village <span class="required">*</span>
-                                </label>
-
-                                <select id="permanentCity" class="form-control" formControlName="cityId">
-
-                                    <option value="">
-                                        Select City / Village
-                                    </option>
-
-                                    @for (
-                                    city of permanentCities;
-                                    track city.cityName
-                                    ) {
-
-                                    <option [value]="city.cityId">
-                                        {{ city.cityName }}
-                                    </option>
-
-                                    }
-
-                                </select>
-
-                                @if (
-                                registrationForm.get(
-                                'contactInformation.permanentAddress.cityId'
-                                )?.touched &&
-                                registrationForm.get(
-                                'contactInformation.permanentAddress.cityId'
-                                )?.invalid
-                                ) {
-                                <small class="error-text">
-                                    Please select city.
-                                </small>
-                                }
-
-                            </div>
-
-
-                            <!-- PIN -->
-                            <div class="form-group">
-
-                                <label for="permanentPinCode">
-                                    PIN Code <span class="required">*</span>
-                                </label>
-
-                                <input id="permanentPinCode" type="text" maxlength="6" class="form-control"
-                                    formControlName="pinCode" placeholder="Enter PIN code"
-                                    (keydown)="allowOnlyNumbers($event)" />
-
-                                @if (
-                                registrationForm.get(
-                                'contactInformation.permanentAddress.pinCode'
-                                )?.touched &&
-                                registrationForm.get(
-                                'contactInformation.permanentAddress.pinCode'
-                                )?.invalid
-                                ) {
-                                <small class="error-text">
-                                    Enter a valid 6 digit PIN code.
-                                </small>
-                                }
-
-                            </div>
-                        </div>
-                        <!-- City -->
-
-                    </div>
-
-                </section>
-
-
-                <section class="form-section" formGroupName="verification">
-
-                    <div class="section-title">
-
-                        <img src="/assets/images/security-icon.png" alt="Verification">
-
-                        <h2>
-
-                            Verification
-
-                        </h2>
-
-                    </div>
-
-
-                    <div class="verification-row">
-
-                        <label class="verification-label">
-
-                            Receive OTP Via
-
-                            <span>*</span>
-
-                        </label>
-
-
-                        <div class="radio-group">
-
-                            <!-- Mobile -->
-                            <label class="radio-label">
-
-                                <input type="radio" formControlName="otpMethod" value="mobile" />
-
-                                <span>
-                                    Mobile Number
-                                </span>
-
-                            </label>
-
-
-                            <!-- Email -->
-                            <label class="radio-label">
-
-                                <input type="radio" formControlName="otpMethod" value="email" />
-
-                                <span>
-                                    Email
-                                </span>
-
-                            </label>
-                            <label class="radio-label">
-
-                                <input type="radio" formControlName="otpMethod" value="none" />
-
-                                <span>
-                                    None
-                                </span>
-
-                            </label>
-
-                        </div>
-
-
-                        @if (
-                        registrationForm.get('verification.otpMethod')?.touched &&
-                        registrationForm.get('verification.otpMethod')?.invalid
-                        ) {
-
-                        <small class="error-text">
-                            Please select OTP verification method.
-                        </small>
-
-                        }
-
-                    </div>
-
-                </section>
-
-
-
-                <div class="form-actions">
-
-                    <button type="submit" class="primary-btn">
-
-                        Continue
-
-                        <img src="/assets/images/front-office/images/arrow-right.png" alt="Arrow">
-
-                    </button>
-
-                    <button type="reset" class="secondary-btn" (click)="clearForm()">
-
-                        Clear
-
-                        <img src="/assets/images/front-office/images/clear-blue.png" alt="Refresh">
-
-                    </button>
-
-                </div>
-
-            </form>
-
-        </div>
-
-
-
-
-    </section>
-
-</main>
-
-
-
-
-@if (showInsuranceModal) {
-
-<div class="modal">
-
-    <div class="modal-content insurance-modal" [formGroup]="registrationForm">
-
-        <button type="button" class="modal-close" (click)="closeInsuranceModal()">
-
-            &times;
-
-        </button>
-
-
-        <div class="insurance-header">
-
-            <div class="insurance-icon">
-
-                <img src="/assets/images/security-icon.png" alt="Insurance">
-
-            </div>
-
-            <div>
-
-                <h2>
-                    Insurance Details
-                </h2>
-
-                <p>
-                    Please provide insurance information
-                </p>
-
-            </div>
-
-        </div>
-
-
-        <div class="insurance-form" formGroupName="insuranceDetails">
-
-
-            <div class="insurance-row">
-
-                <label>
-
-                    <img src="/assets/images/front-office/images/provider.png">
-
-                    Provider Name
-                    <span>*</span>
-
-                </label>
-
-                <input type="text" formControlName="provider" placeholder="Enter provider name">
-
-            </div>
-
-
-            <div class="insurance-row">
-
-                <label>
-
-                    <img src="/assets/images/front-office/images/id-card.png">
-
-                    Insurance Policy ID
-                    <span>*</span>
-
-                </label>
-
-                <input type="text" formControlName="policy" placeholder="Enter policy ID">
-
-            </div>
-
-
-            <div class="insurance-row">
-
-                <label>
-
-                    <img src="/assets/images/front-office/images/group.png">
-
-                    Insurance Group ID
-
-                </label>
-
-                <input type="text" formControlName="groupId" placeholder="Enter group ID">
-
-            </div>
-
-
-            <div class="insurance-row">
-
-                <label>
-
-                    <img src="/assets/images/front-office/images/profile-outline.png">
-
-                    Primary Holder Name
-                    <span>*</span>
-
-                </label>
-
-                <input type="text" formControlName="holderName" placeholder="Enter primary holder name">
-
-            </div>
-
-
-            <div class="insurance-row">
-
-                <label>
-
-                    <img src="/assets/images/front-office/images/location.png">
-
-                    Primary Address
-                    <span>*</span>
-
-                </label>
-
-                <input type="text" formControlName="insuranceAddress" placeholder="Enter primary address">
-
-            </div>
-
-
-            @if (insuranceError) {
-
-            <div class="error-message">
-                {{ insuranceError }}
-            </div>
-
-            }
-
-        </div>
-
-
-        <div class="insurance-footer">
-
-            <button type="button" class="secondary-btn" (click)="closeInsuranceModal()">
-
-                Cancel
-
-            </button>
-
-
-            <button type="button" class="primary-btn" (click)="confirmInsurance()">
-
-                Confirm
-
-            </button>
-
-        </div>
-
+      <p class="page-subtitle">Complete all required fields to register a new patient.</p>
     </div>
 
-</div>
+    <form [formGroup]="registrationForm" (ngSubmit)="submitRegistration()" novalidate>
+      <!-- =================================================
+                 PERSONAL DETAILS
+            ================================================= -->
+      <section class="form-section" formGroupName="personalDetails">
+        <div class="section-title">
+          <img src="/assets/images/front-office/images/profile-outline.png" alt="" />
+          <h2>Personal Details</h2>
+        </div>
 
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="firstName">First Name <span class="required">*</span></label>
+            <input
+              id="firstName"
+              type="text"
+              formControlName="firstName"
+              placeholder="First name"
+            />
+            @if (isInvalid("personalDetails.firstName")) {
+              <small class="error-text">First name is required.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="lastName">Last Name <span class="required">*</span></label>
+            <input id="lastName" type="text" formControlName="lastName" placeholder="Last name" />
+            @if (isInvalid("personalDetails.lastName")) {
+              <small class="error-text">Last name is required.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="gender">Gender <span class="required">*</span></label>
+            <select id="gender" formControlName="gender">
+              <option value="">Select gender</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+            @if (isInvalid("personalDetails.gender")) {
+              <small class="error-text">Please select gender.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="dateOfBirth">Date of Birth <span class="required">*</span></label>
+            <input
+              id="dateOfBirth"
+              type="date"
+              formControlName="dateOfBirth"
+              (change)="updateAgeFromDob()"
+              [max]="maxDateOfBirth"
+            />
+            @if (isInvalid("personalDetails.dateOfBirth")) {
+              <small class="error-text">Date of birth is required.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="age">Age <span class="required">*</span></label>
+            <div class="age-wrapper">
+              <input id="age" type="text" formControlName="age" placeholder="--" readonly />
+              <span class="age-unit">{{
+                registrationForm.get("personalDetails.ageUnit")?.value
+              }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================
+                 ACCOUNT & BILLING
+            ================================================= -->
+      <section class="form-section account-billing-section" formGroupName="accountBilling">
+        <div class="section-title">
+          <img src="/assets/images/front-office/images/insurance-icon-blue.png" alt="" />
+          <h2>Account &amp; Billing</h2>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group full-width account-billing-question">
+            <span class="account-billing-label" id="accountHolderLabel">
+              Who will manage this patient's account and billing? <span class="required">*</span>
+            </span>
+
+            <div
+              class="account-holder-options"
+              role="radiogroup"
+              aria-labelledby="accountHolderLabel"
+            >
+              <label class="account-holder-card">
+                <input
+                  type="radio"
+                  formControlName="accountHolder"
+                  value="self"
+                  (change)="onAccountHolderChange()"
+                />
+                <span>The Patient</span>
+              </label>
+
+              <label class="account-holder-card">
+                <input
+                  type="radio"
+                  formControlName="accountHolder"
+                  value="other"
+                  (change)="onAccountHolderChange()"
+                />
+                <span>Another Person</span>
+              </label>
+            </div>
+
+            @if (isInvalid("accountBilling.accountHolder")) {
+              <small class="error-text">Please select who will manage the account.</small>
+            }
+          </div>
+
+          @if (accountHolder === "other" && confirmedParty) {
+            <div class="full-width account-holder-summary">
+              <div>
+                <small>Account Holder</small>
+                <strong>{{ confirmedParty.fullName }}</strong>
+              </div>
+              <div>
+                <small>Relationship</small>
+                <strong>{{ registrationForm.get("accountBilling.relationship")?.value }}</strong>
+              </div>
+              <button type="button" class="account-edit-btn" (click)="openAccountHolderModal()">
+                Edit Details
+              </button>
+            </div>
+          }
+
+          @if (accountResolved) {
+            <div class="form-group full-width account-billing-question">
+              <span class="account-billing-label" id="insuranceCoverageLabel">
+                Insurance Coverage <span class="required">*</span>
+              </span>
+
+              <div
+                class="account-holder-options"
+                role="radiogroup"
+                aria-labelledby="insuranceCoverageLabel"
+              >
+                <label class="account-holder-card">
+                  <input
+                    type="radio"
+                    formControlName="insuranceChoice"
+                    value="yes"
+                    (change)="onInsuranceChange()"
+                  />
+                  <span>Yes</span>
+                </label>
+
+                <label class="account-holder-card">
+                  <input
+                    type="radio"
+                    formControlName="insuranceChoice"
+                    value="no"
+                    (change)="onInsuranceChange()"
+                  />
+                  <span>No</span>
+                </label>
+              </div>
+
+              @if (isInvalid("accountBilling.insuranceChoice")) {
+                <small class="error-text">Please select an option.</small>
+              }
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- =================================================
+                 CONTACT INFORMATION
+            ================================================= -->
+      <section class="form-section" formGroupName="contactInformation">
+        <div class="section-title">
+          <img src="/assets/images/front-office/images/contact.png" alt="" />
+          <h2>Contact Information</h2>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group phone-number-field">
+            <label for="phoneNumber">Mobile Number <span class="required">*</span></label>
+
+            <div class="phone-control">
+              <select
+                id="phoneCountryCode"
+                formControlName="phoneCode"
+                class="phone-code-select"
+                aria-label="Country code"
+              >
+                @for (c of countries; track c.countryId) {
+                  <option [value]="c.phoneCode">{{ c.countryCode }} {{ c.phoneCode }}</option>
+                }
+              </select>
+
+              <input
+                id="phoneNumber"
+                type="tel"
+                formControlName="phone"
+                class="phone-number-input"
+                placeholder="Enter mobile number"
+                maxlength="10"
+                autocomplete="tel"
+                (keypress)="allowOnlyNumbers($event)"
+              />
+            </div>
+
+            @if (isInvalid("contactInformation.phone")) {
+              <small class="error-text">Enter a valid 10 digit mobile number.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <input id="email" type="email" formControlName="email" placeholder="Email address" />
+            @if (isInvalid("contactInformation.email")) {
+              <small class="error-text">Please enter a valid email address.</small>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================
+                 ADDRESS INFORMATION
+            ================================================= -->
+      <section class="form-section" formGroupName="contactInformation">
+        <div class="section-title">
+          <img src="/assets/images/front-office/images/location.png" alt="" />
+          <h2>Address Information</h2>
+        </div>
+
+        <!-- Present address -->
+        <div class="form-grid" formGroupName="presentAddress">
+          <div class="form-group full-width">
+            <label for="presentAddress">Present Address <span class="required">*</span></label>
+            <textarea
+              id="presentAddress"
+              formControlName="address"
+              placeholder="Enter present address"
+              rows="3"
+            ></textarea>
+            @if (isInvalid("contactInformation.presentAddress.address")) {
+              <small class="error-text">Address is required.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="presentCountry">Country <span class="required">*</span></label>
+            <select
+              id="presentCountry"
+              formControlName="countryId"
+              (change)="onCountryChange($event)"
+            >
+              <option value="">Select country</option>
+              @for (country of countries; track country.countryId) {
+                <option [value]="country.countryId">{{ country.countryName }}</option>
+              }
+            </select>
+            @if (isInvalid("contactInformation.presentAddress.countryId")) {
+              <small class="error-text">Please select country.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="presentState">State <span class="required">*</span></label>
+            <select id="presentState" formControlName="stateId" (change)="onStateChange($event)">
+              <option value="">Select state</option>
+              @for (state of states; track state.stateId) {
+                <option [value]="state.stateId">{{ state.stateName }}</option>
+              }
+            </select>
+            @if (isInvalid("contactInformation.presentAddress.stateId")) {
+              <small class="error-text">Please select state.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="presentCity">City <span class="required">*</span></label>
+            <select id="presentCity" formControlName="cityId">
+              <option value="">Select city</option>
+              @for (city of cities; track city.cityId) {
+                <option [value]="city.cityId">{{ city.cityName }}</option>
+              }
+            </select>
+            @if (isInvalid("contactInformation.presentAddress.cityId")) {
+              <small class="error-text">Please select city.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="presentPinCode">PIN Code <span class="required">*</span></label>
+            <input
+              id="presentPinCode"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              formControlName="pinCode"
+              placeholder="PIN Code"
+              (keydown)="allowOnlyNumbers($event)"
+            />
+            @if (isInvalid("contactInformation.presentAddress.pinCode")) {
+              <small class="error-text">Enter a valid 6 digit PIN code.</small>
+            }
+          </div>
+        </div>
+
+        <!-- Permanent address -->
+        <div formGroupName="permanentAddress">
+          <label class="checkbox-label same-address-row">
+            <input
+              type="checkbox"
+              formControlName="sameAsPresentAddress"
+              (change)="onSameAsPresentAddressChange($event)"
+            />
+            <span>Same as Present Address</span>
+          </label>
+
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="permanentAddress"
+                >Permanent Address <span class="required">*</span></label
+              >
+              <textarea
+                id="permanentAddress"
+                formControlName="address"
+                placeholder="Enter permanent address"
+                rows="3"
+              ></textarea>
+              @if (isInvalid("contactInformation.permanentAddress.address")) {
+                <small class="error-text">Address is required.</small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="permanentCountry"
+                >Permanent Country <span class="required">*</span></label
+              >
+              <select
+                id="permanentCountry"
+                formControlName="countryId"
+                (change)="onPermanentCountryChange($event)"
+              >
+                <option value="">Select country</option>
+                @for (country of countries; track country.countryId) {
+                  <option [value]="country.countryId">{{ country.countryName }}</option>
+                }
+              </select>
+              @if (isInvalid("contactInformation.permanentAddress.countryId")) {
+                <small class="error-text">Please select country.</small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="permanentState">Permanent State <span class="required">*</span></label>
+              <select
+                id="permanentState"
+                formControlName="stateId"
+                (change)="onPermanentStateChange($event)"
+              >
+                <option value="">Select state</option>
+                @for (state of permanentStates; track state.stateId) {
+                  <option [value]="state.stateId">{{ state.stateName }}</option>
+                }
+              </select>
+              @if (isInvalid("contactInformation.permanentAddress.stateId")) {
+                <small class="error-text">Please select state.</small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="permanentCity">Permanent City <span class="required">*</span></label>
+              <select id="permanentCity" formControlName="cityId">
+                <option value="">Select city</option>
+                @for (city of permanentCities; track city.cityId) {
+                  <option [value]="city.cityId">{{ city.cityName }}</option>
+                }
+              </select>
+              @if (isInvalid("contactInformation.permanentAddress.cityId")) {
+                <small class="error-text">Please select city.</small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="permanentPinCode"
+                >Permanent PIN Code <span class="required">*</span></label
+              >
+              <input
+                id="permanentPinCode"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                formControlName="pinCode"
+                placeholder="PIN Code"
+                (keydown)="allowOnlyNumbers($event)"
+              />
+              @if (isInvalid("contactInformation.permanentAddress.pinCode")) {
+                <small class="error-text">Enter a valid 6 digit PIN code.</small>
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================
+                 VERIFICATION
+            ================================================= -->
+      <section class="form-section verification-section" formGroupName="verification">
+        <div class="section-title">
+          <img src="/assets/images/security-icon.png" alt="" />
+          <h2>Verification</h2>
+        </div>
+
+        <div class="verification-row">
+          <span class="verification-label">Receive OTP Via <span class="required">*</span></span>
+
+          <div class="radio-group">
+            <label class="radio-label">
+              <input type="radio" formControlName="otpMethod" value="mobile" />
+              <span>Mobile Number</span>
+            </label>
+
+            <label class="radio-label">
+              <input type="radio" formControlName="otpMethod" value="email" />
+              <span>Email Address</span>
+            </label>
+
+            <label class="radio-label">
+              <input type="radio" formControlName="otpMethod" value="none" />
+              <span>None</span>
+            </label>
+          </div>
+        </div>
+
+        @if (isInvalid("verification.otpMethod")) {
+          <small class="error-text">Please select OTP verification method.</small>
+        }
+      </section>
+
+      <div class="form-actions">
+        <button type="reset" class="secondary-btn" (click)="clearForm()">
+          Clear
+          <img src="/assets/images/front-office/images/clear-blue.png" alt="" />
+        </button>
+
+        <button type="submit" class="primary-btn">
+          Continue
+          <img src="/assets/images/front-office/images/arrow-right.png" alt="" />
+        </button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<!-- =================================================
+     RESPONSIBLE PARTY MODAL
+================================================= -->
+@if (showAccountHolderModal) {
+  <div class="modal">
+    <div
+      class="modal-content account-holder-modal combined-account-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="accountHolderModalTitle"
+      [formGroup]="responsibleForm"
+    >
+      <button
+        type="button"
+        class="modal-close"
+        aria-label="Close"
+        (click)="closeAccountHolderModal()"
+      >
+        &times;
+      </button>
+
+      <div class="account-holder-modal-header">
+        <div class="account-holder-modal-icon">
+          <img src="/assets/images/front-office/images/insurance-icon-blue.png" alt="" />
+        </div>
+        <div>
+          <h2 id="accountHolderModalTitle">Search Responsible Party</h2>
+          <p>
+            Search using the account holder's registered mobile number, or the name and date of
+            birth of a patient on the account.
+          </p>
+        </div>
+      </div>
+
+      <div class="responsible-party-search-card modal-responsible-search">
+        <div class="responsible-party-search-grid">
+          <div class="responsible-party-search-column">
+            <div class="form-group">
+              <label for="responsiblePartyName">Patient Full Name</label>
+              <div class="input-with-icon">
+                <img src="/assets/images/front-office/images/profile-outline.png" alt="" />
+                <input
+                  type="text"
+                  id="responsiblePartyName"
+                  formControlName="fullName"
+                  placeholder="Enter full name"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="responsiblePartyDob">Date of Birth</label>
+              <input
+                type="date"
+                id="responsiblePartyDob"
+                formControlName="dob"
+                [max]="maxDateOfBirth"
+              />
+            </div>
+          </div>
+
+          <div class="responsible-party-or" aria-hidden="true"><span>OR</span></div>
+
+          <div class="responsible-party-search-column">
+            <div class="form-group">
+              <label for="responsiblePartyMobile">Mobile Number</label>
+              <div class="input-with-icon">
+                <img src="/assets/images/front-office/images/mobile-icon-blue.png" alt="" />
+                <input
+                  type="tel"
+                  id="responsiblePartyMobile"
+                  formControlName="mobile"
+                  placeholder="Enter mobile number"
+                  inputmode="numeric"
+                  maxlength="10"
+                  autocomplete="off"
+                  (keydown)="allowOnlyNumbers($event)"
+                />
+              </div>
+            </div>
+
+            <div class="responsible-party-search-actions">
+              <button
+                type="button"
+                class="primary-btn"
+                [disabled]="searchStatus === LoadStatus.Loading"
+                (click)="searchResponsibleParty()"
+              >
+                <img src="/assets/images/front-office/images/search-white.png" alt="" />
+                {{ searchStatus === LoadStatus.Loading ? "Searching..." : "Search" }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        @if (responsibleError) {
+          <p class="responsible-party-error" role="alert">{{ responsibleError }}</p>
+        }
+      </div>
+
+      @if (searchAttempted && searchStatus === LoadStatus.Loaded) {
+        @if (searchResults.length > 0) {
+          <div class="responsible-party-result-card">
+            <div class="responsible-party-result-heading">
+              <strong>{{
+                searchResults.length === 1 ? "Responsible Party Found" : "Select Responsible Party"
+              }}</strong>
+              <span class="result-status">Existing account</span>
+            </div>
+
+            <div class="responsible-party-result-list">
+              @for (patient of searchResults; track patient.patientId) {
+                <button
+                  type="button"
+                  class="responsible-party-result-item"
+                  [class.selected]="foundParty?.id === patient.patientId"
+                  (click)="selectResponsibleParty(patient)"
+                >
+                  <span class="responsible-party-result-row">
+                    <strong>Name</strong>
+                    <span>{{ patient.firstName }} {{ patient.lastName }}</span>
+                  </span>
+                  <span class="responsible-party-result-row">
+                    <strong>Date of Birth</strong>
+                    <span>{{
+                      patient.dateOfBirth ? (patient.dateOfBirth | date: "dd/MM/yyyy") : "—"
+                    }}</span>
+                  </span>
+                  <span class="responsible-party-result-row">
+                    <strong>Mobile</strong>
+                    <span>{{ patient.phoneNumber || "—" }}</span>
+                  </span>
+                </button>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="responsible-party-result-card no-result-card">
+            <strong>No Responsible Party Found</strong>
+            <p>No matching account was found. Check the details and search again.</p>
+            <button type="button" class="secondary-btn" (click)="resetResponsibleSearch()">
+              Search Again
+            </button>
+          </div>
+        }
+      }
+
+      @if (confirmedParty && !foundParty) {
+        <p class="current-party">
+          Current account holder: <strong>{{ confirmedParty.fullName }}</strong>
+        </p>
+      }
+
+      <div class="account-modal-relationship">
+        <label for="accountHolderRelationship"
+          >Relationship with Patient <span class="required">*</span></label
+        >
+        <select id="accountHolderRelationship" formControlName="relationship">
+          <option value="">Select relationship</option>
+          @for (relation of relationships; track relation) {
+            <option [value]="relation">{{ relation }}</option>
+          }
+        </select>
+
+        @if (accountModalError) {
+          <p class="account-modal-error" role="alert">{{ accountModalError }}</p>
+        }
+      </div>
+
+      <div class="account-holder-modal-footer">
+        <button type="button" class="secondary-btn" (click)="closeAccountHolderModal()">
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="primary-btn"
+          [disabled]="
+            !(foundParty || confirmedParty) || !responsibleForm.get('relationship')?.value
+          "
+          (click)="confirmResponsibleParty()"
+        >
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
 }
 
+<!-- =================================================
+     INSURANCE MODAL
+================================================= -->
+@if (showInsuranceModal) {
+  <div class="modal">
+    <div class="modal-content insurance-modal" [formGroup]="registrationForm">
+      <button type="button" class="modal-close" aria-label="Close" (click)="closeInsuranceModal()">
+        &times;
+      </button>
+
+      <div class="insurance-header">
+        <div class="insurance-icon">
+          <img src="/assets/images/security-icon.png" alt="Insurance" />
+        </div>
+        <div>
+          <h2>Insurance Details</h2>
+          <p>Please provide insurance information</p>
+        </div>
+      </div>
+
+      <div class="insurance-form" formGroupName="insuranceDetails">
+        <div class="insurance-row">
+          <label>
+            <img src="/assets/images/front-office/images/provider.png" alt="" />
+            Provider Name <span>*</span>
+          </label>
+          <input type="text" formControlName="provider" placeholder="Enter provider name" />
+        </div>
+
+        <div class="insurance-row">
+          <label>
+            <img src="/assets/images/front-office/images/id-card.png" alt="" />
+            Insurance Policy ID <span>*</span>
+          </label>
+          <input type="text" formControlName="policy" placeholder="Enter policy ID" />
+        </div>
+
+        <div class="insurance-row">
+          <label>
+            <img src="/assets/images/front-office/images/group.png" alt="" />
+            Insurance Group ID
+          </label>
+          <input type="text" formControlName="groupId" placeholder="Enter group ID" />
+        </div>
+
+        <div class="insurance-row">
+          <label>
+            <img src="/assets/images/front-office/images/profile-outline.png" alt="" />
+            Primary Holder Name <span>*</span>
+          </label>
+          <input type="text" formControlName="holderName" placeholder="Enter primary holder name" />
+        </div>
+
+        <div class="insurance-row full-row">
+          <label>
+            <img src="/assets/images/front-office/images/location.png" alt="" />
+            Primary Address <span>*</span>
+          </label>
+          <input
+            type="text"
+            formControlName="insuranceAddress"
+            placeholder="Enter primary address"
+          />
+        </div>
+
+        @if (insuranceError) {
+          <div class="error-message">{{ insuranceError }}</div>
+        }
+      </div>
+
+      <div class="insurance-footer">
+        <button type="button" class="secondary-btn" (click)="closeInsuranceModal()">Cancel</button>
+        <button type="button" class="primary-btn" (click)="confirmInsurance()">Confirm</button>
+      </div>
+    </div>
+  </div>
+}
 
 <!-- =================================================
      PAYMENT MODAL
 ================================================= -->
-
 @if (showPaymentModal) {
-
-<div class="modal">
-
+  <div class="modal">
     <div class="modal-content payment-modal" [formGroup]="registrationForm">
+      <button type="button" class="modal-close" aria-label="Close" (click)="closePaymentModal()">
+        &times;
+      </button>
 
-        <button type="button" class="modal-close" (click)="closePaymentModal()">
-
-            &times;
-
-        </button>
-
-
-        <div class="payment-header">
-
-            <div class="payment-icon">
-
-                <img src="/assets/images/front-office/images/card.png" alt="Payment">
-
-            </div>
-
-            <div>
-
-                <h2>
-                    Payment Details
-                </h2>
-
-                <p>
-                    Please provide payment information
-                </p>
-
-            </div>
-
+      <div class="payment-header">
+        <div class="payment-icon">
+          <img src="/assets/images/front-office/images/card.png" alt="Payment" />
         </div>
+        <div>
+          <h2>Payment Details</h2>
+          <p>Please provide payment information</p>
+        </div>
+      </div>
 
-
-        <div class="payment-form" formGroupName="paymentDetails">
-
-
-            <!-- PAYMENT TYPE -->
-
-            <div class="payment-row">
-
-                <label>
-
-                    <img src="/assets/images/front-office/images/card.png" alt="Card">
-
-                    Payment Type
-                    <span>*</span>
-
-                </label>
-
-                <select formControlName="paymentType">
-
-                    <option value="" disabled>
-
-                        Select payment type
-
-                    </option>
-
-                    <option value="Credit Card">
-                        Credit Card
-                    </option>
-
-                    <option value="Debit Card">
-                        Debit Card
-                    </option>
-
-                </select>
-
-            </div>
-
-
-            <!-- CARD HOLDER -->
-
-            <div class="payment-row">
-
-                <label>
-
-                    <img src="/assets/images/front-office/images/profile-outline.png">
-
-                    Card Holder Name
-                    <span>*</span>
-
-                </label>
-
-                <input type="text" formControlName="cardHolder" placeholder="Enter card holder name">
-
-            </div>
-
-
-            <!-- CARD NUMBER -->
-
-            <div class="payment-row">
-
-                <label>
-
-                    <img src="/assets/images/front-office/images/card.png">
-
-                    Card Number
-                    <span>*</span>
-
-                </label>
-
-                <input type="text" maxlength="19" formControlName="cardNumber" (input)="formatCardNumber($event)"
-                    placeholder="Enter card number">
-
-            </div>
-
-
-            <!-- EXPIRY + CVV -->
-
-            <div class="payment-row">
-
-                <label>
-
-                    <img src="/assets/images/front-office/images/calendar2.png">
-
-                    Expiry Date
-                    <span>*</span>
-
-                </label>
-
-
-                <div class="expiry-wrapper">
-
-                    <input type="text" maxlength="7" formControlName="expiry" (input)="formatExpiry($event)"
-                        placeholder="MM / YY">
-
-
-                    <span class="cvv-text">
-
-                        CVV
-                        <span>*</span>
-
-                    </span>
-
-
-                    <input type="password" maxlength="3" formControlName="cvv" placeholder="Enter CVV">
-
-                </div>
-
-            </div>
-
-
-            @if (paymentError) {
-
-            <div class="error-message">
-                {{ paymentError }}
-            </div>
-
+      <div class="payment-form" formGroupName="paymentDetails">
+        <div class="payment-row">
+          <label>
+            <img src="/assets/images/front-office/images/card.png" alt="" />
+            Payment Type <span>*</span>
+          </label>
+          <select formControlName="paymentType">
+            <option value="" disabled>Select payment type</option>
+            @for (payment of paymentType; track payment) {
+              <option [value]="payment">{{ payment }}</option>
             }
-
+          </select>
         </div>
 
-
-        <div class="payment-footer">
-
-            <button type="button" class="secondary-btn" (click)="closePaymentModal()">
-
-                Cancel
-
-            </button>
-
-
-            <button type="button" class="primary-btn" (click)="confirmPayment()">
-
-                Confirm
-
-            </button>
-
+        <div class="payment-row">
+          <label>
+            <img src="/assets/images/front-office/images/profile-outline.png" alt="" />
+            Card Holder Name <span>*</span>
+          </label>
+          <input type="text" formControlName="cardHolder" placeholder="Enter card holder name" />
         </div>
 
+        <div class="payment-row">
+          <label>
+            <img src="/assets/images/front-office/images/card.png" alt="" />
+            Card Number <span>*</span>
+          </label>
+          <input
+            type="text"
+            maxlength="19"
+            formControlName="cardNumber"
+            (input)="formatCardNumber($event)"
+            placeholder="Enter card number"
+          />
+        </div>
+
+        <div class="payment-row">
+          <label>
+            <img src="/assets/images/front-office/images/calendar2.png" alt="" />
+            Expiry Date <span>*</span>
+          </label>
+
+          <div class="expiry-wrapper">
+            <input
+              type="text"
+              maxlength="7"
+              formControlName="expiry"
+              (input)="formatExpiry($event)"
+              placeholder="MM / YY"
+            />
+
+            <!-- <span class="cvv-text">CVV <span>*</span></span>
+
+            <input type="password" maxlength="3" formControlName="cvv" placeholder="Enter CVV" /> -->
+          </div>
+        </div>
+
+        @if (paymentError) {
+          <div class="error-message">{{ paymentError }}</div>
+        }
+      </div>
+
+      <div class="payment-footer">
+        <button type="button" class="secondary-btn" (click)="closePaymentModal()">Cancel</button>
+        <button type="button" class="primary-btn" (click)="confirmPayment()">Confirm</button>
+      </div>
     </div>
-
-</div>
-
+  </div>
 }

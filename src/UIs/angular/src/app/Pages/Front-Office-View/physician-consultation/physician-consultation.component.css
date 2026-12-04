@@ -5,9 +5,6 @@
   min-height: 100%;
   background: var(--hh-bg);
   color: var(--hh-text);
-}
-
-:host {
   --hh-blue: #2f6fed;
   --hh-blue-dark: #1e3a8a;
   --hh-blue-bg: #eaf2ff;
@@ -206,7 +203,7 @@
   border: 1px solid #dfe8f5;
   border-radius: 8px;
   margin: 0 0 14px;
-  padding: 0 12px 12px;
+  padding: 10px 10px 12px;
   background: #fff;
 }
 

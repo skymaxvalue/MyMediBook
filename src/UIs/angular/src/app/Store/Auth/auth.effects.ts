@@ -77,21 +77,6 @@ export class AuthEffects {
     )
   );
 
-  // Request OTP
-  requestOtp$ = createEffect(() =>
-    this.actions$.pipe(
-      ofType(AuthActions.requestOTP),
-      mergeMap((action) =>
-        this.authService.requestOTP({ email: action.email }).pipe(
-          map((response: any) => AuthActions.requestOTPSuccess({ requestedOtp: response })),
-          catchError((error) =>
-            of(AuthActions.requestOTPFailure({ error: error.message || "Login Failed" }))
-          )
-        )
-      )
-    )
-  );
-
   refreshToken$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AuthActions.refreshToken),
@@ -234,20 +219,6 @@ export class AuthEffects {
           map((response) => AuthActions.getCitiesSuccess({ response })),
           catchError((error) =>
             of(AuthActions.getCitiesFailure({ error: error.message || "Failed to load cities" }))
-          )
-        )
-      )
-    )
-  );
-
-  verifyOTPRequest$ = createEffect(() =>
-    this.actions$.pipe(
-      ofType(AuthActions.verifyOTP),
-      mergeMap((action) =>
-        this.authService.verifyOTP(action.email, action.otpCode).pipe(
-          map((response: any) => AuthActions.verifyOTPSuccess({ otpres: response.data })),
-          catchError((error) =>
-            of(AuthActions.verifyOTPFailure({ error: error.message || "Otp verification Failed" }))
           )
         )
       )
