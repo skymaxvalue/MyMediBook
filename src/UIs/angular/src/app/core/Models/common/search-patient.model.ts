@@ -39,18 +39,3 @@ export interface ISearchPatientResponseModel {
   status: number;
   responseMessage: string;
 }
-
-export interface IPatientAccountSearchRequestModel {
-  name: string | null;
-  dob: string | null; // yyyy-MM-dd
-  mobileNo: string | null;
-}
-
-export interface IPatientAccountSearchResponseModel {
-  patientId: number;
-  firstName: string;
-  lastName: string | null;
-  dateOfBirth: string | null;
-  phoneNumber: string | null;
-  email: string | null;
-}

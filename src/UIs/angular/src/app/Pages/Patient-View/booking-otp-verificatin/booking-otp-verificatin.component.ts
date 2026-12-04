@@ -1,4 +1,3 @@
-import { OtpPasswordsFacade } from "./../../../Store/Otp-passwords/otp-passwords.facade";
 import {
   Component,
   ElementRef,
@@ -44,8 +43,7 @@ export class BookingOTPVerificatinComponent implements OnDestroy {
   constructor(
     private cdr: ChangeDetectorRef,
     private toast: ToastService,
-    private store: Store<AppState>,
-    private otpPasswordsFacade: OtpPasswordsFacade
+    private store: Store<AppState>
   ) {}
 
   ngAfterViewInit(): void {
@@ -133,7 +131,7 @@ export class BookingOTPVerificatinComponent implements OnDestroy {
     // localStorage.removeItem('tempAppointment');
 
     // alert('Appointment Booked Successfully');
-    this.otpPasswordsFacade.verifyRegisterOtp(this.bookingPatient.email, finalOtp);
+    this.store.dispatch(verifyOTP({ email: this.bookingPatient.email, otpCode: finalOtp }));
     this.store.select(selectVerifyOTP).subscribe((res: any) => {
       if (res) {
         clearInterval(this.interval);

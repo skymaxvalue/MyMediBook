@@ -8,7 +8,6 @@ import { FrontOfficeState } from "./Front-Office/front-office.reducer";
 import { labResultState } from "./Lab-Results/lab-result.state";
 import { MasterState } from "./Master/master.reducer";
 import { MessageState } from "./Messages/messages.state";
-import { OtpState } from "./Otp-passwords/otp-passwords.reducer";
 import { PatientState } from "./Patient/patient.state";
 
 export interface AppState {
@@ -23,5 +22,4 @@ export interface AppState {
   frontOffice: FrontOfficeState;
   common: CommonState;
   associate: AssociateState;
-  otpPasswords: OtpState;
 }

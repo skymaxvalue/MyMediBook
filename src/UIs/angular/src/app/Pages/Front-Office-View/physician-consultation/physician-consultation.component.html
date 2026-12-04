@@ -123,9 +123,22 @@
           </div>
         </section>
 
-        @if (patientForm.get("patientType")?.value === "existing") {
+        <section
+          class="consultation-section"
+          id="existingPatientSection"
+          [hidden]="patientForm.get('patientType')?.value !== 'existing'"
+        >
+          <div class="section-header">
+            <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
+
+            <h2>Select Patient Profile</h2>
+          </div>
+
+          <p class="section-helper">
+            Search for an existing patient using their last name, date of birth, or mobile number.
+          </p>
+
           <app-shared-patient-search
-            title="Select Patient Profile"
             [patients]="(patients$ | async) ?? []"
             [loading]="(isSearching$ | async) ?? LoadStatus.NotLoaded"
             (searchRequested)="searchPatientRequest($event)"
@@ -133,7 +146,35 @@
             (patientSelected)="onPatientSelected($event)"
             (switchProfile)="onSwitchPatientProfile()"
           ></app-shared-patient-search>
-        }
+
+          <div id="patientSearchResults" class="patient-search-results"></div>
+
+          <div id="selectedPatientBar" class="selected-patient-bar" hidden>
+            <div class="selected-patient-main">
+              <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
+
+              <div>
+                <small> Selected Patient </small>
+
+                <strong id="selectedPatientName"> — </strong>
+              </div>
+            </div>
+
+            <div class="selected-patient-phone">
+              <img src="/assets/images/front-office/images/mobile-icon-blue.png" alt="" />
+
+              <div>
+                <small> Mobile Number </small>
+
+                <strong id="selectedPatientPhone"> — </strong>
+              </div>
+            </div>
+
+            <button type="button" class="btn-switch" id="switchProfileBtn">Switch Profile</button>
+          </div>
+
+          <input type="hidden" formControlName="selectedPatientId" />
+        </section>
 
         <section class="consultation-section">
           <div class="section-header">

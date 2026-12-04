@@ -1,7 +1,5 @@
 import { createAction, props } from "@ngrx/store";
 import {
-  IPatientAccountSearchRequestModel,
-  IPatientAccountSearchResponseModel,
   ISearchPatientRequestModel,
   ISearchPatientResponseModel,
 } from "../../core/Models/common/search-patient.model";
@@ -30,23 +28,6 @@ export const searchPatientsFailure = createAction(
   props<{ error: any }>()
 );
 
-export const searchPatientAccount = createAction(
-  "[Patient Account Search] Search",
-  props<{ payload: IPatientAccountSearchRequestModel }>()
-);
-
-export const searchPatientAccountSuccess = createAction(
-  "[Patient Account Search] Search Success",
-  props<{ response: IPatientAccountSearchResponseModel[] }>()
-);
-
-export const searchPatientAccountFailure = createAction(
-  "[Patient Account Search] Search Failure",
-  props<{ error: string }>()
-);
-
-export const clearPatientAccountSearch = createAction("[Patient Account Search] Clear");
-
 export const clearPatientSearch = createAction("[Common] Clear Patient Search");
 
 export const openPatientSwitchDialog = createAction("[Common] Open Patient Switch Dialog");
@@ -54,16 +35,4 @@ export const openPatientSwitchDialog = createAction("[Common] Open Patient Switc
 export const patientSelectedFromSearch = createAction(
   "[Common] Patient Selected From Search",
   props<{ patient: ISearchPatientResponseModel }>()
-);
-
-export const redirectToOtpVerificationPage = createAction(
-  "[Common] Redirect To Otp Verification Page"
-);
-
-export const redirectToBookingInfoPage = createAction(
-  "[Common] Redirect To Patient Booking Info Page"
-);
-
-export const redirectToPatientRegistration = createAction(
-  "[Common] Redirect To Patient Registration"
 );

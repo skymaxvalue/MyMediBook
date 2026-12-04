@@ -24,10 +24,5 @@ namespace Medicare.Application.Interfaces.IAuthRepository
         Task<ResponseModel> ResetForgotPasswordAsync(ResetForgotPasswordModel model);
         Task<OtpDetailModel> GetOtpDetailByUserIdAsync(Guid userId);
         Task<ResponseModel> ClearForgotPasswordOtpAsync(Guid userId);
-        Task<ResponseModel> SaveRegistrationOtpAsync(string email, string otpHash, DateTime expiry);
-        Task<RegistrationOtpModel> ConsumeRegistrationOtpAttemptAsync(string email, int maxAttempts);
-        Task<bool> MarkRegistrationOtpVerifiedAsync(long id);
-        Task<bool> ConsumeVerifiedRegistrationAsync(string email, int validMinutes);
-        Task IncrementLoginOtpAttemptsAsync(string email);
     }
 }

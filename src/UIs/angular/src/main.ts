@@ -1,4 +1,4 @@
-import { provideCharts, withDefaultRegisterables } from "ng2-charts";
+import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { enableProdMode, importProvidersFrom, inject } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { BrowserModule } from "@angular/platform-browser";
@@ -54,8 +54,6 @@ import { FrontOfficeEffects } from "./app/Store/Front-Office/front-office.effect
 import { PrescriptionRefillEffects } from "./app/Pages/Front-Office-View/prescription-refill/store/prescription-refill.effects";
 import { FrontOfficeReducer } from "./app/Store/Front-Office/front-office.reducer";
 import { prescriptionRefillReducer } from "./app/Pages/Front-Office-View/prescription-refill/store/prescription-refill.reducer";
-import { OtpPasswordEffects } from "./app/Store/Otp-passwords/otp-passwords.effects";
-import { otpPasswordReducer } from "./app/Store/Otp-passwords/otp-passwords.reducer";
 
 if (environment.production) {
   enableProdMode();
@@ -110,7 +108,6 @@ bootstrapApplication(AppComponent, {
       payment: paymentReducer,
       frontoffice: FrontOfficeReducer,
       prescriptionRefill: prescriptionRefillReducer,
-      otpPasswords: otpPasswordReducer,
     }),
     provideEffects([
       AuthEffects,
@@ -128,7 +125,6 @@ bootstrapApplication(AppComponent, {
       PaymentEffects,
       FrontOfficeEffects,
       PrescriptionRefillEffects,
-      OtpPasswordEffects,
     ]),
     provideStoreDevtools({ maxAge: 25, logOnly: !isDevMode() }),
   ],

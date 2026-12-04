@@ -1,4 +1,3 @@
-import { OtpPasswordsFacade } from "./../../Store/Otp-passwords/otp-passwords.facade";
 import { Component, ChangeDetectionStrategy } from "@angular/core";
 import { FormBuilder, FormsModule } from "@angular/forms";
 import { Router, RouterLink, RouterOutlet } from "@angular/router";
@@ -27,8 +26,7 @@ export class FrontofficeLoginComponent {
     private router: Router,
     public auth: AuthService,
     private form_builder: FormBuilder,
-    private store: Store<AppState>,
-    private otpPasswordsFacade: OtpPasswordsFacade
+    private store: Store<AppState>
   ) {
     const savedUser = localStorage.getItem("rememberedUsername");
 
@@ -80,7 +78,11 @@ export class FrontofficeLoginComponent {
       localStorage.setItem("user", JSON.stringify(res.data));
 
       // Request OTP
-      this.otpPasswordsFacade.requestLoginOtp(this.emailId);
+      this.store.dispatch(
+        requestOTP({
+          email: this.emailId,
+        })
+      );
 
       this.store.select(selectRequestedOTP).subscribe((otpRes: any) => {
         if (!otpRes) {

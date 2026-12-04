@@ -7,14 +7,13 @@ using Medicare.Application.Models.CommonModels.ResponseModel;
 using Medicare.Application.Models.Hospital;
 using Medicare.Application.Models.Patient;
 using Medicare.DAL.Persistence.Dapper;
-using System.Data;
 namespace Medicare.DAL.Persistence.Repositories
 {
     public class PatientRepository : IPatientRepository
     {
         private readonly IDapperContext _context;
         private readonly IErrorLogRepository _errorLog;
-        public PatientRepository(IDapperContext context, IErrorLogRepository errorLog)
+        public PatientRepository(IDapperContext context, IErrorLogRepository errorLog) 
         {
             _context = context;
             _errorLog = errorLog;
@@ -165,8 +164,8 @@ namespace Medicare.DAL.Persistence.Repositories
                 returnData = await _context.QueryMultipleAsync(procName, param, async multi =>
                 {
                     var profile = (await multi.ReadFirstOrDefaultAsync<PatientProfileModel>());
-                    profile.InsuranceData = (await multi.ReadAsync<InsuranceData>()).ToList();
-                    profile.PaymentData = (await multi.ReadAsync<PaymentData>()).ToList();
+                    profile.InsuranceData= (await multi.ReadAsync<InsuranceData>()).ToList();
+                    profile.PaymentData= (await multi.ReadAsync<PaymentData>()).ToList();
 
                     return profile;
                 });
@@ -183,7 +182,7 @@ namespace Medicare.DAL.Persistence.Repositories
             }
             return returnData;
         }
-        public async Task<List<SearchPatientResponseModel>> SearchPatientInAppointmentsAsync(SearchPatientProfileRequestModel model)
+        public async Task<List<SearchPatientResponseModel>> SearchPatientInAppointmentsAsync(SearchPatientRequestModel model)
         {
             string procName = "USP_SearchPatientInAppointments";
             List<SearchPatientResponseModel> returnData = new List<SearchPatientResponseModel>();
@@ -211,44 +210,16 @@ namespace Medicare.DAL.Persistence.Repositories
             }
             return returnData;
         }
-        public async Task<List<PatientAccountSearchResult>> SearchPatientAccountAsync(SearchPatientAccountRequestModel model)
-        {
-            string procName = "USP_SearchPatientAccount";
-            List<PatientAccountSearchResult> returnData = new List<PatientAccountSearchResult>();
-            try
-            {
-                var param = new DynamicParameters();
-                param.Add("AssociateId", model.AssociateId);
-                param.Add("Name", model.Name);
-                param.Add("DateOfBirth", model.DOB);
-                param.Add("MobileNo", model.MobileNo);
-
-                returnData = await _context.QueryStoredProcListAsync<PatientAccountSearchResult>(procName, param);
-            }
-            catch (Exception ex)
-            {
-                await _errorLog.InsertErrorLog(new ErrorLogModel()
-                {
-                    IsDBError = false,
-                    Error_Message = ex.Message,
-                    Error_Procedure = procName,
-                    Error_Trace = ex.StackTrace
-                });
-            }
-            return returnData;
-        }
-
         public async Task<List<PatientListResponseModel>> GetPatientListByReceptionsistIdAsync(int receptionistId)
         {
             string procName = "USP_GetPatientListByReceptionistId";
             List<PatientListResponseModel> returnData = new List<PatientListResponseModel>();
-
             try
             {
                 var param = new DynamicParameters();
                 param.Add("ReceptionistId", receptionistId);
 
-                returnData = (await _context.QueryStoredProcListAsync<PatientListResponseModel>(procName,param));
+                returnData = await _context.QueryStoredProcListAsync<PatientListResponseModel>(procName, param);
             }
             catch (Exception ex)
             {
@@ -260,7 +231,6 @@ namespace Medicare.DAL.Persistence.Repositories
                     Error_Trace = ex.StackTrace
                 });
             }
-
             return returnData;
         }
 

@@ -1,558 +1,554 @@
 <!-- Angular 21 Template Syntax -->
 <!-- book-appoiment-form.component.html -->
 
-<div class="booking-page">
-  <header class="page-heading">
-    <h2 class="title">
-      <svg class="title-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          fill="currentColor"
-          d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5Z"
-        />
-      </svg>
-      Patient Information
-    </h2>
-    <p class="subtitle">Tell us who the appointment is for and confirm the visit details.</p>
-  </header>
+<div class="availability-container">
+  <h2>Patient Information</h2>
 
-  <form class="booking-form" [formGroup]="bookingForm" (ngSubmit)="submitForm()">
-    <!-- ============================ PATIENT ============================ -->
-    <section class="form-section">
-      <h3 class="section-title">Patient</h3>
+  <div class="schedule-box">
+    <form [formGroup]="bookingForm" (ngSubmit)="submitForm()">
+      <div class="form-grid">
+        <label>Patient Type</label>
+        <div class="field-container">
+          <div class="mobile-radio-group otp-method-group">
+            <label class="otp-option">
+              <input type="radio" formControlName="patientType" value="existing" />
+              <span> Select Existing Patient</span>
+            </label>
 
-      <div class="form-card">
-        <div class="form-grid">
-          <div class="field full">
-            <span class="field-label" id="patientTypeLabel">Patient Type</span>
-            <div class="choice-group" role="radiogroup" aria-labelledby="patientTypeLabel">
-              <label class="choice">
-                <input type="radio" formControlName="patientType" value="existing" />
-                <span>Select Existing Patient</span>
-              </label>
+            <label class="otp-option">
+              <input type="radio" formControlName="patientType" value="new" />
+              <span> Add New Patient</span>
+            </label>
+          </div>
+        </div>
 
-              <label class="choice">
-                <input type="radio" formControlName="patientType" value="new" />
-                <span>Add New Patient</span>
-              </label>
+        @if (bookingForm.value.patientType === "existing") {
+          <label for="gender">Select Patient Profile</label>
+          <div
+            class="custom-select"
+            (click)="$event.stopPropagation()"
+            [class.open]="isPatientDropdownOpen"
+          >
+            <div class="selected-patient" id="selectedPatient" (click)="togglePatientDropdown()">
+              <div class="selected-left">
+                <img src="/assets/images/user.png" alt="" />
+                <span>{{ selectedPatientName() }}</span>
+              </div>
+
+              <span class="arrow">&#9662;</span>
             </div>
+            @if (isPatientDropdownOpen) {
+              <div class="dropdown" id="patientDropdown">
+                <div class="search-box">
+                  <input
+                    type="text"
+                    id="patientSearch"
+                    placeholder="Search patient..."
+                    [ngModel]="patientSearch()"
+                    (ngModelChange)="patientSearch.set($event)"
+                    [ngModelOptions]="{ standalone: true }"
+                    (click)="$event.stopPropagation()"
+                  />
+                </div>
+
+                @for (patient of filteredPatients(); track patient.profileId) {
+                  <div
+                    class="patient-option"
+                    [attr.data-value]="patient.profileId"
+                    (click)="onProfileChange(patient)"
+                  >
+                    <div class="option-left">
+                      <img src="/assets/images/user.png" alt="" />
+                      <div>
+                        <h4>{{ patient.fullName }}</h4>
+                        <span>{{ patient.relationTypeName }}</span>
+                      </div>
+                    </div>
+                    <i class="fas fa-check check-icon"></i>
+                  </div>
+                }
+
+                @if (filteredPatients().length === 0) {
+                  <div class="no-data">No patient found</div>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <!-- First Name -->
+        <label for="firstName">First Name</label>
+        <div class="field-container">
+          <input
+            id="firstName"
+            type="text"
+            formControlName="firstName"
+            placeholder="Enter patient first name"
+            (keypress)="allowOnlyText($event)"
+          />
+          @if (getErrorMessage("firstName")) {
+            <small class="error-message">
+              {{ getErrorMessage("firstName") }}
+            </small>
+          }
+        </div>
+
+        <!-- Last Name -->
+        <label for="lastName">Last Name</label>
+        <div class="field-container">
+          <input
+            id="lastName"
+            type="text"
+            formControlName="lastName"
+            placeholder="Enter patient last name"
+            (keypress)="allowOnlyText($event)"
+          />
+          @if (getErrorMessage("lastName")) {
+            <small class="error-message">
+              {{ getErrorMessage("lastName") }}
+            </small>
+          }
+        </div>
+        <label for="lastName">Select relation with patient</label>
+        <div class="field-container">
+          <select
+            id="gender"
+            formControlName="relationTypeId"
+            (change)="OnSelectRelationShip($event)"
+          >
+            <option value="">Select relation with patient</option>
+            @for (item of relations; track $index) {
+              <option [value]="item.relationTypeId">{{ item.relationTypeName }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Date of Birth -->
+        <label for="dateOfBirth">Date Of Birth</label>
+        <div class="field-container">
+          <input id="dateOfBirth" type="date" formControlName="dateOfBirth" />
+          @if (getErrorMessage("dateOfBirth")) {
+            <small class="error-message">
+              {{ getErrorMessage("dateOfBirth") }}
+            </small>
+          }
+        </div>
+
+        <!-- Age -->
+        <label>Age</label>
+        <div class="field-container">
+          <div class="inline-group age-type-group">
+            <input
+              id="age"
+              type="number"
+              formControlName="age"
+              placeholder="Enter age"
+              style="width: 120px"
+            />
+            @for (item of ageType; track $index) {
+              <label class="age-option">
+                <input
+                  type="radio"
+                  [value]="$safeNavigationMigration(item?.ageTypeId)"
+                  formControlName="ageTypeId"
+                />
+                <span>{{ item.ageTypeName }}</span>
+              </label>
+            }
           </div>
 
-          @if (bookingForm.value.patientType === "existing") {
-            <div class="field full">
-              <span class="field-label" id="patientProfileLabel">Select Patient Profile</span>
+          @if (getErrorMessage("age")) {
+            <small class="error-message">
+              {{ getErrorMessage("age") }}
+            </small>
+          }
 
-              <div
-                class="custom-select"
-                (click)="$event.stopPropagation()"
-                [class.open]="isPatientDropdownOpen"
-              >
-                <button
-                  type="button"
-                  class="selected-patient"
-                  id="selectedPatient"
-                  aria-haspopup="listbox"
-                  aria-labelledby="patientProfileLabel selectedPatient"
-                  [attr.aria-expanded]="isPatientDropdownOpen"
-                  (click)="togglePatientDropdown()"
-                >
-                  <span class="selected-left">
-                    <img src="/assets/images/user.png" alt="" />
-                    <span>{{ selectedPatientName() }}</span>
-                  </span>
+          @if (getErrorMessage("ageType")) {
+            <small class="error-message">
+              {{ getErrorMessage("ageType") }}
+            </small>
+          }
+        </div>
 
-                  <span class="arrow" aria-hidden="true">&#9662;</span>
-                </button>
+        <!-- Gender -->
+        <label for="gender">Gender</label>
+        <div class="field-container">
+          <select id="gender" formControlName="gender">
+            <option value="">Select patient gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+          </select>
 
-                @if (isPatientDropdownOpen) {
-                  <div class="dropdown" id="patientDropdown">
-                    <div class="search-box">
-                      <input
-                        type="text"
-                        id="patientSearch"
-                        placeholder="Search patient..."
-                        aria-label="Search patient"
-                        [ngModel]="patientSearch()"
-                        (ngModelChange)="patientSearch.set($event)"
-                        [ngModelOptions]="{ standalone: true }"
-                        (click)="$event.stopPropagation()"
-                      />
+          @if (getErrorMessage("gender")) {
+            <small class="error-message">
+              {{ getErrorMessage("gender") }}
+            </small>
+          }
+        </div>
+
+        <!-- Insurance -->
+        <!-- @if(selectedProfileData?.insuranceData){
+                <label>Do you want change insurance?</label>
+                <div class="field-container">
+                    <div class="mobile-radio-group">
+                        <label class="radio-item">
+                            <input type="radio" value="yes" formControlName="insurance" />
+                            <span>Yes</span>
+                        </label>
+
+                        <label class="radio-item">
+                            <input type="radio" value="no" formControlName="insurance" />
+                            <span>No</span>
+                        </label>
                     </div>
 
-                    @for (patient of filteredPatients(); track patient.profileId) {
-                      <div
-                        class="patient-option"
-                        [class.active]="
-                          !!selectedProfileData &&
-                          selectedProfileData.profileId === patient.profileId
-                        "
-                        [attr.data-value]="patient.profileId"
-                        (click)="onProfileChange(patient)"
-                      >
-                        <div class="option-left">
-                          <img src="/assets/images/user.png" alt="" />
-                          <div>
-                            <h4>{{ patient.fullName }}</h4>
-                            <span>{{ patient.relationTypeName }}</span>
-                          </div>
-                        </div>
-                        <span class="check-icon" aria-hidden="true">✓</span>
-                      </div>
-                    } @empty {
-                      <div class="no-data">No patient found</div>
+                    @if (getErrorMessage('insurance')) {
+                    <small class="error-message">
+                        {{ getErrorMessage('insurance') }}
+                    </small>
+                    }
+                </div>
+
+                }
+                @else{
+                <label>Do you have insurance?</label>
+                <div class="field-container">
+                    <div class="mobile-radio-group">
+                        <label class="radio-item">
+                            <input type="radio" value="yes" formControlName="insurance" />
+                            <span>Yes</span>
+                        </label>
+
+                        <label class="radio-item">
+                            <input type="radio" value="no" formControlName="insurance" />
+                            <span>No</span>
+                        </label>
+                    </div>
+
+                    @if (getErrorMessage('insurance')) {
+                    <small class="error-message">
+                        {{ getErrorMessage('insurance') }}
+                    </small>
+                    }
+                </div>
+                } -->
+
+        @if (selectedProfileData?.insuranceData?.length > 0) {
+          <label for="">Existing Insurance Details</label>
+
+          <div class="existing-insurance-section">
+            <div class="insurance-cards">
+              @for (insurance of selectedProfileData.insuranceData; track $index) {
+                <div
+                  class="insurance-card"
+                  [class.active]="selectedProfileData.insuranceData.length - 1 === $index"
+                  (click)="selectInsurance(insurance)"
+                >
+                  <div class="insurance-card-top">
+                    <div class="insurance-icon">🛡</div>
+
+                    <div class="insurance-provider">
+                      {{ insurance.provider }}
+                    </div>
+
+                    <span class="active-badge"> Active </span>
+
+                    @if (selectedProfileData.insuranceData.length - 1 === $index) {
+                      <span class="selected-check">✓</span>
                     }
                   </div>
-                }
-              </div>
-            </div>
-          }
-        </div>
-      </div>
-    </section>
 
-    <!-- ========================= PATIENT DETAILS ========================= -->
-    <section class="form-section">
-      <h3 class="section-title">Patient Details</h3>
-
-      <div class="form-card">
-        <div class="form-grid">
-          <!-- First Name -->
-          <div class="field">
-            <label for="firstName">First Name</label>
-            <input
-              id="firstName"
-              type="text"
-              formControlName="firstName"
-              placeholder="Enter patient first name"
-              (keypress)="allowOnlyText($event)"
-            />
-            @let firstNameError = getErrorMessage("firstName");
-            @if (firstNameError) {
-              <small class="error-message">{{ firstNameError }}</small>
-            }
-          </div>
-
-          <!-- Last Name -->
-          <div class="field">
-            <label for="lastName">Last Name</label>
-            <input
-              id="lastName"
-              type="text"
-              formControlName="lastName"
-              placeholder="Enter patient last name"
-              (keypress)="allowOnlyText($event)"
-            />
-            @let lastNameError = getErrorMessage("lastName");
-            @if (lastNameError) {
-              <small class="error-message">{{ lastNameError }}</small>
-            }
-          </div>
-
-          <!-- Relation -->
-          <div class="field">
-            <label for="relationTypeId">Relation With Patient</label>
-            <select
-              id="relationTypeId"
-              formControlName="relationTypeId"
-              (change)="OnSelectRelationShip($event)"
-            >
-              <option value="">Select relation with patient</option>
-              @for (item of relations; track $index) {
-                <option [value]="item.relationTypeId">{{ item.relationTypeName }}</option>
-              }
-            </select>
-          </div>
-
-          <!-- Date of Birth -->
-          <div class="field">
-            <label for="dateOfBirth">Date Of Birth</label>
-            <input id="dateOfBirth" type="date" formControlName="dateOfBirth" />
-            @let dateOfBirthError = getErrorMessage("dateOfBirth");
-            @if (dateOfBirthError) {
-              <small class="error-message">{{ dateOfBirthError }}</small>
-            }
-          </div>
-
-          <!-- Age -->
-          <div class="field">
-            <label for="age">Age</label>
-            <div class="age-row">
-              <input
-                id="age"
-                class="age-input"
-                type="number"
-                formControlName="age"
-                placeholder="Enter age"
-              />
-
-              <div class="choice-group compact" role="radiogroup" aria-label="Age unit">
-                @for (item of ageType; track $index) {
-                  <label class="choice">
-                    <input
-                      type="radio"
-                      [value]="$safeNavigationMigration(item?.ageTypeId)"
-                      formControlName="ageTypeId"
-                    />
-                    <span>{{ item.ageTypeName }}</span>
-                  </label>
-                }
-              </div>
-            </div>
-
-            @let ageError = getErrorMessage("age");
-            @if (ageError) {
-              <small class="error-message">{{ ageError }}</small>
-            }
-
-            @let ageTypeError = getErrorMessage("ageType");
-            @if (ageTypeError) {
-              <small class="error-message">{{ ageTypeError }}</small>
-            }
-          </div>
-
-          <!-- Gender -->
-          <div class="field">
-            <label for="gender">Gender</label>
-            <select id="gender" formControlName="gender">
-              <option value="">Select patient gender</option>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-            </select>
-            @let genderError = getErrorMessage("gender");
-            @if (genderError) {
-              <small class="error-message">{{ genderError }}</small>
-            }
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================= CONTACT DETAILS ========================= -->
-    <section class="form-section">
-      <h3 class="section-title">Contact Details</h3>
-
-      <div class="form-card">
-        <div class="form-grid">
-          <!-- Phone -->
-          <div class="field">
-            <label for="phone">Contact Number</label>
-            <input
-              id="phone"
-              type="tel"
-              formControlName="phone"
-              placeholder="Enter contact number"
-              (keypress)="allowOnlyNumbers($event)"
-            />
-            @let phoneError = getErrorMessage("phone");
-            @if (phoneError) {
-              <small class="error-message">{{ phoneError }}</small>
-            }
-          </div>
-
-          <!-- Email -->
-          <div class="field">
-            <label for="email">Email Address</label>
-            <input
-              id="email"
-              type="email"
-              formControlName="email"
-              placeholder="Enter email address"
-            />
-            @let emailError = getErrorMessage("email");
-            @if (emailError) {
-              <small class="error-message">{{ emailError }}</small>
-            }
-          </div>
-
-          <!-- Address -->
-          <div class="field full">
-            <label for="address">Primary Address</label>
-            <textarea
-              id="address"
-              formControlName="address"
-              placeholder="Enter patient address"
-            ></textarea>
-            @let addressError = getErrorMessage("address");
-            @if (addressError) {
-              <small class="error-message">{{ addressError }}</small>
-            }
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================= INSURANCE & PAYMENT ======================= -->
-    <section class="form-section">
-      <h3 class="section-title">Insurance &amp; Payment</h3>
-
-      <div class="form-card">
-        <div class="form-grid">
-          @if (selectedProfileData?.insuranceData?.length > 0) {
-            <div class="field full">
-              <span class="field-label">Existing Insurance Details</span>
-
-              <div class="card-list">
-                @for (insurance of selectedProfileData.insuranceData; track $index) {
-                  <div
-                    class="info-card"
-                    role="button"
-                    tabindex="0"
-                    [class.active]="selectedProfileData.insuranceData.length - 1 === $index"
-                    (click)="selectInsurance(insurance)"
-                    (keydown.enter)="selectInsurance(insurance)"
-                  >
-                    <div class="info-card-top">
-                      <span class="info-card-icon" aria-hidden="true">🛡</span>
-                      <span class="info-card-title">{{ insurance.provider }}</span>
-                      <span class="active-badge">Active</span>
-
-                      @if (selectedProfileData.insuranceData.length - 1 === $index) {
-                        <span class="selected-check" aria-hidden="true">✓</span>
-                      }
-                    </div>
-
-                    <div class="info-card-row">
-                      <span>Policy No.</span>
-                      <strong>{{ insurance.policy || "-" }}</strong>
-                    </div>
-
-                    <div class="info-card-row">
-                      <span>Group ID</span>
-                      <strong>{{ insurance.groupId || "-" }}</strong>
-                    </div>
-
-                    <div class="info-card-row">
-                      <span>Holder Name</span>
-                      <strong>{{ insurance.holderName || "-" }}</strong>
-                    </div>
-
-                    <div class="info-card-row">
-                      <span>Address</span>
-                      <strong>{{ insurance.address || "-" }}</strong>
-                    </div>
+                  <div class="insurance-name">
+                    {{ insurance.provider }}
                   </div>
-                }
-              </div>
-            </div>
-          }
 
-          @if (selectedProfileData?.paymentData?.length > 0) {
-            <div class="field full">
-              <span class="field-label">Existing Payment Details</span>
-
-              <div class="card-list">
-                @for (payment of selectedProfileData.paymentData; track $index) {
-                  <div
-                    class="info-card"
-                    role="button"
-                    tabindex="0"
-                    [class.active]="selectedProfileData.paymentData.length - 1 === $index"
-                    (click)="selectPayment(payment)"
-                    (keydown.enter)="selectPayment(payment)"
-                  >
-                    <div class="info-card-top">
-                      <span class="info-card-icon" aria-hidden="true">💳</span>
-                      <span class="info-card-title">{{ payment.paymentType || "Card" }}</span>
-                      <span class="active-badge">Active</span>
-
-                      @if (selectedProfileData.paymentData.length - 1 === $index) {
-                        <span class="selected-check" aria-hidden="true">✓</span>
-                      }
-                    </div>
-
-                    <p class="info-card-name">{{ payment.cardHolder || "-" }}</p>
-
-                    <div class="info-card-row">
-                      <span>Card Number</span>
-                      <strong>{{ maskCardNumber(payment.cardNumber) }}</strong>
-                    </div>
-
-                    <div class="info-card-row">
-                      <span>Expiry</span>
-                      <strong>{{ payment.expiry || "-" }}</strong>
-                    </div>
+                  <div class="insurance-row">
+                    <span>Policy No.</span>
+                    <strong>{{ insurance.policy || "-" }}</strong>
                   </div>
-                }
-              </div>
-            </div>
-          }
 
-          <!-- Insurance question -->
-          <div class="field full">
-            <span class="field-label" id="insuranceLabel">
-              {{
-                selectedProfileData?.insuranceData
-                  ? "Do you want to change insurance?"
-                  : "Do you have insurance?"
-              }}
-            </span>
+                  <div class="insurance-row">
+                    <span>Group ID</span>
+                    <strong>{{ insurance.groupId || "-" }}</strong>
+                  </div>
 
-            <div class="choice-group" role="radiogroup" aria-labelledby="insuranceLabel">
-              <label class="choice">
-                <input type="radio" value="yes" formControlName="insurance" />
-                <span>Yes</span>
-              </label>
+                  <div class="insurance-row">
+                    <span>Holder Name</span>
+                    <strong>{{ insurance.holderName || "-" }}</strong>
+                  </div>
 
-              <label class="choice">
-                <input type="radio" value="no" formControlName="insurance" />
-                <span>No</span>
-              </label>
-            </div>
-
-            @let insuranceError = getErrorMessage("insurance");
-            @if (insuranceError) {
-              <small class="error-message">{{ insuranceError }}</small>
-            }
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================== VISIT DETAILS ========================== -->
-    <section class="form-section">
-      <h3 class="section-title">Visit Details</h3>
-
-      <div class="form-card">
-        <div class="form-grid">
-          <!-- Visit Purpose -->
-          <div class="field">
-            <label for="visitPurpose">Dr. Visit Purpose</label>
-            <select id="visitPurpose" formControlName="visitPurposeId">
-              <option value="">Select Visit Purpose</option>
-              @for (purpose of visitPurposes; track purpose.statusId) {
-                <option [value]="purpose.statusId">{{ purpose.statusValue }}</option>
+                  <div class="insurance-row">
+                    <span>Address</span>
+                    <strong>{{ insurance.address || "-" }}</strong>
+                  </div>
+                </div>
               }
-            </select>
-            @let visitPurposeError = getErrorMessage("visitPurposeId");
-            @if (visitPurposeError) {
-              <small class="error-message">{{ visitPurposeError }}</small>
-            }
-          </div>
-
-          <!-- Visit Type -->
-          <div class="field">
-            <label for="visitType">Type Of Visit</label>
-            <select id="visitType" formControlName="visitTypeId">
-              <option value="">Select type of visit</option>
-              @for (type of visitTypes; track type.statusId) {
-                <option [value]="type.statusId">{{ type.statusValue }}</option>
-              }
-            </select>
-            @let visitTypeError = getErrorMessage("visitTypeId");
-            @if (visitTypeError) {
-              <small class="error-message">{{ visitTypeError }}</small>
-            }
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================== VERIFICATION =========================== -->
-    <section class="form-section">
-      <h3 class="section-title">Verification</h3>
-
-      <div class="form-card">
-        <div class="form-grid">
-          <div class="field full">
-            <span class="field-label" id="otpMethodLabel">Send OTP To</span>
-
-            <div class="choice-group" role="radiogroup" aria-labelledby="otpMethodLabel">
-              <label class="choice">
-                <input type="radio" value="mobile" formControlName="otpMethod" />
-                <span>Mobile Number</span>
-              </label>
-
-              <label class="choice">
-                <input type="radio" value="email" formControlName="otpMethod" />
-                <span>Email Address</span>
-              </label>
             </div>
+          </div>
+        }
+        @if (selectedProfileData?.paymentData?.length > 0) {
+          <label for=""> Existing Payment Details</label>
+          <div class="existing-payment-section">
+            <div class="payment-cards">
+              @for (payment of selectedProfileData.paymentData; track $index) {
+                <div
+                  class="payment-card"
+                  [class.active]="selectedProfileData.paymentData.length - 1 === $index"
+                  (click)="selectPayment(payment)"
+                >
+                  <div class="payment-card-top">
+                    <div class="payment-icon">💳</div>
 
-            <small class="field-hint">
-              We'll send a one-time code to confirm the appointment.
+                    <div class="payment-type">
+                      {{ payment.paymentType || "Card" }}
+                    </div>
+
+                    <span class="active-badge"> Active </span>
+
+                    @if (selectedProfileData.paymentData.length - 1 === $index) {
+                      <span class="selected-check">✓</span>
+                    }
+                  </div>
+
+                  <div class="payment-name">
+                    {{ payment.cardHolder || "-" }}
+                  </div>
+
+                  <div class="payment-row">
+                    <span>Card Number</span>
+                    <strong>
+                      {{ maskCardNumber(payment.cardNumber) }}
+                    </strong>
+                  </div>
+
+                  <div class="payment-row">
+                    <span>Expiry</span>
+                    <strong>
+                      {{ payment.expiry || "-" }}
+                    </strong>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+        <label>
+          {{
+            selectedProfileData?.insuranceData
+              ? "Do you want to change insurance?"
+              : "Do you have insurance?"
+          }}
+        </label>
+
+        <div class="field-container">
+          <div class="mobile-radio-group">
+            <label class="radio-item">
+              <input type="radio" value="yes" formControlName="insurance" />
+              <span>Yes</span>
+            </label>
+
+            <label class="radio-item">
+              <input type="radio" value="no" formControlName="insurance" />
+              <span>No</span>
+            </label>
+          </div>
+
+          @if (getErrorMessage("insurance")) {
+            <small class="error-message">
+              {{ getErrorMessage("insurance") }}
             </small>
+          }
+        </div>
 
-            @let otpMethodError = getErrorMessage("otpMethod");
-            @if (otpMethodError) {
-              <small class="error-message">{{ otpMethodError }}</small>
+        <!-- Address -->
+        <label for="address">Primary Address</label>
+        <div class="field-container">
+          <textarea
+            id="address"
+            formControlName="address"
+            placeholder="Enter patient address"
+          ></textarea>
+
+          @if (getErrorMessage("address")) {
+            <small class="error-message">
+              {{ getErrorMessage("address") }}
+            </small>
+          }
+        </div>
+
+        <!-- Phone -->
+        <label for="phone">Contact Number</label>
+        <div class="field-container">
+          <input
+            id="phone"
+            type="tel"
+            formControlName="phone"
+            placeholder="Enter contact number"
+            (keypress)="allowOnlyNumbers($event)"
+          />
+
+          @if (getErrorMessage("phone")) {
+            <small class="error-message">
+              {{ getErrorMessage("phone") }}
+            </small>
+          }
+        </div>
+
+        <!-- Email -->
+        <label for="email">Email Address</label>
+        <div class="field-container">
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            placeholder="Enter email address"
+          />
+
+          @if (getErrorMessage("email")) {
+            <small class="error-message">
+              {{ getErrorMessage("email") }}
+            </small>
+          }
+        </div>
+
+        <!-- Visit Purpose -->
+        <label for="visitPurpose">Dr. Visit Purpose</label>
+        <div class="field-container">
+          <select id="visitPurpose" formControlName="visitPurposeId">
+            <option value="">Select Visit Purpose</option>
+
+            @for (purpose of visitPurposes; track purpose.statusId) {
+              <option [value]="purpose.statusId">
+                {{ purpose.statusValue }}
+              </option>
             }
+          </select>
+
+          @if (getErrorMessage("visitPurposeId")) {
+            <small class="error-message">
+              {{ getErrorMessage("visitPurposeId") }}
+            </small>
+          }
+        </div>
+
+        <!-- Visit Type -->
+        <label for="visitType">Type Of Visit</label>
+        <div class="field-container">
+          <select id="visitType" formControlName="visitTypeId">
+            <option value="">Select type of visit</option>
+            @for (type of visitTypes; track type.statusId) {
+              <option [value]="type.statusId">
+                {{ type.statusValue }}
+              </option>
+            }
+          </select>
+
+          @if (getErrorMessage("visitTypeId")) {
+            <small class="error-message">
+              {{ getErrorMessage("visitTypeId") }}
+            </small>
+          }
+        </div>
+
+        <!-- OTP Method -->
+        <label>OTP Verification</label>
+        <div class="field-container">
+          <div class="mobile-radio-group otp-method-group">
+            <label class="otp-option">
+              <input type="radio" value="mobile" formControlName="otpMethod" />
+              <span>Mobile Number</span>
+            </label>
+
+            <label class="otp-option">
+              <input type="radio" value="email" formControlName="otpMethod" />
+              <span>Email Address</span>
+            </label>
           </div>
+
+          @if (getErrorMessage("otpMethod")) {
+            <small class="error-message">
+              {{ getErrorMessage("otpMethod") }}
+            </small>
+          }
         </div>
       </div>
-    </section>
 
-    <div class="form-actions">
-      <button type="submit" class="book-btn">Confirm</button>
-      <button type="button" class="clear-btn" (click)="clearForm()">Clear</button>
-    </div>
-  </form>
+      <div class="form-actions">
+        <button type="submit" class="book-btn">Confirm</button>
+
+        <button type="button" class="clear-btn" (click)="clearForm()">Clear</button>
+      </div>
+    </form>
+  </div>
 </div>
 
-<!-- ========================== Insurance Modal =========================== -->
+<!-- Insurance Modal -->
 
 @if (showInsuranceModal) {
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="insuranceModalTitle">
+  <div class="modal">
     <div class="modal-content" [formGroup]="insuranceForm">
+      <!-- Fixed Header -->
       <div class="modal-header">
-        <h2 class="modal-title" id="insuranceModalTitle">Insurance Details</h2>
-        <button type="button" class="close-icon" aria-label="Close" (click)="closeInsuranceModal()">
-          ✖
-        </button>
+        <h2>Insurance Details</h2>
+        <div class="close-icon" (click)="closeInsuranceModal()">✖</div>
       </div>
 
+      <!-- Scrollable Body -->
       <div class="modal-body">
         <div class="form-grid">
-          <div class="field full">
-            <label for="insProvider">Provider Name</label>
-            <input id="insProvider" formControlName="provider" placeholder="Enter provider name" />
-            @let providerError = getNestedError("insuranceData", "provider", "Provider Name");
-            @if (providerError) {
-              <small class="error-message">{{ providerError }}</small>
+          <label>Provider Name</label>
+          <div class="field-container">
+            <input formControlName="provider" placeholder="Enter provider name" />
+            @if (getNestedError("insuranceData", "provider", "Provider Name")) {
+              <small class="error-message">
+                {{ getNestedError("insuranceData", "provider", "Provider Name") }}
+              </small>
             }
           </div>
 
-          <div class="field">
-            <label for="insPolicy">Insurance Policy Id</label>
-            <input id="insPolicy" formControlName="policy" placeholder="Enter policy id" />
-            @let policyError = getNestedError("insuranceData", "policy", "Insurance Policy Id");
-            @if (policyError) {
-              <small class="error-message">{{ policyError }}</small>
+          <label>Insurance Policy Id</label>
+          <div class="field-container">
+            <input formControlName="policy" placeholder="Enter policy id" />
+            @if (getNestedError("insuranceData", "policy", "Insurance Policy Id")) {
+              <small class="error-message">
+                {{ getNestedError("insuranceData", "policy", "Insurance Policy Id") }}
+              </small>
             }
           </div>
 
-          <div class="field">
-            <label for="insGroupId">Insurance Group Id</label>
-            <input id="insGroupId" formControlName="groupId" placeholder="Enter group id" />
-            @let groupIdError = getNestedError("insuranceData", "groupId", "Insurance Group Id");
-            @if (groupIdError) {
-              <small class="error-message">{{ groupIdError }}</small>
+          <label>Insurance Group Id</label>
+          <div class="field-container">
+            <input formControlName="groupId" placeholder="Enter group id" />
+            @if (getNestedError("insuranceData", "groupId", "Insurance Group Id")) {
+              <small class="error-message">
+                {{ getNestedError("insuranceData", "groupId", "Insurance Group Id") }}
+              </small>
             }
           </div>
 
-          <div class="field full">
-            <label for="insHolderName">Primary Holder Name</label>
-            <input
-              id="insHolderName"
-              formControlName="holderName"
-              placeholder="Enter holder name"
-            />
-            @let holderNameError =
-              getNestedError("insuranceData", "holderName", "Primary Holder Name");
-            @if (holderNameError) {
-              <small class="error-message">{{ holderNameError }}</small>
+          <label>Primary Holder Name</label>
+          <div class="field-container">
+            <input formControlName="holderName" placeholder="Enter holder name" />
+            @if (getNestedError("insuranceData", "holderName", "Primary Holder Name")) {
+              <small class="error-message">
+                {{ getNestedError("insuranceData", "holderName", "Primary Holder Name") }}
+              </small>
             }
           </div>
 
-          <div class="field full">
-            <label for="insAddress">Primary Address</label>
-            <input id="insAddress" formControlName="address" placeholder="Enter address" />
-            @let insAddressError = getNestedError("insuranceData", "address", "Primary Address");
-            @if (insAddressError) {
-              <small class="error-message">{{ insAddressError }}</small>
+          <label>Primary Address</label>
+          <div class="field-container">
+            <input formControlName="address" placeholder="Enter address" />
+            @if (getNestedError("insuranceData", "address", "Primary Address")) {
+              <small class="error-message">
+                {{ getNestedError("insuranceData", "address", "Primary Address") }}
+              </small>
             }
           </div>
         </div>
       </div>
 
+      <!-- Fixed Footer -->
       <div class="modal-footer">
         <button type="button" class="book-btn" (click)="confirmInsurance()">Confirm</button>
         <button type="button" class="cancel-btn" (click)="closeInsuranceModal()">Cancel</button>
@@ -561,92 +557,99 @@
   </div>
 }
 
-<!-- =========================== Payment Modal ============================ -->
+<!-- Payment Modal -->
 @if (showPaymentModal) {
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle">
+  <div class="modal">
     <div class="modal-content" [formGroup]="paymentForm">
+      <!-- Fixed Header -->
       <div class="modal-header">
-        <h2 class="modal-title" id="paymentModalTitle">Payment Details</h2>
-        <button type="button" class="close-icon" aria-label="Close" (click)="closePaymentModal()">
-          ✖
-        </button>
+        <h2 class="modal-title">Payment Details</h2>
+        <div class="close-icon" (click)="closePaymentModal()">✖</div>
       </div>
 
+      <!-- Scrollable Body -->
       <div class="modal-body">
         <div class="form-grid">
-          <div class="field full">
-            <label for="payType">Payment Type</label>
-            <input id="payType" formControlName="paymentType" placeholder="Enter Payment Type" />
-            @let paymentTypeError = getNestedError("paymentData", "paymentType", "Payment Type");
-            @if (paymentTypeError) {
-              <small class="error-message">{{ paymentTypeError }}</small>
+          <label>Payment Type</label>
+          <div class="field-container">
+            <input formControlName="paymentType" placeholder="Enter Payment Type" />
+            @if (getNestedError("paymentData", "paymentType", "Payment Type")) {
+              <small class="error-message">
+                {{ getNestedError("paymentData", "paymentType", "Payment Type") }}
+              </small>
             }
           </div>
 
-          <div class="field full">
-            <label for="payCardHolder">Card Holder Name</label>
-            <input
-              id="payCardHolder"
-              formControlName="cardHolder"
-              placeholder="Enter Card Holder Name"
-            />
-            @let cardHolderError = getNestedError("paymentData", "cardHolder", "Card Holder Name");
-            @if (cardHolderError) {
-              <small class="error-message">{{ cardHolderError }}</small>
+          <label>Card Holder Name</label>
+          <div class="field-container">
+            <input formControlName="cardHolder" placeholder="Enter Card Holder Name" />
+            @if (getNestedError("paymentData", "cardHolder", "Card Holder Name")) {
+              <small class="error-message">
+                {{ getNestedError("paymentData", "cardHolder", "Card Holder Name") }}
+              </small>
             }
           </div>
 
-          <div class="field full">
-            <label for="payCardNumber">Card Number</label>
+          <label>Card Number</label>
+
+          <div class="field-container">
             <input
-              id="payCardNumber"
               formControlName="cardNumber"
               placeholder="Enter Card Number"
               maxlength="19"
               inputmode="numeric"
               (input)="formatCardNumber($event)"
             />
-            @let cardNumberError = getPaymentError("cardNumber");
-            @if (cardNumberError) {
-              <small class="error-message">{{ cardNumberError }}</small>
+
+            @if (getPaymentError("cardNumber")) {
+              <small class="error-message">
+                {{ getPaymentError("cardNumber") }}
+              </small>
             }
           </div>
 
-          <div class="field">
-            <label for="payExpiry">Expiry Date</label>
-            <input
-              id="payExpiry"
-              formControlName="expiry"
-              placeholder="MM/YY"
-              maxlength="5"
-              inputmode="numeric"
-              (input)="formatExpiry($event)"
-            />
-            @let expiryError = getPaymentError("expiry");
-            @if (expiryError) {
-              <small class="error-message">{{ expiryError }}</small>
-            }
-          </div>
+          <label>Expiry Date</label>
 
-          <div class="field">
-            <label for="payCvv">CVV</label>
-            <input
-              id="payCvv"
-              type="password"
-              formControlName="cvv"
-              placeholder="XXX"
-              maxlength="4"
-              inputmode="numeric"
-              (keypress)="allowOnlyNumbers($event)"
-            />
-            @let cvvError = getPaymentError("cvv");
-            @if (cvvError) {
-              <small class="error-message">{{ cvvError }}</small>
-            }
+          <div class="inline-row">
+            <div class="field-container expiry-container">
+              <input
+                formControlName="expiry"
+                placeholder="MM/YY"
+                maxlength="5"
+                inputmode="numeric"
+                (input)="formatExpiry($event)"
+              />
+
+              @if (getPaymentError("expiry")) {
+                <small class="error-message">
+                  {{ getPaymentError("expiry") }}
+                </small>
+              }
+            </div>
+
+            <span class="cvv-label">CVV</span>
+
+            <div class="field-container cvv-container">
+              <input
+                type="password"
+                formControlName="cvv"
+                placeholder="XXX"
+                maxlength="4"
+                inputmode="numeric"
+                (keypress)="allowOnlyNumbers($event)"
+              />
+
+              @if (getPaymentError("cvv")) {
+                <small class="error-message">
+                  {{ getPaymentError("cvv") }}
+                </small>
+              }
+            </div>
           </div>
         </div>
       </div>
 
+      <!-- Fixed Footer -->
       <div class="modal-footer">
         <button type="button" class="book-btn" (click)="confirmPayment()">Confirm</button>
         <button type="button" class="cancel-btn" (click)="closePaymentModal()">Cancel</button>

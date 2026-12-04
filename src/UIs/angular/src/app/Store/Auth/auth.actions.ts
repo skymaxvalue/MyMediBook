@@ -1,11 +1,10 @@
 import { createAction, props } from "@ngrx/store";
+import { PatientRegister } from "../../core/Models/Patient-Model";
 import {
   ICityModel,
   ICountryModel,
   IStateModel,
 } from "../../core/Models/location/location-master.model";
-import { otpRequestModel, otpVerifyModel } from "../../core/Models/common/otp.model";
-import { PatientRegister } from "../../core/Models/patient/patient.model";
 
 // Login Actions
 export const login = createAction(
@@ -24,9 +23,9 @@ export const logOutComplete = createAction("[Auth] Log Out Complete", props<{ re
 export const logOutFailure = createAction("[Auth] Log Out Failure", props<{ error: any }>());
 
 // Requested OTP Action
-export const requestOTP = createAction("[Auth] OTP", props<{ payload: otpRequestModel }>());
+export const requestOTP = createAction("[Auth] OTP", props<{ email: string }>());
 
-export const requestOTPSuccess = createAction("[Auth] OTP Success", props<{ response: any }>());
+export const requestOTPSuccess = createAction("[Auth] OTP Success", props<{ requestedOtp: any }>());
 
 export const requestOTPFailure = createAction("[Auth] OTP Failure", props<{ error: string }>());
 
@@ -113,12 +112,12 @@ export const refreshTokenFailure = createAction(
   props<{ error: string }>()
 );
 
-export const verifyOTP = createAction("[Auth] verifyOTP", props<{ payload: otpVerifyModel }>());
-
-export const verifyOTPSuccess = createAction(
-  "[Auth] verifyOTP Success",
-  props<{ response: any }>()
+export const verifyOTP = createAction(
+  "[Auth] verifyOTP",
+  props<{ email: string; otpCode: string }>()
 );
+
+export const verifyOTPSuccess = createAction("[Auth] verifyOTP Success", props<{ otpres: any }>());
 
 export const verifyOTPFailure = createAction(
   "[Auth] verifyOTP Failure",

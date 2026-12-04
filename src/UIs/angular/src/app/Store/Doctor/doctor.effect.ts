@@ -1,6 +1,6 @@
 import { Injectable } from "@angular/core";
 import { Actions, createEffect, ofType } from "@ngrx/effects";
-import { catchError, map, mergeMap, of, switchMap } from "rxjs";
+import { catchError, map, mergeMap, of } from "rxjs";
 
 import * as DoctorSpecialityActions from "./doctor.action";
 import { DoctorService } from "../../core/Services/doctor/doctor.service";
@@ -206,8 +206,9 @@ export class DoctorSpecialityEffects {
   getDoctorAvalableTimeSlot$ = createEffect(() =>
     this.actions$.pipe(
       ofType(DoctorSpecialityActions.getTimeSloteByDoctorID),
-      switchMap((action) => {
-        return this.doctorService.getDoctorAvalabilityTimeSlot(action.payload).pipe(
+
+      mergeMap((action) =>
+        this.doctorService.getDoctorAvalabilityTimeSlot(action.payload).pipe(
           map((response) =>
             DoctorSpecialityActions.getTimeSloteByDoctorIDSuccess({
               response,
@@ -221,8 +222,8 @@ export class DoctorSpecialityEffects {
               })
             )
           )
-        );
-      })
+        )
+      )
     )
   );
   loadAssociateByAssociateID$ = createEffect(() =>

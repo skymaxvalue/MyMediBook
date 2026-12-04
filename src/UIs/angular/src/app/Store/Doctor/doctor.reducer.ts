@@ -222,16 +222,21 @@ export const doctorSpecialityReducer = createReducer(
   })),
   on(DoctorSpecialityActions.getTimeSloteByDoctorID, (state) => ({
     ...state,
+    isLoading: true,
     doctorTimeSlotList: [],
+    error: null,
   })),
 
   on(DoctorSpecialityActions.getTimeSloteByDoctorIDSuccess, (state, { response }) => ({
     ...state,
     doctorTimeSlotList: response,
+    isLoading: false,
   })),
 
   on(DoctorSpecialityActions.getTimeSloteByDoctorIDFailure, (state, { error }) => ({
     ...state,
+    error: error,
+    isLoading: false,
     doctorTimeSlotList: [],
   })),
   on(DoctorSpecialityActions.updateAssociatesAndItsSchedule, (state) => ({

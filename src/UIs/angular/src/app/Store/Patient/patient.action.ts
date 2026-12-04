@@ -1,4 +1,5 @@
 import { createAction, props } from '@ngrx/store';
+import { PatientRegister } from "../../core/Models/Patient-Model";// Login Actions
 
 
 

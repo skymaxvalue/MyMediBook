@@ -65,16 +65,6 @@ export class SharedPatientSearchComponent {
     this.clearRequested.emit();
   }
 
-  onPatientSelected(patient: ISearchPatientResponseModel): void {
-    this.selectedPatient = patient;
-    this.patientSelected.emit(patient);
-  }
-
-  onSwitchProfile(): void {
-    this.selectedPatient = null;
-    this.switchProfile.emit();
-  }
-
   selectPatient(patient: ISearchPatientResponseModel): void {
     this.selectedPatient = patient;
     this.patientSelected.emit(patient);

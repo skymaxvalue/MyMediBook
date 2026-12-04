@@ -2,16 +2,12 @@ import { Injectable } from "@angular/core";
 import { Store, select } from "@ngrx/store";
 import * as A from "./common.actions";
 import * as S from "./common.selectors";
-import {
-  IPatientAccountSearchRequestModel,
-  ISearchPatientRequestModel,
-} from "../../core/Models/common/search-patient.model";
+import { ISearchPatientRequestModel } from "../../core/Models/common/search-patient.model";
 
 @Injectable({ providedIn: "root" })
 export class CommonFacade {
   searchedPatient$ = this.store.pipe(select(S.selectSearchedPatientList));
   patientSearchLoadingStatus$ = this.store.pipe(select(S.selectPatientSearchLoadingStatus));
-  searchPatientAccount$ = this.store.pipe(select(S.selectPatientAccountResults));
 
   constructor(private store: Store) {}
 
@@ -39,20 +35,5 @@ export class CommonFacade {
   }
   openPatientSwitchDialog() {
     this.store.dispatch(A.openPatientSwitchDialog());
-  }
-  redirectToOtpVerificationPage() {
-    this.store.dispatch(A.redirectToOtpVerificationPage());
-  }
-  redirectToBookingInfoPage() {
-    this.store.dispatch(A.redirectToBookingInfoPage());
-  }
-  redirectToPatientRegistration(): void {
-    this.store.dispatch(A.redirectToPatientRegistration());
-  }
-  searchPatientAccount(payload: IPatientAccountSearchRequestModel): void {
-    this.store.dispatch(A.searchPatientAccount({ payload }));
-  }
-  clear(): void {
-    this.store.dispatch(A.clearPatientAccountSearch());
   }
 }

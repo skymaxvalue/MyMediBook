@@ -91,7 +91,7 @@ export class ForgetPasswordComponent {
     }, 1000);
   }
   sendOtp() {
-    // this.store.dispatch(AuthActions.requestOTP({ email: this.emailOrMobile }));
+    this.store.dispatch(AuthActions.requestOTP({ email: this.emailOrMobile }));
 
     this.store
       .select((state) => state.auth.requestedOtp)
@@ -105,7 +105,7 @@ export class ForgetPasswordComponent {
       });
   }
 
-  async verifyForgotPasswordOtp() {
+  async verifyOtp() {
     const otp = this.otpInputs.map((input) => input.nativeElement.value).join("");
 
     console.log("OTP:", otp);
@@ -115,9 +115,9 @@ export class ForgetPasswordComponent {
       return;
     }
     // Implement OTP verification logic here
-    // await this.store.dispatch(
-    //   AuthActions.verifyOTP({ email: this.emailOrMobile, otpCode: String(otp) })
-    // );
+    await this.store.dispatch(
+      AuthActions.verifyOTP({ email: this.emailOrMobile, otpCode: String(otp) })
+    );
 
     await this.store.select(selectVerifyOTP).subscribe((res: any) => {
       if (res) {

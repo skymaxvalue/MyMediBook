@@ -2,13 +2,13 @@ import { Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 
 import { map, Observable, Subscription, timer } from "rxjs";
+import { PatientRegister, LoginRequest } from "../../Models/Patient-Model";
 import { environment } from "../../../../environments/environment";
 import {
   AuthEndPoints,
   LocationAPIEndPoint,
   MasterEndPoints,
 } from "../../../utils/API/ApiEndPoints";
-import { LoginRequest, PatientRegister } from "../../Models/patient/patient.model";
 
 @Injectable({
   providedIn: "root",
@@ -30,6 +30,17 @@ export class AuthService {
         return resp;
       })
     );
+  }
+
+  requestOTP(email: any) {
+    return this.http.post<any>(`${this.apiUrl}${AuthEndPoints.REQUEST_OTP}`, email);
+  }
+
+  verifyOTP(email: any, otpCode: string) {
+    return this.http.post<any>(`${this.apiUrl}${AuthEndPoints.VERIFY_OTP}`, {
+      email,
+      otpCode,
+    });
   }
 
   ForgotPassReset(password: any, token: string, isAssociate?: boolean) {

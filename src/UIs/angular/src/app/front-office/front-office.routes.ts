@@ -180,21 +180,7 @@ export const FRONT_OFFICE_ROUTES: Routes = [
         loadComponent: () =>
           import('../Pages/Front-Office-View/room-masters/add-new-room/add-new-room.component')
             .then(m => m.AddNewRoomComponent)
-      },      {
-        path: "patient-booking-info",
-        loadComponent: () =>
-          import("../Pages/Front-Office-View/booking-patient-information/booking-patient-information.component").then(
-            (m) => m.BookingPatientInformationComponent
-          ),
       },
-      {
-        path: "patient-booking-info",
-        loadComponent: () =>
-          import("../Pages/Front-Office-View/booking-patient-information/booking-patient-information.component").then(
-            (m) => m.BookingPatientInformationComponent
-          ),
-      },
-
       // Claims Module
       {
         path: "claims-dashboard",
@@ -204,6 +190,7 @@ export const FRONT_OFFICE_ROUTES: Routes = [
           ),
 
         children: [
+
           {
             path: "",
             loadComponent: () =>
@@ -225,22 +212,17 @@ export const FRONT_OFFICE_ROUTES: Routes = [
             loadComponent: () =>
               import("../Pages/Front-Office-View/claim-layout/new-claim/new-claim.component").then(
                 (m) => m.NewClaimComponent
-              ),,
+              )
           },
           {
-            path: "claim-details",
-            path: "claim-details",
+            path: 'claim-details',
             loadComponent: () =>
-              import("../Pages/Front-Office-View/claim-layout/claim-details/claim-details.component").then(
-                (m) => m.ClaimDetailsComponent
-              ),
-          },
-              import("../Pages/Front-Office-View/claim-layout/claim-details/claim-details.component").then(
-                (m) => m.ClaimDetailsComponent
-              ),
-          },
+              import('../Pages/Front-Office-View/claim-layout/claim-details/claim-details.component')
+                .then(m => m.ClaimDetailsComponent)
+          }
         ],
       },
+
     ],
   },
 ];

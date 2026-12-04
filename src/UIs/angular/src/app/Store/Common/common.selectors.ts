@@ -29,8 +29,3 @@ export const selectPatientSearchLoadingStatus = createSelector(
   selectCommonState,
   (state) => state.loading ?? LoadStatus.NotLoaded
 );
-
-export const selectPatientAccountResults = createSelector(
-  selectCommonState,
-  (state) => state.searchPatientAccount
-);

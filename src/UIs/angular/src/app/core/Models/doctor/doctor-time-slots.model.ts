@@ -2,7 +2,7 @@ export interface IDoctorTimeSlotModel {
   associateId: number;
   slotId: number;
   slotDate: string;
-  workingDay: string;
+  workingDays: string;
   startTime: string;
   endTime: string;
   isBooked: boolean;
