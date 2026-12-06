@@ -244,10 +244,11 @@ class _AppointmentsTabState extends State<AppointmentsTab> {
               borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             ),
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                 Center(
                   child: Container(
                     width: 40, height: 4,
@@ -325,6 +326,7 @@ class _AppointmentsTabState extends State<AppointmentsTab> {
                   ],
                 ),
               ],
+            ),
             ),
           ),
         );
@@ -468,7 +470,7 @@ class _AppointmentsTabState extends State<AppointmentsTab> {
               Container(
                 width: 40, height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(Icons.calendar_month_rounded,
@@ -743,10 +745,10 @@ class _AppointmentCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.divider.withOpacity(0.7)),
+          border: Border.all(color: AppColors.divider.withValues(alpha: 0.7)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -848,7 +850,7 @@ class _AppointmentCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withOpacity(0.08),
+                          color: AppColors.primary.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
@@ -1044,7 +1046,7 @@ class _AppointmentDetailSheetState extends State<_AppointmentDetailSheet> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.1),
+                      color: AppColors.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(Icons.event_note, color: AppColors.primary, size: 20),
@@ -1383,17 +1385,17 @@ class _EditAppointmentSheetState extends State<_EditAppointmentSheet> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.1),
+                      color: AppColors.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(Icons.edit_calendar, color: AppColors.primary, size: 20),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(
+                  const Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Edit Appointment',
+                      Text('Edit Appointment',
                           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textDark)),
-                      const Text('Select a new slot & update details',
+                      Text('Select a new slot & update details',
                           style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
                     ]),
                   ),
@@ -1428,18 +1430,18 @@ class _EditAppointmentSheetState extends State<_EditAppointmentSheet> {
                               margin: const EdgeInsets.only(bottom: 14),
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withOpacity(0.05),
+                                color: AppColors.primary.withValues(alpha: 0.05),
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: AppColors.primary.withOpacity(0.15)),
+                                border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
+                                  const Row(
                                     children: [
-                                      const Icon(Icons.info_outline, size: 14, color: AppColors.primary),
-                                      const SizedBox(width: 6),
-                                      const Text(
+                                      Icon(Icons.info_outline, size: 14, color: AppColors.primary),
+                                      SizedBox(width: 6),
+                                      Text(
                                         'Current Appointment Details',
                                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary),
                                       ),
@@ -1580,10 +1582,10 @@ class _EditAppointmentSheetState extends State<_EditAppointmentSheet> {
                               title: 'Visit Details',
                               children: [
                                 // Visit Purpose
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 4),
+                                const Padding(
+                                  padding: EdgeInsets.only(bottom: 4),
                                   child: Text('Visit Purpose',
-                                      style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                                      style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
                                 ),
                                 TextField(
                                   controller: _purposeCtrl,
@@ -1610,10 +1612,10 @@ class _EditAppointmentSheetState extends State<_EditAppointmentSheet> {
                                 ),
                                 const SizedBox(height: 12),
                                 // Visit Type
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 4),
+                                const Padding(
+                                  padding: EdgeInsets.only(bottom: 4),
                                   child: Text('Visit Type',
-                                      style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                                      style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
                                 ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1640,10 +1642,10 @@ class _EditAppointmentSheetState extends State<_EditAppointmentSheet> {
                                 ),
                                 const SizedBox(height: 12),
                                 // Reschedule Reason
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 4),
+                                const Padding(
+                                  padding: EdgeInsets.only(bottom: 4),
                                   child: Text('Reschedule Reason',
-                                      style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                                      style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
                                 ),
                                 TextField(
                                   controller: _reasonCtrl,
@@ -1727,7 +1729,7 @@ class _SectionCard extends StatelessWidget {
         color: AppColors.cardBg,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -1737,7 +1739,7 @@ class _SectionCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.07),
+              color: AppColors.primary.withValues(alpha: 0.07),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
             ),
             child: Row(
@@ -1832,7 +1834,7 @@ class _EmptyAppointments extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.event_busy, size: 64, color: AppColors.primary.withOpacity(0.25)),
+          Icon(Icons.event_busy, size: 64, color: AppColors.primary.withValues(alpha: 0.25)),
           const SizedBox(height: 16),
           const Text('No appointments found',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textGrey)),

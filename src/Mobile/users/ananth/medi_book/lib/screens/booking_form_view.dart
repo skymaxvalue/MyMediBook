@@ -79,11 +79,9 @@ class _BookingFormViewState extends State<BookingFormView> {
   // visit purpose & visit type from API (GetStatusKeyList)
   int?                       _selectedVisitPurposeId;
   List<Map<String, dynamic>> _visitPurposes = [];
-  bool                       _loadingVisitPurposes = true;
 
   int?                       _selectedVisitTypeId;
   List<Map<String, dynamic>> _visitTypes = [];
-  bool                       _loadingVisitTypes = true;
 
   // ── card / payment state ───────────────────────────────────────────────────────
   bool _loadingCards          = false;
@@ -323,7 +321,6 @@ class _BookingFormViewState extends State<BookingFormView> {
       _visitPurposes = result
           .where((p) => seen.add(p['statusId'] as int))
           .toList();
-      _loadingVisitPurposes = false;
       if (_selectedVisitPurposeId == null && _visitPurposes.isNotEmpty) {
         _selectedVisitPurposeId = _visitPurposes.first['statusId'] as int;
       }
@@ -338,7 +335,6 @@ class _BookingFormViewState extends State<BookingFormView> {
       _visitTypes = result
           .where((t) => seen.add(t['statusId'] as int))
           .toList();
-      _loadingVisitTypes = false;
       if (_selectedVisitTypeId == null && _visitTypes.isNotEmpty) {
         _selectedVisitTypeId = _visitTypes.first['statusId'] as int;
       }
@@ -600,9 +596,13 @@ class _BookingFormViewState extends State<BookingFormView> {
     };
 
     // ── Send OTP to user's contact before showing the OTP screen ─────────
-    final contact = _contactCtrl.text.trim();
+    // Auth/RequestOtp always sends via email, so pass the filled email when available.
+    final email = _emailCtrl.text.trim();
+    final contact = _otpChannel == 'email'
+        ? email
+        : _contactCtrl.text.trim();
     final otpRes = await ApiService.sendBookingOtp(
-      contact: contact,
+      contact: email.isNotEmpty ? email : contact,
       channel: _otpChannel,
     );
 
@@ -611,9 +611,12 @@ class _BookingFormViewState extends State<BookingFormView> {
 
     if (otpRes['success'] == true) {
       // Store pending data — appointment is created only after OTP is verified
+      // otpRes['email'] contains the resolved email used to send/verify OTP
+      final otpEmail = otpRes['email'] as String? ?? _emailCtrl.text.trim();
       setState(() => _bookingResponse = {
         ...otpRes,
         'pendingBookingData': pendingBookingData,
+        'otpEmail': otpEmail,
         'maskedContact': contact.length >= 4
             ? (_otpChannel == 'email'
                 ? '${contact.substring(0, 3)}***@${contact.split('@').last}'
@@ -654,7 +657,10 @@ class _BookingFormViewState extends State<BookingFormView> {
         patientName:   _patientFullName,
         maskedContact: _bookingResponse!['maskedContact'] as String? ?? '',
         otpChannel:    _bookingResponse!['otpChannel']    as String? ?? 'mobile',
-        bookingData:   _bookingResponse!['pendingBookingData'] as Map<String, dynamic>? ?? {},
+        bookingData:   {
+          ...(_bookingResponse!['pendingBookingData'] as Map<String, dynamic>? ?? {}),
+          'otpEmail': _bookingResponse!['otpEmail'] ?? '',
+        },
         onCancel:      () => setState(() => _bookingResponse = null),
         onFullComplete: widget.onFullComplete,
       );
@@ -692,9 +698,9 @@ class _BookingFormViewState extends State<BookingFormView> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.06),
+              color: AppColors.primary.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+              border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
             ),
             child: Row(children: [
               const Icon(Icons.info_outline, size: 14, color: AppColors.primary),
@@ -737,7 +743,7 @@ class _BookingFormViewState extends State<BookingFormView> {
 
                       // ── relation (new patient) ─────────────────────────────
                       if (_patientMode == _PatientMode.newPatient) ...[
-                        _FormLabel('Relation with Account Holder'),
+                        const _FormLabel('Relation with Account Holder'),
                         _loadingRelationTypes
                           ? const Center(
                               child: SizedBox(
@@ -747,7 +753,7 @@ class _BookingFormViewState extends State<BookingFormView> {
                               ),
                             )
                           : DropdownButtonFormField<int>(
-                              value: _newPatientRelationTypeId,
+                              initialValue: _newPatientRelationTypeId,
                               hint: const Text('Select relation',
                                   style: TextStyle(fontSize: 12, color: AppColors.textLight)),
                               decoration: _dropdownDeco(),
@@ -772,10 +778,10 @@ class _BookingFormViewState extends State<BookingFormView> {
 
                       // ── personal fields ────────────────────────────────────
                       if (_selfLoading)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
                           child: Row(
-                            children: const [
+                            children: [
                               SizedBox(
                                 width: 16, height: 16,
                                 child: CircularProgressIndicator(strokeWidth: 2),
@@ -787,7 +793,7 @@ class _BookingFormViewState extends State<BookingFormView> {
                             ],
                           ),
                         ),
-                      _FormLabel('First Name'),
+                      const _FormLabel('First Name'),
                       _FormField(
                         controller: _firstNameCtrl,
                         hint: 'Enter patient first name',
@@ -796,7 +802,7 @@ class _BookingFormViewState extends State<BookingFormView> {
                         validator: (v) => v!.trim().isEmpty ? 'Required' : null,
                       ),
                       const SizedBox(height: 12),
-                      _FormLabel('Last Name'),
+                      const _FormLabel('Last Name'),
                       _FormField(
                         controller: _lastNameCtrl,
                         hint: 'Enter patient last name',
@@ -805,7 +811,7 @@ class _BookingFormViewState extends State<BookingFormView> {
                         validator: (v) => v!.trim().isEmpty ? 'Required' : null,
                       ),
                       const SizedBox(height: 12),
-                      _FormLabel('Date Of Birth'),
+                      const _FormLabel('Date Of Birth'),
                       TextFormField(
                         controller: _dobCtrl,
                         readOnly: true,
@@ -823,7 +829,7 @@ class _BookingFormViewState extends State<BookingFormView> {
                       ),
                       const SizedBox(height: 12),
                       // ── age ────────────────────────────────────────────────
-                      _FormLabel('Age'),
+                      const _FormLabel('Age'),
                       Row(children: [
                         Expanded(
                           flex: 2,
@@ -852,7 +858,7 @@ class _BookingFormViewState extends State<BookingFormView> {
                                 ),
                               )
                             : DropdownButtonFormField<int>(
-                                value: _ageTypeId,
+                                initialValue: _ageTypeId,
                                 isExpanded: true,
                                 decoration: _dropdownDeco(),
                                 items: _ageTypes
@@ -875,9 +881,9 @@ class _BookingFormViewState extends State<BookingFormView> {
                         ),
                       ]),
                       const SizedBox(height: 12),
-                      _FormLabel('Gender'),
+                      const _FormLabel('Gender'),
                       DropdownButtonFormField<String>(
-                        value: _gender,
+                        initialValue: _gender,
                         hint: const Text('Select gender',
                             style: TextStyle(fontSize: 12, color: AppColors.textLight)),
                         decoration: _dropdownDeco(),
@@ -896,7 +902,7 @@ class _BookingFormViewState extends State<BookingFormView> {
                       const SizedBox(height: 12),
 
                       // ── insurance toggle ───────────────────────────────────
-                      _FormLabel('Do you have insurance?'),
+                      const _FormLabel('Do you have insurance?'),
                       Row(children: [
                         _RadioOption<bool>(
                           label: 'Yes',
@@ -973,7 +979,7 @@ class _BookingFormViewState extends State<BookingFormView> {
                       const SizedBox(height: 12),
 
                       // ── contact fields ─────────────────────────────────────
-                      _FormLabel('Contact Number'),
+                      const _FormLabel('Contact Number'),
                       _FormField(
                         controller: _contactCtrl,
                         hint: 'Enter patient contact',
@@ -983,7 +989,7 @@ class _BookingFormViewState extends State<BookingFormView> {
                         validator: (v) => v!.trim().isEmpty ? 'Required' : null,
                       ),
                       const SizedBox(height: 12),
-                      _FormLabel('Email Address'),
+                      const _FormLabel('Email Address'),
                       _FormField(
                         controller: _emailCtrl,
                         hint: 'Enter patient email address',
@@ -992,9 +998,9 @@ class _BookingFormViewState extends State<BookingFormView> {
                             _patientMode == _PatientMode.existing,
                       ),
                       const SizedBox(height: 12),
-                      _FormLabel('Dr. Visit Purpose'),
+                      const _FormLabel('Dr. Visit Purpose'),
                       DropdownButtonFormField<int>(
-                        value: _selectedVisitPurposeId,
+                        initialValue: _selectedVisitPurposeId,
                         hint: const Text('Choose visit purpose',
                             style: TextStyle(
                                 fontSize: 12, color: AppColors.textLight)),
@@ -1016,9 +1022,9 @@ class _BookingFormViewState extends State<BookingFormView> {
                             fontSize: 13, color: AppColors.textDark),
                       ),
                       const SizedBox(height: 12),
-                      _FormLabel('Type Of Visit'),
+                      const _FormLabel('Type Of Visit'),
                       DropdownButtonFormField<int>(
-                        value: _selectedVisitTypeId,
+                        initialValue: _selectedVisitTypeId,
                         hint: const Text('Choose visit type',
                             style: TextStyle(
                                 fontSize: 12, color: AppColors.textLight)),
@@ -1040,7 +1046,7 @@ class _BookingFormViewState extends State<BookingFormView> {
                             fontSize: 13, color: AppColors.textDark),
                       ),
                       const SizedBox(height: 12),
-                      _FormLabel('OTP Verification'),
+                      const _FormLabel('OTP Verification'),
                       LayoutBuilder(
                         builder: (context, constraints) {
                           final isNarrow = constraints.maxWidth < 300;
@@ -1077,7 +1083,7 @@ class _BookingFormViewState extends State<BookingFormView> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,
                               disabledBackgroundColor:
-                                  AppColors.primary.withOpacity(0.5),
+                                  AppColors.primary.withValues(alpha: 0.5),
                               foregroundColor: Colors.white,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
@@ -1210,10 +1216,10 @@ class _InsuranceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withOpacity(0.25)),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withOpacity(0.06),
+            color: AppColors.primary.withValues(alpha: 0.06),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -1226,15 +1232,15 @@ class _InsuranceCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.07),
+              color: AppColors.primary.withValues(alpha: 0.07),
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(14)),
             ),
-            child: Row(children: [
-              const Icon(Icons.health_and_safety_outlined,
+            child: const Row(children: [
+              Icon(Icons.health_and_safety_outlined,
                   size: 17, color: AppColors.primary),
-              const SizedBox(width: 8),
-              const Text(
+              SizedBox(width: 8),
+              Text(
                 'Insurance Details',
                 style: TextStyle(
                     fontSize: 13,
@@ -1338,34 +1344,34 @@ class _InsuranceCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _SmallLabel('Provider Name'),
+                  const _SmallLabel('Provider Name'),
                   _CardField(
                     controller: providerCtrl,
                     hint: 'e.g. Star Health Insurance',
                     validator: (v) => v!.trim().isEmpty ? 'Required' : null,
                   ),
                   const SizedBox(height: 10),
-                  _SmallLabel('Insurance Policy ID'),
+                  const _SmallLabel('Insurance Policy ID'),
                   _CardField(
                     controller: policyCtrl,
                     hint: 'Enter policy ID',
                     validator: (v) => v!.trim().isEmpty ? 'Required' : null,
                   ),
                   const SizedBox(height: 10),
-                  _SmallLabel('Insurance Group ID'),
+                  const _SmallLabel('Insurance Group ID'),
                   _CardField(
                     controller: groupCtrl,
                     hint: 'Enter group ID',
                   ),
                   const SizedBox(height: 10),
-                  _SmallLabel('Primary Holder Name'),
+                  const _SmallLabel('Primary Holder Name'),
                   _CardField(
                     controller: holderNameCtrl,
                     hint: 'Name of the primary policy holder',
                     validator: (v) => v!.trim().isEmpty ? 'Required' : null,
                   ),
                   const SizedBox(height: 10),
-                  _SmallLabel('Primary Holder Address'),
+                  const _SmallLabel('Primary Holder Address'),
                   _CardField(
                     controller: holderAddrCtrl,
                     hint: 'Primary holder address',
@@ -1437,7 +1443,7 @@ class _SavedInsuranceTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.primary.withOpacity(0.07)
+              ? AppColors.primary.withValues(alpha: 0.07)
               : AppColors.background,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
@@ -1450,7 +1456,7 @@ class _SavedInsuranceTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
+              color: AppColors.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(5),
             ),
             child: const Icon(Icons.shield_outlined,
@@ -1542,10 +1548,10 @@ class _PaymentCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withOpacity(0.25)),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withOpacity(0.06),
+            color: AppColors.primary.withValues(alpha: 0.06),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -1558,15 +1564,15 @@ class _PaymentCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.07),
+              color: AppColors.primary.withValues(alpha: 0.07),
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(14)),
             ),
-            child: Row(children: [
-              const Icon(Icons.credit_card_outlined,
+            child: const Row(children: [
+              Icon(Icons.credit_card_outlined,
                   size: 17, color: AppColors.primary),
-              const SizedBox(width: 8),
-              const Text(
+              SizedBox(width: 8),
+              Text(
                 'Payment Details',
                 style: TextStyle(
                     fontSize: 13,
@@ -1587,11 +1593,11 @@ class _PaymentCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: const Color(0xFFA5D6A7)),
               ),
-              child: Row(children: [
-                const Icon(Icons.lock_outline,
+              child: const Row(children: [
+                Icon(Icons.lock_outline,
                     size: 14, color: Color(0xFF388E3C)),
-                const SizedBox(width: 8),
-                const Expanded(
+                SizedBox(width: 8),
+                Expanded(
                   child: Text(
                     'No amount will be deducted. Card details are used only for identity verification.',
                     style: TextStyle(fontSize: 11, color: Color(0xFF2E7D32)),
@@ -1696,7 +1702,7 @@ class _PaymentCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Card holder name
-                  _SmallLabel('Card Holder Name'),
+                  const _SmallLabel('Card Holder Name'),
                   _CardField(
                     controller: holderNameCtrl,
                     hint: 'Name on card',
@@ -1706,7 +1712,7 @@ class _PaymentCard extends StatelessWidget {
                   const SizedBox(height: 10),
 
                   // Card number
-                  _SmallLabel('Card Number'),
+                  const _SmallLabel('Card Number'),
                   TextFormField(
                     controller: numberCtrl,
                     keyboardType: TextInputType.number,
@@ -1741,7 +1747,7 @@ class _PaymentCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _SmallLabel('Expiry Date'),
+                          const _SmallLabel('Expiry Date'),
                           TextFormField(
                             controller: expiryCtrl,
                             keyboardType: TextInputType.number,
@@ -1755,8 +1761,9 @@ class _PaymentCard extends StatelessWidget {
                             decoration: _cardDeco(
                                 hint: 'MM/YY', counterText: ''),
                             validator: (v) {
-                              if (v == null || v.length < 5)
+                              if (v == null || v.length < 5) {
                                 return 'Enter MM/YY';
+                              }
                               return null;
                             },
                           ),
@@ -1768,7 +1775,7 @@ class _PaymentCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _SmallLabel('CVV'),
+                          const _SmallLabel('CVV'),
                           TextFormField(
                             controller: cvvCtrl,
                             keyboardType: TextInputType.number,
@@ -1782,8 +1789,9 @@ class _PaymentCard extends StatelessWidget {
                             decoration:
                                 _cardDeco(hint: '•••', counterText: ''),
                             validator: (v) {
-                              if (v == null || v.length < 3)
+                              if (v == null || v.length < 3) {
                                 return 'Enter CVV';
+                              }
                               return null;
                             },
                           ),
@@ -1926,10 +1934,10 @@ class _EditCardSheet extends StatelessWidget {
             const Text('Edit Card',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textDark)),
             const SizedBox(height: 14),
-            _SmallLabel('Card Holder Name'),
+            const _SmallLabel('Card Holder Name'),
             _CardField(controller: holderCtrl, hint: 'Name on card'),
             const SizedBox(height: 10),
-            _SmallLabel('Card Number'),
+            const _SmallLabel('Card Number'),
             TextFormField(
               controller: numberCtrl,
               keyboardType: TextInputType.number,
@@ -1954,7 +1962,7 @@ class _EditCardSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            _SmallLabel('Expiry Date'),
+            const _SmallLabel('Expiry Date'),
             TextFormField(
               controller: expiryCtrl,
               keyboardType: TextInputType.number,
@@ -2054,19 +2062,19 @@ class _EditInsuranceSheet extends StatelessWidget {
               const Text('Edit Insurance',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textDark)),
               const SizedBox(height: 14),
-              _SmallLabel('Provider Name'),
+              const _SmallLabel('Provider Name'),
               _CardField(controller: providerCtrl, hint: 'e.g. Star Health Insurance'),
               const SizedBox(height: 10),
-              _SmallLabel('Policy ID'),
+              const _SmallLabel('Policy ID'),
               _CardField(controller: policyCtrl, hint: 'Enter policy ID'),
               const SizedBox(height: 10),
-              _SmallLabel('Group ID'),
+              const _SmallLabel('Group ID'),
               _CardField(controller: groupCtrl, hint: 'Enter group ID'),
               const SizedBox(height: 10),
-              _SmallLabel('Primary Holder Name'),
+              const _SmallLabel('Primary Holder Name'),
               _CardField(controller: holderNameCtrl, hint: 'Name of primary holder'),
               const SizedBox(height: 10),
-              _SmallLabel('Primary Holder Address'),
+              const _SmallLabel('Primary Holder Address'),
               _CardField(controller: holderAddrCtrl, hint: 'Primary holder address'),
               const SizedBox(height: 20),
               Row(children: [
@@ -2187,7 +2195,7 @@ class _SavedCardTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.primary.withOpacity(0.07)
+              ? AppColors.primary.withValues(alpha: 0.07)
               : AppColors.background,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
@@ -2200,7 +2208,7 @@ class _SavedCardTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
+              color: AppColors.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(5),
             ),
             child: Text(
@@ -2394,10 +2402,10 @@ class _PatientSelectorCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.primary.withOpacity(0.25)),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
         boxShadow: [
           BoxShadow(
-              color: AppColors.primary.withOpacity(0.06),
+              color: AppColors.primary.withValues(alpha: 0.06),
               blurRadius: 8,
               offset: const Offset(0, 3)),
         ],
@@ -2407,15 +2415,15 @@ class _PatientSelectorCard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-            color: AppColors.primary.withOpacity(0.07),
+            color: AppColors.primary.withValues(alpha: 0.07),
             borderRadius:
                 const BorderRadius.vertical(top: Radius.circular(14)),
           ),
-          child: Row(children: [
-            const Icon(Icons.people_alt_outlined,
+          child: const Row(children: [
+            Icon(Icons.people_alt_outlined,
                 size: 17, color: AppColors.primary),
-            const SizedBox(width: 8),
-            const Text('Who is this appointment for?',
+            SizedBox(width: 8),
+            Text('Who is this appointment for?',
                 style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -2493,7 +2501,7 @@ class _PatientSelectorCard extends StatelessWidget {
                       color: AppColors.textDark)),
               const SizedBox(height: 6),
               DropdownButtonFormField<SavedPatient>(
-                value: selectedExisting,
+                initialValue: selectedExisting,
                 hint: const Text('Choose patient',
                     style: TextStyle(
                         fontSize: 12, color: AppColors.textLight)),
@@ -2521,7 +2529,7 @@ class _PatientSelectorCard extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withOpacity(0.1),
+                                color: AppColors.primary.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(p.relation,
@@ -2550,10 +2558,10 @@ class _PatientSelectorCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.05),
+                    color: AppColors.primary.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                        color: AppColors.primary.withOpacity(0.15)),
+                        color: AppColors.primary.withValues(alpha: 0.15)),
                   ),
                   child: Row(children: [
                     const Icon(Icons.check_circle,
@@ -2584,11 +2592,11 @@ class _PatientSelectorCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: const Color(0xFFFFCC80)),
               ),
-              child: Row(children: [
-                const Icon(Icons.info_outline,
+              child: const Row(children: [
+                Icon(Icons.info_outline,
                     size: 15, color: Color(0xFFE65100)),
-                const SizedBox(width: 8),
-                const Expanded(
+                SizedBox(width: 8),
+                Expanded(
                   child: Text(
                     'This patient will be saved for future bookings.',
                     style: TextStyle(fontSize: 12, color: Color(0xFFE65100)),
@@ -2752,8 +2760,8 @@ class _RadioOption<T> extends StatelessWidget {
           height: 20,
           child: Radio<T>(
             value: value,
-            groupValue: groupValue,
-            onChanged: onChanged,
+            groupValue: groupValue, // ignore: deprecated_member_use
+            onChanged: onChanged, // ignore: deprecated_member_use
             activeColor: AppColors.primary,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),

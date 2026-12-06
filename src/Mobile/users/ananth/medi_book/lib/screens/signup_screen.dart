@@ -317,7 +317,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         border: Border.all(color: const Color(0xFFDCDCFF)),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.06),
+                            color: Colors.black.withValues(alpha: 0.06),
                             blurRadius: 16,
                             offset: const Offset(0, 4),
                           ),
@@ -474,7 +474,7 @@ class _SignupScreenState extends State<SignupScreen> {
           ),
           _field(label: 'Gender',
             child: DropdownButtonFormField<String>(
-              value: _gender,
+              initialValue: _gender,
               decoration: _inputDec('Select gender'),
               isExpanded: true,
               items: ['Male', 'Female', 'Other']
@@ -538,13 +538,13 @@ class _SignupScreenState extends State<SignupScreen> {
                               _phoneCountry?['countryId'] == c['countryId'];
                           return ListTile(
                             selected: isSelected,
-                            selectedTileColor: AppColors.primary.withOpacity(0.08),
+                            selectedTileColor: AppColors.primary.withValues(alpha: 0.08),
                             leading: Text(_countryDialCode(c),
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w600, fontSize: 14)),
                             title: Text(_countryName(c)),
                             trailing: isSelected
-                                ? Icon(Icons.check, color: AppColors.primary)
+                                ? const Icon(Icons.check, color: AppColors.primary)
                                 : null,
                             onTap: () {
                               setState(() => _phoneCountry = c);
@@ -601,7 +601,7 @@ class _SignupScreenState extends State<SignupScreen> {
             child: _allCountries.isEmpty
                 ? _loadingDropdown('Loading countries...')
                 : DropdownButtonFormField<Map<String, dynamic>>(
-                    value: _selectedCountry,
+                    initialValue: _selectedCountry,
                     decoration: _inputDec('Select country'),
                     isExpanded: true,
                     items: _allCountries.map((c) => DropdownMenuItem(
@@ -617,7 +617,7 @@ class _SignupScreenState extends State<SignupScreen> {
             child: _loadingStates
                 ? _loadingDropdown('Loading states...')
                 : DropdownButtonFormField<Map<String, dynamic>>(
-                    value: _selectedState,
+                    initialValue: _selectedState,
                     decoration: _inputDec(
                       _selectedCountry == null ? 'Select country first' : 'Select state',
                     ),
@@ -636,7 +636,7 @@ class _SignupScreenState extends State<SignupScreen> {
             child: _loadingCities
                 ? _loadingDropdown('Loading cities...')
                 : DropdownButtonFormField<Map<String, dynamic>>(
-                    value: _selectedCity,
+                    initialValue: _selectedCity,
                     decoration: _inputDec(
                       _selectedState == null ? 'Select state first' : 'Select city',
                     ),
@@ -732,7 +732,7 @@ class _SignupScreenState extends State<SignupScreen> {
           ),
           _field(label: 'Security Question', required: true,
             child: DropdownButtonFormField<String>(
-              value: _securityQuestion,
+              initialValue: _securityQuestion,
               decoration: _inputDec('Select a security question'),
               isExpanded: true,
               items: _securityQuestions.map((q) => DropdownMenuItem(
@@ -940,15 +940,15 @@ class _SignupScreenState extends State<SignupScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: AppColors.primary, width: 1.8),
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.8),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: AppColors.error),
+        borderSide: const BorderSide(color: AppColors.error),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: AppColors.error, width: 1.8),
+        borderSide: const BorderSide(color: AppColors.error, width: 1.8),
       ),
       errorStyle: const TextStyle(fontSize: 11.5),
     );

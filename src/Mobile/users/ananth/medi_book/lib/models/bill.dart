@@ -252,7 +252,7 @@ class Bill {
     }
 
     // Format ISO date to "dd MMM yyyy"
-    String _fmt(String? iso) {
+    String fmt(String? iso) {
       if (iso == null || iso.isEmpty) return '';
       try {
         final dt = DateTime.parse(iso);
@@ -268,9 +268,9 @@ class Bill {
       patientName:           '',   // not provided by API; resolved in UI if needed
       doctorName:            '',   // not provided by API
       clinicName:            '',   // not provided by API
-      visitDate:             _fmt(primary?.dateOfService),
-      orderDate:             _fmt(primary?.claimDate),
-      paymentDate:           _fmt(firstPayDate),
+      visitDate:             fmt(primary?.dateOfService),
+      orderDate:             fmt(primary?.claimDate),
+      paymentDate:           fmt(firstPayDate),
       totalCharge:           primary?.totalChargeAmount          ?? 0,
       insuranceCovered:      primary?.totalPaidAmount            ?? 0,
       adjustments:           primary?.totalAdjustmentAmount      ?? 0,

@@ -37,6 +37,11 @@ class _SpecialitiesTabState extends State<SpecialitiesTab> {
   }
 
   Future<void> _load() async {
+    // If not enrolled in any hospital, skip the API call entirely
+    if (!ApiService.isEnrolledInHospital) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
     try {
       final data = await ApiService.fetchDoctorsBySpecialty();
       if (!mounted) return;
@@ -76,6 +81,69 @@ class _SpecialitiesTabState extends State<SpecialitiesTab> {
 
   @override
   Widget build(BuildContext context) {
+    // ── Not enrolled: show a prompt before anything else ─────────────────────
+    if (!ApiService.isEnrolledInHospital) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.local_hospital_outlined,
+                  size: 72,
+                  color: AppColors.primary.withValues(alpha: 0.25)),
+              const SizedBox(height: 20),
+              const Text(
+                'Not Enrolled in Any Hospital',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textDark,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'You need to be enrolled in a hospital to view specialities and book appointments.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textGrey,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                onPressed: () {
+                  // Notify parent (home_screen) to open hospital switch/enroll dialog
+                  // by looking up the navigator or via a simple snack hint
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                          'Use the hospital selector in the header to enroll.'),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.add_circle_outline, size: 18),
+                label: const Text('Enroll in a Hospital',
+                    style: TextStyle(fontWeight: FontWeight.w600)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 24, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (_loading) {
       return const Center(child: CircularProgressIndicator(color: AppColors.primary));
     }
@@ -106,9 +174,9 @@ class _SpecialitiesTabState extends State<SpecialitiesTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-          child: Row(children: const [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 14, 16, 12),
+          child: Row(children: [
             Icon(Icons.medical_services_outlined, color: AppColors.primary, size: 20),
             SizedBox(width: 8),
             Text('Our Specialities', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textDark)),
@@ -205,7 +273,7 @@ class _SpecialtyGroup extends StatelessWidget {
             const Spacer(),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.08), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
               child: Text('${doctors.length} Doctor${doctors.length > 1 ? 's' : ''}',
                   style: const TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w600)),
             ),
@@ -233,7 +301,7 @@ class _DoctorCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardBg,
         borderRadius: BorderRadius.circular(14),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 3))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 3))],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -245,7 +313,7 @@ class _DoctorCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: AppColors.divider),
             ),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: const [
+            child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(Icons.person, color: AppColors.textGrey, size: 26),
               Text('Doctor\nImage', textAlign: TextAlign.center, style: TextStyle(fontSize: 7, color: AppColors.textLight)),
             ]),
@@ -267,7 +335,7 @@ class _DoctorCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.08),
+                      color: AppColors.primary.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
@@ -350,7 +418,7 @@ class _EmptySearch extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(Icons.search_off, size: 64, color: AppColors.primary.withOpacity(0.25)),
+        Icon(Icons.search_off, size: 64, color: AppColors.primary.withValues(alpha: 0.25)),
         const SizedBox(height: 16),
         const Text('No doctors found', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textGrey)),
         const SizedBox(height: 8),

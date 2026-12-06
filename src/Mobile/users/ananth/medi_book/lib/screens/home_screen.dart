@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../app_colors.dart';
 import '../services/api_service.dart';
+import '../services/notification_service.dart';
 // Hospital type is defined inside api_service.dart and is used by the switch dialog.
 import 'appointments_tab.dart';
 import 'specialities_tab.dart';
@@ -95,6 +96,9 @@ class _HomeScreenState extends State<HomeScreen>
   /// logo image URL. Never changes which hospital is active.
   Future<void> _syncHospitalLogo() async {
     try {
+      // If not enrolled in any hospital, skip logo sync
+      if (!ApiService.isEnrolledInHospital) return;
+
       final hospitals = await ApiService.fetchHospitals();
       if (!mounted || hospitals.isEmpty) return;
 
@@ -155,12 +159,6 @@ class _HomeScreenState extends State<HomeScreen>
       case 3:  return 'rd';
       default: return 'th';
     }
-  }
-
-  String get _patientFirstName {
-    final p = ApiService.currentPatient;
-    final name = (p?['firstName'] as String? ?? '').trim();
-    return name.isNotEmpty ? name : 'User';
   }
 
   String get _patientFullName {
@@ -313,7 +311,7 @@ class _HomeScreenState extends State<HomeScreen>
                             letterSpacing: 0.2)),
                     Text('Technology Solutions',
                         style: TextStyle(
-                            color: Colors.white.withOpacity(0.6),
+                            color: Colors.white.withValues(alpha: 0.6),
                             fontSize: 7.5)),
                   ],
                 ),
@@ -346,7 +344,77 @@ class _HomeScreenState extends State<HomeScreen>
           SizedBox(height: (h * 0.06).clamp(4.0, 10.0)),
 
               // ── Row 2: Hospital logo + name  |  Switch button ───────────
-              Row(
+              _currentHospital.id == '0'
+                  // ── Not enrolled in any hospital ────────────────────────
+                  ? GestureDetector(
+                      onTap: _showHospitalSwitchDialog,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.4), width: 1),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.local_hospital_outlined,
+                                color: Colors.white70, size: 20),
+                            const SizedBox(width: 10),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'NOT ENROLLED IN ANY HOSPITAL',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.3,
+                                    ),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'Tap to enroll in a hospital',
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.22),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.5),
+                                    width: 1),
+                              ),
+                              child: const Text(
+                                'Enroll',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  // ── Enrolled: show hospital logo + name + switch ─────────
+                  : Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   // Hospital logo image
@@ -401,18 +469,18 @@ class _HomeScreenState extends State<HomeScreen>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.18),
+                        color: Colors.white.withValues(alpha: 0.18),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                            color: Colors.white.withOpacity(0.4), width: 1),
+                            color: Colors.white.withValues(alpha: 0.4), width: 1),
                       ),
-                      child: Row(
+                      child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.sync_rounded,
                               color: Colors.white, size: 13),
-                          const SizedBox(width: 4),
-                          const Text(
+                          SizedBox(width: 4),
+                          Text(
                             'Switch',
                             style: TextStyle(
                               color: Colors.white,
@@ -440,7 +508,7 @@ class _HomeScreenState extends State<HomeScreen>
       padding: EdgeInsets.symmetric(horizontal: isNarrow ? 10 : 14, vertical: 5),
       child: Row(
         children: [
-          Icon(Icons.directions_walk,
+          const Icon(Icons.directions_walk,
               color: AppColors.primary, size: 11),
           const SizedBox(width: 4),
           Flexible(
@@ -458,7 +526,7 @@ class _HomeScreenState extends State<HomeScreen>
             const Spacer(),
             Text(
               _formattedDate(),
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 10,
                 color: AppColors.primary,
                 fontWeight: FontWeight.w500,
@@ -489,13 +557,13 @@ class _HomeScreenState extends State<HomeScreen>
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.13),
+              color: Colors.black.withValues(alpha: 0.13),
               blurRadius: 20,
               spreadRadius: 0,
               offset: const Offset(0, 4),
             ),
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 6,
               offset: const Offset(0, 1),
             ),
@@ -698,7 +766,7 @@ class _ProfileSheet extends StatelessWidget {
             padding:
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
+              color: AppColors.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Text('Patient',
@@ -762,7 +830,7 @@ class _InfoRow extends StatelessWidget {
           Container(
             width: 34, height: 34,
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.08),
+              color: AppColors.primary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(9),
             ),
             child: Icon(icon, size: 16, color: AppColors.primary),
@@ -866,7 +934,7 @@ class _SettingsSheet extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withOpacity(0.1),
+                          color: AppColors.primary.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Icon(Icons.menu_rounded,
@@ -912,6 +980,47 @@ class _SettingsSheet extends StatelessWidget {
               ),
             ),
 
+            // Notifications
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12),
+              child: Divider(height: 1, color: Color(0xFFF3F4F6)),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                  leading: Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.notifications_outlined,
+                        size: 18, color: AppColors.primary),
+                  ),
+                  title: const Text('Notifications',
+                      style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF1A1D2E))),
+                  subtitle: const Text('Manage appointment reminders',
+                      style: TextStyle(
+                          fontSize: 11, color: Color(0xFF6B7280))),
+                  trailing: const Icon(Icons.arrow_forward_ios,
+                      size: 14, color: Color(0xFF9CA3AF)),
+                  onTap: () {
+                    showDialog(
+                      context: context,
+                      builder: (_) => const _NotificationSettingsDialog(),
+                    );
+                  },
+                ),
+              ),
+            ),
+
             // Logout
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 12),
@@ -930,7 +1039,7 @@ class _SettingsSheet extends StatelessWidget {
                   leading: Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: Colors.redAccent.withOpacity(0.12),
+                      color: Colors.redAccent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(Icons.logout_rounded,
@@ -981,13 +1090,13 @@ class _SettingsTile extends StatelessWidget {
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14)),
       tileColor: isActive
-          ? AppColors.primary.withOpacity(0.07)
+          ? AppColors.primary.withValues(alpha: 0.07)
           : Colors.transparent,
       leading: Container(
         padding: const EdgeInsets.all(7),
         decoration: BoxDecoration(
           color: isActive
-              ? AppColors.primary.withOpacity(0.15)
+              ? AppColors.primary.withValues(alpha: 0.15)
               : const Color(0xFFF4F6FB),
           borderRadius: BorderRadius.circular(9),
         ),
@@ -1030,55 +1139,6 @@ class _SettingsTile extends StatelessWidget {
       onTap: onTap,
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  Placeholder for coming-soon sections
-// ─────────────────────────────────────────────────────────────────────────────
-class _PlaceholderContent extends StatelessWidget {
-  final _NavTab tab;
-  const _PlaceholderContent({required this.tab});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 90, height: 90,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.07),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(tab.activeIcon,
-                size: 44,
-                color: AppColors.primary.withOpacity(0.35)),
-          ),
-          const SizedBox(height: 18),
-          Text(tab.label,
-              style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textGrey)),
-          const SizedBox(height: 8),
-          Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFEF3C7),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Text('Coming Soon',
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFFD97706))),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1204,20 +1264,20 @@ class _HospitalSwitchDialogState extends State<_HospitalSwitchDialog> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               child: Row(
                 children: [
-                  // Keep Current – green filled
+                  // Cancel
                   Expanded(
-                    child: ElevatedButton(
+                    child: OutlinedButton(
                       onPressed: () => Navigator.pop(ctx, false),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF16A34A),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(
+                            color: Color(0xFFE5E7EB), width: 1.5),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12)),
                         padding: const EdgeInsets.symmetric(vertical: 13),
-                        elevation: 0,
                       ),
-                      child: const Text('Keep Current',
+                      child: const Text('Cancel',
                           style: TextStyle(
-                              color: Colors.white,
+                              color: Color(0xFF374151),
                               fontWeight: FontWeight.w700,
                               fontSize: 13)),
                     ),
@@ -1328,7 +1388,7 @@ class _HospitalSwitchDialogState extends State<_HospitalSwitchDialog> {
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.18),
+              color: Colors.black.withValues(alpha: 0.18),
               blurRadius: 40,
               spreadRadius: 0,
               offset: const Offset(0, 12),
@@ -1348,18 +1408,22 @@ class _HospitalSwitchDialogState extends State<_HospitalSwitchDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Select Hospital',
-                          style: TextStyle(
+                        Text(
+                          widget.currentHospitalId == '0'
+                              ? 'Enroll in Hospital'
+                              : 'Select Hospital',
+                          style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
                             color: Color(0xFF1A1D2E),
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'Choose a hospital to view information and manage appointments',
-                          style: TextStyle(
+                        Text(
+                          widget.currentHospitalId == '0'
+                              ? 'Choose a hospital to enroll and start managing your appointments'
+                              : 'Choose a hospital to view information and manage appointments',
+                          style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFF6B7280),
                             height: 1.4,
@@ -1474,7 +1538,7 @@ class _HospitalSwitchDialogState extends State<_HospitalSwitchDialog> {
                                   border: Border.all(
                                     color: selected
                                         ? const Color(0xFF2B59D2)
-                                            .withOpacity(0.35)
+                                            .withValues(alpha: 0.35)
                                         : const Color(0xFFF3F4F6),
                                     width: selected ? 1.5 : 1,
                                   ),
@@ -1634,7 +1698,7 @@ class _HospitalSwitchDialogState extends State<_HospitalSwitchDialog> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2B59D2),
                         disabledBackgroundColor:
-                            const Color(0xFF2B59D2).withOpacity(0.5),
+                            const Color(0xFF2B59D2).withValues(alpha: 0.5),
                         padding:
                             const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
@@ -1650,9 +1714,11 @@ class _HospitalSwitchDialogState extends State<_HospitalSwitchDialog> {
                                 strokeWidth: 2,
                               ),
                             )
-                          : const Text(
-                              'Switch Hospital',
-                              style: TextStyle(
+                          : Text(
+                              widget.currentHospitalId == '0'
+                                  ? 'Enroll in Hospital'
+                                  : 'Switch Hospital',
+                              style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.white,
@@ -1680,6 +1746,121 @@ class _HospitalPlaceholderIcon extends StatelessWidget {
       color: const Color(0xFFEEF2FF),
       child: const Icon(Icons.local_hospital,
           color: Color(0xFF2B59D2), size: 26),
+    );
+  }
+}
+
+class _NotificationSettingsDialog extends StatefulWidget {
+  const _NotificationSettingsDialog();
+
+  @override
+  State<_NotificationSettingsDialog> createState() =>
+      _NotificationSettingsDialogState();
+}
+
+class _NotificationSettingsDialogState
+    extends State<_NotificationSettingsDialog> {
+  bool _loading = true;
+  bool _days7 = true;
+  bool _day1 = true;
+  bool _hours3 = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPrefs();
+  }
+
+  Future<void> _loadPrefs() async {
+    final prefs = await NotificationService.getReminderPrefs();
+    if (!mounted) return;
+    setState(() {
+      _days7 = prefs.days7;
+      _day1 = prefs.day1;
+      _hours3 = prefs.hours3;
+      _loading = false;
+    });
+  }
+
+  Future<void> _updatePref({bool? days7, bool? day1, bool? hours3}) async {
+    setState(() {
+      if (days7 != null) _days7 = days7;
+      if (day1 != null) _day1 = day1;
+      if (hours3 != null) _hours3 = hours3;
+    });
+    await NotificationService.setReminderPref(
+      days7: days7,
+      day1: day1,
+      hours3: hours3,
+    );
+    // Re-sync scheduled notifications immediately
+    ApiService.fetchMyAppointments();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Row(
+        children: [
+          Icon(Icons.notifications_active_outlined,
+              color: AppColors.primary, size: 22),
+          SizedBox(width: 10),
+          Text('Notifications',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        ],
+      ),
+      content: _loading
+          ? const SizedBox(
+              height: 80,
+              child: Center(
+                  child: CircularProgressIndicator(color: AppColors.primary)),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Choose when to receive appointment reminders:',
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFF6B7280)),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: AppColors.primary,
+                  title: const Text('7 days before',
+                      style:
+                          TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  value: _days7,
+                  onChanged: (v) => _updatePref(days7: v),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: AppColors.primary,
+                  title: const Text('1 day before',
+                      style:
+                          TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  value: _day1,
+                  onChanged: (v) => _updatePref(day1: v),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: AppColors.primary,
+                  title: const Text('3 hours before',
+                      style:
+                          TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  value: _hours3,
+                  onChanged: (v) => _updatePref(hours3: v),
+                ),
+              ],
+            ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Done',
+              style: TextStyle(
+                  color: AppColors.primary, fontWeight: FontWeight.w700)),
+        ),
+      ],
     );
   }
 }

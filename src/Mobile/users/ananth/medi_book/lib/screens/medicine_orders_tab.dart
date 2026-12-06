@@ -289,7 +289,7 @@ class _MedicineOrdersTabState extends State<MedicineOrdersTab> {
                   ...paginated.map((o) {
                     final rel = _relationMap[o.profileId] ?? '';
                     return _RxCard(order: o, relationLabel: rel);
-                  }).toList(),
+                  }),
 
                 // ── no-more + pagination ───────────────────────────────────
                 const SizedBox(height: 4),
@@ -429,7 +429,7 @@ class _StatCard extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.06),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.06),
                 blurRadius: 8, offset: const Offset(0, 2)),
           ],
         ),
@@ -537,7 +537,7 @@ class _RxCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.07),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.07),
               blurRadius: 10, offset: const Offset(0, 3)),
         ],
       ),
@@ -557,10 +557,10 @@ class _RxCard extends StatelessWidget {
                   width: 62,
                   child: Column(
                     children: [
-                      CircleAvatar(
+                      const CircleAvatar(
                         radius: 24,
-                        backgroundColor: const Color(0xFFE8E8E8),
-                        child: const Icon(Icons.person,
+                        backgroundColor: Color(0xFFE8E8E8),
+                        child: Icon(Icons.person,
                             size: 26, color: Color(0xFF9E9E9E)),
                       ),
                       const SizedBox(height: 5),
@@ -577,7 +577,7 @@ class _RxCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.10),
+                            color: AppColors.primary.withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -769,9 +769,9 @@ class _RxCard extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30)),
                     ),
-                    child: Row(
+                    child: const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
+                      children: [
                         Text('View Details',
                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                         SizedBox(width: 6),
@@ -850,7 +850,7 @@ class _RxCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.1),
+                        color: AppColors.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(Icons.medication_outlined,
@@ -875,7 +875,7 @@ class _RxCard extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primary.withOpacity(0.10),
+                                  color: AppColors.primary.withValues(alpha: 0.10),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(rel,
@@ -960,8 +960,7 @@ class _RxCard extends StatelessWidget {
                           _DRow('Status',     o.orderStatus),
                           if (!_isNullDate(o.updatedDate))
                             _DRow('Updated',  _formatDate(o.updatedDate)),
-                          if (o.cancelReason != null &&
-                              (o.cancelReason).isNotEmpty)
+                          if (o.cancelReason.isNotEmpty)
                             _DRow('Cancel Reason', o.cancelReason,
                                 valueColor: Colors.redAccent),
                           if (!_isNullDate(o.cancelledDate))
@@ -1035,12 +1034,12 @@ class _RxCard extends StatelessWidget {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: o.instructions.isNotEmpty
-                              ? AppColors.primary.withOpacity(0.05)
+                              ? AppColors.primary.withValues(alpha: 0.05)
                               : const Color(0xFFF9F9F9),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: o.instructions.isNotEmpty
-                                ? AppColors.primary.withOpacity(0.15)
+                                ? AppColors.primary.withValues(alpha: 0.15)
                                 : const Color(0xFFE5E7EB),
                           ),
                         ),
@@ -1116,7 +1115,7 @@ class _DetailSection extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.04),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 8, offset: const Offset(0, 2)),
         ],
       ),
@@ -1126,7 +1125,7 @@ class _DetailSection extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.07),
+              color: AppColors.primary.withValues(alpha: 0.07),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
             ),
             child: Row(children: [
@@ -1305,7 +1304,7 @@ class _RefillSheetState extends State<_RefillSheet> {
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(children: const [
+        content: const Row(children: [
           Icon(Icons.check_circle, color: Colors.white, size: 18),
           SizedBox(width: 10),
           Text('Refill request sent! Pharmacy will review it shortly.',
@@ -1370,7 +1369,7 @@ class _RefillSheetState extends State<_RefillSheet> {
           Container(
             width: 64, height: 64,
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.10),
+              color: AppColors.primary.withValues(alpha: 0.10),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.add_box_outlined,
@@ -1428,7 +1427,7 @@ class _RefillSheetState extends State<_RefillSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(Icons.info_outline,
-                    size: 16, color: AppColors.primary.withOpacity(0.75)),
+                    size: 16, color: AppColors.primary.withValues(alpha: 0.75)),
                 const SizedBox(width: 10),
                 const Expanded(
                   child: Text(

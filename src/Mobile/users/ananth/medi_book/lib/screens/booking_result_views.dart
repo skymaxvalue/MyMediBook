@@ -55,7 +55,7 @@ class BookingSuccessView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.cardBg, borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppColors.divider),
-                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 3))],
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 3))],
                 ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -94,31 +94,31 @@ class BookingSuccessView extends StatelessWidget {
                       // Right: decorative icon — hidden on very narrow screens
                       if (!isNarrow) ...[
                         const SizedBox(width: 8),
-                        Icon(Icons.handshake_outlined, size: 40, color: AppColors.primary.withOpacity(0.6)),
+                        Icon(Icons.handshake_outlined, size: 40, color: AppColors.primary.withValues(alpha: 0.6)),
                       ],
                     ]);
                   },
                 ),
               ),
               const SizedBox(height: 20),
-              _TipCard(
+              const _TipCard(
                 icon: Icons.tips_and_updates_outlined,
                 title: 'Making the most of your visit',
                 body: 'Care providers often manage complex schedules to ensure every patient receives the attention they need. To maximize your time with your doctor and ensure a relaxed experience, we recommend the following steps:',
               ),
               const SizedBox(height: 12),
-              _TipCard(
+              const _TipCard(
                 icon: Icons.directions_walk_outlined,
                 title: 'Arrive early, stay relaxed',
                 body: 'Plan to arrive at the office 10–15 minutes before your scheduled appointment. This allows ample time for your check-in process.',
-                bullets: const [
+                bullets: [
                   'Complete any necessary check-in paperwork.',
                   'Record your vital signs (such as height, weight, and blood pressure).',
                   'Ensure you are ready to see the doctor the moment they become available.',
                 ],
               ),
               const SizedBox(height: 12),
-              _TipCard(
+              const _TipCard(
                 icon: Icons.event_note_outlined,
                 title: 'Stay organized',
                 body: 'To help keep your day running smoothly, we suggest recording your appointment date and time in a personal calendar or digital planner as soon as it is scheduled.',
@@ -130,10 +130,10 @@ class BookingSuccessView extends StatelessWidget {
                   color: const Color(0xFFE3F2FD), borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: const Color(0xFF90CAF9)),
                 ),
-                child: Row(children: [
-                  const Icon(Icons.info_outline, size: 16, color: Color(0xFF1565C0)),
-                  const SizedBox(width: 8),
-                  const Expanded(child: Text(
+                child: const Row(children: [
+                  Icon(Icons.info_outline, size: 16, color: Color(0xFF1565C0)),
+                  SizedBox(width: 8),
+                  Expanded(child: Text(
                     'A confirmation SMS has been sent to your registered mobile number.',
                     style: TextStyle(fontSize: 12, color: Color(0xFF1565C0)),
                   )),
@@ -213,7 +213,7 @@ class BookingFailureView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.cardBg, borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppColors.divider),
-                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 3))],
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 3))],
                 ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -253,7 +253,7 @@ class BookingFailureView extends StatelessWidget {
                       if (!isNarrow) ...[
                         const SizedBox(width: 8),
                         Stack(alignment: Alignment.bottomRight, children: [
-                          Icon(Icons.lock_outline, size: 40, color: Colors.grey.withOpacity(0.5)),
+                          Icon(Icons.lock_outline, size: 40, color: Colors.grey.withValues(alpha: 0.5)),
                           const Icon(Icons.error, size: 18, color: Color(0xFFF44336)),
                         ]),
                       ],
@@ -285,10 +285,10 @@ class BookingFailureView extends StatelessWidget {
                   color: const Color(0xFFE3F2FD), borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: const Color(0xFF90CAF9)),
                 ),
-                child: Row(children: [
-                  const Icon(Icons.info_outline, size: 16, color: Color(0xFF1565C0)),
-                  const SizedBox(width: 8),
-                  const Expanded(child: Text(
+                child: const Row(children: [
+                  Icon(Icons.info_outline, size: 16, color: Color(0xFF1565C0)),
+                  SizedBox(width: 8),
+                  Expanded(child: Text(
                     'For assistance, please contact our support team.',
                     style: TextStyle(fontSize: 12, color: Color(0xFF1565C0)),
                   )),

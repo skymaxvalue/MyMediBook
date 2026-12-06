@@ -405,10 +405,10 @@ class _BillCard extends StatelessWidget {
     final sColor  = _statusColor(b.status);
     final sBg     = _statusBg(b.status);
     final sIcon   = _statusIcon(b.status);
+    final cur = b.currencyCode;
     final balColor = b.remainingBalance == 0
         ? const Color(0xFF16A34A)
         : const Color(0xFFDC2626);
-    final cur = b.currencyCode;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -607,9 +607,6 @@ class _BillCard extends StatelessWidget {
     final b       = bill;
     final primary = b.claims.isNotEmpty ? b.claims.first : null;
     final sColor  = _statusColor(b.status);
-    final balColor = b.remainingBalance == 0
-        ? const Color(0xFF16A34A)
-        : const Color(0xFFDC2626);
     final cur  = b.currencyCode;
     final sym  = cur == 'USD' ? '\$' : '₹';
     String amt(double v) => '$sym${v.toStringAsFixed(0)}';
@@ -694,7 +691,7 @@ class _BillCard extends StatelessWidget {
                   const SizedBox(height: 20),
 
                   // ── 1. Claim Info ────────────────────────────────────────────
-                  _DetailSectionHeader(
+                  const _DetailSectionHeader(
                       icon: Icons.description_outlined, title: 'Claim Info'),
                   _InfoCard(children: [
                     if (primary != null) ...[
@@ -719,7 +716,7 @@ class _BillCard extends StatelessWidget {
                   ...b.lineItems.map((li) => _LineItemCard(li: li, sym: sym)),
 
                   if (b.lineItems.isEmpty)
-                    _EmptyNotice('No line items recorded'),
+                    const _EmptyNotice('No line items recorded'),
 
                   const SizedBox(height: 16),
 
@@ -729,7 +726,7 @@ class _BillCard extends StatelessWidget {
                       title: 'Insurance Payments (${b.insurancePayments.length})'),
 
                   if (b.insurancePayments.isEmpty)
-                    _EmptyNotice('No insurance payments recorded')
+                    const _EmptyNotice('No insurance payments recorded')
                   else
                     _InfoCard(children: [
                       ...b.insurancePayments.map((p) => Column(
@@ -754,7 +751,7 @@ class _BillCard extends StatelessWidget {
                       title: 'Adjustments (${b.adjustmentList.length})'),
 
                   if (b.adjustmentList.isEmpty)
-                    _EmptyNotice('No adjustments applied')
+                    const _EmptyNotice('No adjustments applied')
                   else
                     _InfoCard(children: [
                       ...b.adjustmentList.map((a) => Column(
@@ -779,7 +776,7 @@ class _BillCard extends StatelessWidget {
                       title: 'Patient Responsibility (${b.responsibilityList.length})'),
 
                   if (b.responsibilityList.isEmpty)
-                    _EmptyNotice('No patient responsibility recorded')
+                    const _EmptyNotice('No patient responsibility recorded')
                   else
                     _InfoCard(children: [
                       ...b.responsibilityList.map((r) => Column(
@@ -798,7 +795,7 @@ class _BillCard extends StatelessWidget {
                   const SizedBox(height: 20),
 
                   // ── 6. Financial Summary ─────────────────────────────────────
-                  _DetailSectionHeader(
+                  const _DetailSectionHeader(
                       icon: Icons.account_balance_wallet_outlined,
                       title: 'Financial Summary'),
                   Container(
