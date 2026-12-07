@@ -82,21 +82,21 @@ export const reducer = createReducer(
   on(A.searchPatientAccount, (state) => ({
     ...state,
     results: [],
-    status: LoadStatus.Loading,
+    loading: LoadStatus.Loading,
     error: null,
   })),
 
   on(A.searchPatientAccountSuccess, (state, { response }) => ({
     ...state,
     searchPatientAccount: response,
-    status: LoadStatus.Loaded,
+    loading: LoadStatus.Loaded,
     error: null,
   })),
 
   on(A.searchPatientAccountFailure, (state, { error }) => ({
     ...state,
     results: [],
-    status: LoadStatus.NotLoaded,
+    loading: LoadStatus.NotLoaded,
     error,
   })),
 

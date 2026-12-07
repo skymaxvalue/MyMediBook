@@ -8,15 +8,13 @@ import {
   LocationAPIEndPoint,
   MasterEndPoints,
 } from "../../../utils/API/ApiEndPoints";
-import { LoginRequest, PatientRegister } from "../../Models/patient/patient.model";
+import { IPatientRegisterModel, LoginRequest } from "../../Models/patient/patient.model";
+import { IRegisterPatientProfileRequest } from "../../Models/patient/register-patient-receptionist.model";
 
 @Injectable({
   providedIn: "root",
 })
 export class AuthService {
-  register_by_reseptionist(patient: PatientRegister) {
-    throw new Error("Method not implemented.");
-  }
 
   // API Base URL
   private apiUrl = environment.OpenIdConnect.apiUrl;
@@ -46,16 +44,12 @@ export class AuthService {
     }
   }
 
-  // Self Registration API
-  registerPatient(patient: PatientRegister, isFrontOffice: boolean): Observable<any> {
-    if (isFrontOffice) {
-      return this.http.post<any>(
-        `${this.apiUrl}${AuthEndPoints.PATIENT_REG_FROM_FRONT_OFFICE}`,
-        patient
-      );
-    } else {
-      return this.http.post<any>(`${this.apiUrl}${AuthEndPoints.PATIENT_REGISTER}`, patient);
-    }
+  registerSelfPatientAccount(paylaod: IPatientRegisterModel): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}${AuthEndPoints.PATIENT_REGISTER}`, paylaod).pipe(
+      map((resp) => {
+        return resp.data;
+      })
+    );
   }
 
   startRefreshTimer() {
@@ -160,10 +154,13 @@ export class AuthService {
   }
 
   // Self Registration API
-  registerPatientByReceptionist(patient: PatientRegister): Observable<any> {
-    return this.http.post<any>(
-      `${this.apiUrl}${AuthEndPoints.CREATE_PATIENT_PROFILE_BY_RECEPTIONIST}`,
-      patient
-    );
+  registerPatientByReceptionist(patient: IRegisterPatientProfileRequest): Observable<any> {
+    return this.http
+      .post<any>(`${this.apiUrl}${AuthEndPoints.CREATE_PATIENT_PROFILE_BY_RECEPTIONIST}`, patient)
+      .pipe(
+        map((resp) => {
+          return resp.data;
+        })
+      );
   }
 }

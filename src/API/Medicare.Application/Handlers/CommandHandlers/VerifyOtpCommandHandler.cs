@@ -1,7 +1,7 @@
 ﻿using MediatR;
-using Medicare.Application.Features.Commands.Authentication;
-using Medicare.Application.Interfaces.IAuthRepository;
 using Medicare.Application.Models.Authentication;
+using Medicare.Application.Interfaces.IAuthRepository;
+using Medicare.Application.Features.Commands.Authentication;
 using Medicare.Application.Models.CommonModels.ResponseModel;
 
 namespace Medicare.Application.Handlers.CommandHandlers
@@ -56,6 +56,9 @@ namespace Medicare.Application.Handlers.CommandHandlers
 
             if (otpDetail.OtpAttempts >= MaxAttempts)
                 return Fail("OTP locked. Please request a new one.");
+
+            if (otpDetail.IsUsed == 1)
+                return Fail("OTP is invalid or already used. Please request a new one.");
 
             if (!_passwordHelper.VerifyPassword(code, otpDetail.OtpHash)) 
             {

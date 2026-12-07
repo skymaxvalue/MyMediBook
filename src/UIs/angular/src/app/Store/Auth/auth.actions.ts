@@ -5,7 +5,9 @@ import {
   IStateModel,
 } from "../../core/Models/location/location-master.model";
 import { otpRequestModel, otpVerifyModel } from "../../core/Models/common/otp.model";
-import { PatientRegister } from "../../core/Models/patient/patient.model";
+import { IPatientRegisterModel } from "../../core/Models/patient/patient.model";
+import { ResponseModel } from "../../core/Models/common/api-response.model";
+import { IRegisterPatientProfileRequest, IRegisterPatientProfileResponse } from "../../core/Models/patient/register-patient-receptionist.model";
 
 // Login Actions
 export const login = createAction(
@@ -31,19 +33,19 @@ export const requestOTPSuccess = createAction("[Auth] OTP Success", props<{ resp
 export const requestOTPFailure = createAction("[Auth] OTP Failure", props<{ error: string }>());
 
 // Register Actions
-export const register = createAction(
-  "[Auth] Register Patient",
-  props<{ patient: PatientRegister; isFrontOffice: boolean }>()
+export const registerSelfPatientAccount = createAction(
+  "[Auth] Register Self Patient Account",
+  props<{ payload: IPatientRegisterModel }>()
 );
 
-export const registerPatientSuccess = createAction(
-  "[Auth] Register Patient Success",
-  props<{ patient: any }>()
+export const registerSelfPatientAccountSuccess = createAction(
+  "[Auth] Register Self Patient Account Success",
+  props<{ response: ResponseModel }>()
 );
 
-export const registerPatientFailure = createAction(
-  "[Auth] Register Patient Failure",
-  props<{ error: string }>()
+export const registerSelfPatientAccountFailure = createAction(
+  "[Auth] Register Self Patient Account Failure",
+  props<{ error: any }>()
 );
 
 // Get Security Questions Actions
@@ -140,19 +142,19 @@ export const ForrgetResetPasswordFailure = createAction(
 );
 
 // Register Actions
-export const register_by_reseptionist = createAction(
-  "[Auth] Register  Patient reseptionist",
-  props<{ patient: PatientRegister }>()
+export const registerPatientAccountByReceptionist = createAction(
+  "[Auth] Register Patient Account By Receptionist",
+  props<{ payload: IRegisterPatientProfileRequest }>()
 );
 
-export const register_by_reseptionistSuccess = createAction(
-  "[Auth] Register Patient by reseptionist Success",
-  props<{ patient: any }>()
+export const registerPatientAccountByReceptionistSuccess = createAction(
+  "[Auth] Register Patient Account By Receptionist Success",
+  props<{ response: IRegisterPatientProfileResponse }>()
 );
 
-export const register_by_reseptionistFailure = createAction(
-  "[Auth] Register Patient reseptionist Failure",
-  props<{ error: string }>()
+export const registerPatientAccountByReceptionistFailure = createAction(
+  "[Auth] Register Patient Account By Receptionist Failure",
+  props<{ error: any }>()
 );
 
 export const NavigateToLoginPage = createAction("[Auth] Navigate To Login Page");

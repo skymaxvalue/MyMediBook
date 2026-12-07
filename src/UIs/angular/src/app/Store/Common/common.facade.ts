@@ -10,7 +10,7 @@ import {
 @Injectable({ providedIn: "root" })
 export class CommonFacade {
   searchedPatient$ = this.store.pipe(select(S.selectSearchedPatientList));
-  patientSearchLoadingStatus$ = this.store.pipe(select(S.selectPatientSearchLoadingStatus));
+  patientSearchLoadingStatus$ = this.store.pipe(select(S.selectLoadStatus));
   searchPatientAccount$ = this.store.pipe(select(S.selectPatientAccountResults));
 
   constructor(private store: Store) {}

@@ -1,3 +1,4 @@
+import { AuthFacade } from "./../../../Store/Auth/auth.facade";
 import { OtpPasswordsFacade } from "./../../../Store/Otp-passwords/otp-passwords.facade";
 
 import {
@@ -21,12 +22,7 @@ import { filter, skip, take } from "rxjs/operators";
 
 import { AppState } from "src/app/Store/app.state";
 
-import { register_by_reseptionist, requestOTP, verifyOTP } from "src/app/Store/Auth/auth.actions";
-
-import {
-  selectRegisteredPatientByReceptionist,
-  selectVerifyOTP,
-} from "src/app/Store/Auth/auth.selectors";
+import { selectRegisteredPatientByReceptionist } from "src/app/Store/Auth/auth.selectors";
 
 type OTPFlow = "login" | "registration" | "appointment" | "reset-password" | "";
 
@@ -74,7 +70,8 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
     private store: Store<AppState>,
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
-    private otpPasswordsFacade: OtpPasswordsFacade
+    private otpPasswordsFacade: OtpPasswordsFacade,
+    private authFacade: AuthFacade
   ) {
     this.currentUrl = this.router.url;
     console.log("Current URL:", this.currentUrl);
@@ -459,11 +456,7 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
       )
     );
 
-    this.store.dispatch(
-      register_by_reseptionist({
-        patient: payload,
-      })
-    );
+    this.authFacade.registerPatientAccountByReceptionist(payload);
 
     const registrationResponse: any = await registrationPromise;
 
