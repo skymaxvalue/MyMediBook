@@ -43,9 +43,23 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     if (result['success'] == true) {
+      // Extract the email from the stored patient data to send OTP
+      final email = (ApiService.currentPatient?['email'] as String? ?? '').trim();
+
+      // Request a login OTP to the user's registered email
+      if (email.isNotEmpty) {
+        await ApiService.requestLoginOtp(email: email);
+      }
+
+      if (!mounted) return;
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const OtpScreen()),
+        MaterialPageRoute(
+          builder: (_) => OtpScreen(
+            contactInfo: email.isNotEmpty ? email : null,
+            flowType: OtpFlowType.login,
+          ),
+        ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -117,7 +131,7 @@ class _LoginScreenState extends State<LoginScreen> {
             width: double.infinity,
             height: 320,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
+              color: Colors.white.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Column(

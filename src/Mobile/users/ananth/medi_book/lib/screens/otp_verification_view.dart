@@ -67,8 +67,12 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
 
   @override
   void dispose() {
-    for (final c in _otpCtrls) c.dispose();
-    for (final f in _focusNodes) f.dispose();
+    for (final c in _otpCtrls) {
+      c.dispose();
+    }
+    for (final f in _focusNodes) {
+      f.dispose();
+    }
     super.dispose();
   }
 
@@ -91,7 +95,10 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
     });
 
     // Step 1: Verify the OTP
-    final otpRes = await ApiService.verifyBookingOtp(otp: _otp);
+    final otpRes = await ApiService.verifyBookingOtp(
+      otp: _otp,
+      email: widget.bookingData['otpEmail'] as String? ?? '',
+    );
 
     if (!mounted) return;
 
@@ -153,7 +160,9 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
               message: _resultMessage,
               onTryAgain: () => setState(() {
                 _result = null;
-                for (final c in _otpCtrls) c.clear();
+                for (final c in _otpCtrls) {
+                  c.clear();
+                }
                 _focusNodes[0].requestFocus();
               }),
               onBack: widget.onFullComplete,
@@ -189,8 +198,8 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
               Container(
                 width: 80, height: 80,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.08), shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.primary.withOpacity(0.2), width: 2),
+                  color: AppColors.primary.withValues(alpha: 0.08), shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.2), width: 2),
                 ),
                 child: const Icon(Icons.mark_email_unread_outlined, size: 38, color: AppColors.primary),
               ),
@@ -224,7 +233,7 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
                           color: _otpCtrls[i].text.isNotEmpty ? AppColors.primary : AppColors.divider,
                           width: _otpCtrls[i].text.isNotEmpty ? 2 : 1,
                         ),
-                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 6, offset: const Offset(0, 2))],
+                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 6, offset: const Offset(0, 2))],
                       ),
                       child: TextField(
                         controller: _otpCtrls[i],
@@ -302,12 +311,12 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0F4FF), borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.15)),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
                 ),
-                child: Row(children: [
-                  const Icon(Icons.shield_outlined, size: 16, color: AppColors.primary),
-                  const SizedBox(width: 8),
-                  const Expanded(child: Text(
+                child: const Row(children: [
+                  Icon(Icons.shield_outlined, size: 16, color: AppColors.primary),
+                  SizedBox(width: 8),
+                  Expanded(child: Text(
                     'For your security, do not share the OTP with anyone.',
                     style: TextStyle(fontSize: 11, color: AppColors.textGrey),
                   )),
@@ -327,7 +336,7 @@ class _OtpVerificationViewState extends State<OtpVerificationView> {
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
-                    disabledBackgroundColor: AppColors.primary.withOpacity(0.4),
+                    disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
                     foregroundColor: Colors.white, disabledForegroundColor: Colors.white70,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

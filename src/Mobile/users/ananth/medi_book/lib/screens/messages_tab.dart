@@ -210,7 +210,7 @@ class _MessagesTabState extends State<MessagesTab>
           Container(
             width: 40, height: 40,
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
+              color: AppColors.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(Icons.mail_outline_rounded,
@@ -276,7 +276,7 @@ class _MessagesTabState extends State<MessagesTab>
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
                   color: _showFilter
-                      ? AppColors.primary.withOpacity(0.1)
+                      ? AppColors.primary.withValues(alpha: 0.1)
                       : Colors.white,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
@@ -398,7 +398,7 @@ class _MessagesTabState extends State<MessagesTab>
                 'No more messages to show',
                 style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textLight.withOpacity(0.8)),
+                    color: AppColors.textLight.withValues(alpha: 0.8)),
               ),
             ),
           ),
@@ -572,8 +572,8 @@ class _TabChip extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: selected
-                    ? Colors.white.withOpacity(0.25)
-                    : AppColors.primary.withOpacity(0.12),
+                    ? Colors.white.withValues(alpha: 0.25)
+                    : AppColors.primary.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -646,10 +646,10 @@ class _MessageCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.divider.withOpacity(0.6)),
+        border: Border.all(color: AppColors.divider.withValues(alpha: 0.6)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -667,7 +667,7 @@ class _MessageCard extends StatelessWidget {
                 Container(
                   width: 54, height: 54,
                   decoration: BoxDecoration(
-                    color: _typeColor.withOpacity(0.10),
+                    color: _typeColor.withValues(alpha: 0.10),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(_typeIcon, size: 26, color: _typeColor),
@@ -701,7 +701,7 @@ class _MessageCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(
-                      color: _typeColor.withOpacity(0.10),
+                      color: _typeColor.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -779,10 +779,10 @@ class _MessageCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.08),
+                            color: AppColors.primary.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                                color: AppColors.primary.withOpacity(0.25)),
+                                color: AppColors.primary.withValues(alpha: 0.25)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -818,104 +818,6 @@ class _MessageCard extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  Delete confirmation dialog  (kept for potential future use)
-// ─────────────────────────────────────────────────────────────────────────────
-class _DeleteConfirmDialog extends StatelessWidget {
-  const _DeleteConfirmDialog();
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 36, height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE5E7EB),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Container(
-              width: 60, height: 60,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.mail_rounded,
-                  size: 30, color: AppColors.primary),
-            ),
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.topRight,
-              child: GestureDetector(
-                onTap: () => Navigator.pop(context, false),
-                child: const Icon(Icons.close,
-                    size: 20, color: AppColors.textLight),
-              ),
-            ),
-            const Text(
-              'Permanently Delete this Message?',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textDark),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              "You won't be able to see this message again.",
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: AppColors.textGrey),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      side: const BorderSide(color: AppColors.divider),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text('Cancel',
-                        style: TextStyle(
-                            color: AppColors.textGrey,
-                            fontWeight: FontWeight.w700)),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.redAccent,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      elevation: 0,
-                    ),
-                    onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Yes, Delete',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700)),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Empty state
@@ -934,7 +836,7 @@ class _EmptyState extends StatelessWidget {
           Container(
             width: 70, height: 70,
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.07),
+              color: AppColors.primary.withValues(alpha: 0.07),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -942,7 +844,7 @@ class _EmptyState extends StatelessWidget {
                   ? Icons.archive_outlined
                   : Icons.mail_outline_rounded,
               size: 34,
-              color: AppColors.primary.withOpacity(0.35),
+              color: AppColors.primary.withValues(alpha: 0.35),
             ),
           ),
           const SizedBox(height: 14),

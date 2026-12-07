@@ -115,7 +115,7 @@ Future<void> _loadSlots() async {
             decoration: BoxDecoration(
               color: AppColors.cardBg, borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.divider),
-              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 6, offset: const Offset(0, 2))],
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 6, offset: const Offset(0, 2))],
             ),
             child: Row(children: [
               Container(
@@ -185,9 +185,9 @@ Future<void> _loadSlots() async {
                     ),
         ),
         if (!_loading && _error == null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: const [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               _LegendDot(color: Color(0xFF4CAF50), label: 'Available'),
               SizedBox(width: 16),
               _LegendDot(color: Color(0xFFFF9800), label: 'Limited Slots'),
@@ -288,7 +288,7 @@ class _AvailabilityRow extends StatelessWidget {
                       ? Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(color: const Color(0xFFF5F5F5), borderRadius: BorderRadius.circular(8), border: Border.all(color: AppColors.divider)),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: const [
+                          child: const Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.edit_calendar_outlined, size: 13, color: AppColors.textGrey),
                             SizedBox(width: 4),
                             Text('Unavailable', style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
@@ -340,7 +340,7 @@ class _AvailabilityRow extends StatelessWidget {
                   ? Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(color: const Color(0xFFF5F5F5), borderRadius: BorderRadius.circular(8), border: Border.all(color: AppColors.divider)),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: const [
+                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.edit_calendar_outlined, size: 13, color: AppColors.textGrey),
                         SizedBox(width: 4),
                         Text('Unavailable', style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
@@ -391,17 +391,10 @@ class _TimeSlotViewState extends State<_TimeSlotView> {
     try {
       final associateId = widget.doctor.associateId;
       List<TimeSlot> data;
-      if (associateId != null) {
-        data = await ApiService.fetchTimeSlotsForDate(
-          associateId: associateId,
-          dateStr: widget.slot.date,
-        );
-      } else {
-        data = await ApiService.fetchTimeSlotsForDate(
-          associateId: 0,
-          dateStr: widget.slot.date,
-        );
-      }
+      data = await ApiService.fetchTimeSlotsForDate(
+        associateId: associateId,
+        dateStr: widget.slot.date,
+      );
 
       // ── Filter past slots when the selected date is today ──────────────────
       final now   = DateTime.now();
@@ -518,7 +511,7 @@ class _TimeSlotViewState extends State<_TimeSlotView> {
             decoration: BoxDecoration(
               color: AppColors.cardBg, borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.divider),
-              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 6, offset: const Offset(0, 2))],
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 6, offset: const Offset(0, 2))],
             ),
             child: Row(children: [
               Container(
@@ -546,8 +539,8 @@ class _TimeSlotViewState extends State<_TimeSlotView> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.06), borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+              color: AppColors.primary.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
             ),
             child: Row(children: [
               const Icon(Icons.calendar_today, size: 15, color: AppColors.primary),
@@ -611,9 +604,9 @@ class _TimeSlotViewState extends State<_TimeSlotView> {
         ),
         // ── legend – always visible below the grid ──────────────────────────
         if (!_loading && _error == null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-            child: Row(children: const [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 10, 16, 4),
+            child: Row(children: [
               _LegendDot(color: AppColors.primary, label: 'Available'),
               SizedBox(width: 16),
               _LegendDot(color: Color(0xFFBDBDBD), label: 'Already Booked'),
@@ -630,7 +623,7 @@ class _TimeSlotViewState extends State<_TimeSlotView> {
               label: const Text('Book Appointment', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                disabledBackgroundColor: AppColors.primary.withOpacity(0.4),
+                disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
                 foregroundColor: Colors.white,
                 disabledForegroundColor: Colors.white70,
                 elevation: 0,
@@ -659,7 +652,7 @@ class _TimeSlotChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final booked = timeSlot.isBooked;
     final Color bgColor     = booked ? const Color(0xFFF5F5F5) : isSelected ? AppColors.primary : AppColors.cardBg;
-    final Color borderColor = booked ? const Color(0xFFE0E0E0) : isSelected ? AppColors.primary : AppColors.primary.withOpacity(0.5);
+    final Color borderColor = booked ? const Color(0xFFE0E0E0) : isSelected ? AppColors.primary : AppColors.primary.withValues(alpha: 0.5);
     final Color textColor   = booked ? const Color(0xFFBDBDBD) : isSelected ? Colors.white : AppColors.primary;
 
     return GestureDetector(

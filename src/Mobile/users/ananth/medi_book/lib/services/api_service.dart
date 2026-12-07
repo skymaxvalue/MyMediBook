@@ -13,6 +13,7 @@ import '../models/saved_patient.dart';
 import '../models/saved_card.dart';
 import '../models/saved_insurance.dart';
 import '../models/rx_order.dart';
+import 'notification_service.dart';
 
 class SavedFinancialData {
   final List<SavedCard> cards;
@@ -63,17 +64,23 @@ class ApiService {
   /// Injected as `Authorization: Bearer <token>` on every authenticated call.
   static String? _authToken;
 
-  /// The refresh token returned by the login response.
+  /// The refresh token returned alongside the auth token (if any).
   static String? _refreshToken;
+  static String? get refreshToken => _refreshToken;
 
   /// Whether the user is currently authenticated.
   static bool get isAuthenticated => _authToken != null;
+
+  /// Whether the logged-in patient is enrolled in at least one hospital.
+  /// Returns false when activeHospitalId was 0 in the login response.
+  static bool get isEnrolledInHospital =>
+      currentHospital.id != '0' && currentHospital.id.isNotEmpty;
 
   /// Clears the session (call on logout).
   static void clearSession() {
     currentPatient  = null;
     _authToken      = null;
-    _refreshToken   = null;
+    unawaited(NotificationService.clearAuthContext());
     currentHospital = const Hospital(
       id: 'H001',
       name: 'Health Haven Medical Center',
@@ -155,6 +162,10 @@ class ApiService {
           _refreshToken = decoded['refreshToken'] as String?;
           // Re-parse expiry from new token
           _scheduleTokenExpiry(newToken);
+          unawaited(NotificationService.saveAuthContext(
+            token: newToken,
+            baseUrl: baseUrl,
+          ));
         }
         currentHospital = hospital;
         debugPrint('switchHospital OK → ${hospital.name}');
@@ -901,7 +912,13 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
         _authToken    = decoded['tokenKey']    as String?;
         _refreshToken = decoded['refreshToken'] as String?;
         // Arm the auto-logout timer based on token expiry
-        if (_authToken != null) _scheduleTokenExpiry(_authToken!);
+        if (_authToken != null) {
+          _scheduleTokenExpiry(_authToken!);
+          unawaited(NotificationService.saveAuthContext(
+            token: _authToken!,
+            baseUrl: baseUrl,
+          ));
+        }
 
 
         // ── Fetch full patient profile using patientId ─────────────────────
@@ -952,6 +969,9 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
                           : 'Hospital $activeHospitalId',
             location: '',
           );
+        } else {
+          // activeHospitalId == 0 → patient is not enrolled in any hospital
+          currentHospital = const Hospital(id: '0', name: '', location: '');
         }
 
         // Store enrollment info on currentPatient for use during booking
@@ -1113,23 +1133,126 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
   // }
 
 
-  static Future<Map<String, dynamic>> verifyOtp(
-      {required String otp}) async {
-    await Future.delayed(const Duration(seconds: 1));
-    if (otp == '1234') {
-      return {
-        'success': true,
-        'token':   'mock_jwt_token_123',
-        'message': 'Verified',
-      };
+  // ── MOCK login OTP (kept for reference) ─────────────────────────────────
+  // static Future<Map<String, dynamic>> verifyOtp(
+  //     {required String otp}) async {
+  //   await Future.delayed(const Duration(seconds: 1));
+  //   if (otp == '1234') {
+  //     return {
+  //       'success': true,
+  //       'token':   'mock_jwt_token_123',
+  //       'message': 'Verified',
+  //     };
+  //   }
+  //   return {'success': false, 'message': 'Invalid OTP. (Hint: use 1234)'};
+  // }
+  //
+  // static Future<Map<String, dynamic>> resendOtp() async {
+  //   await Future.delayed(const Duration(milliseconds: 800));
+  //   return {'success': true, 'message': 'OTP resent successfully'};
+  // }
+  // ──────────────────────────────────────────────────────────────────────────
+
+  // ── POST /api/v1/Auth/RequestOtp ─────────────────────────────────────────
+  /// Sends a login OTP to the given [email].
+  /// Call this right after a successful login credential check.
+  static Future<Map<String, dynamic>> requestLoginOtp({
+    required String email,
+  }) async {
+    try {
+      final body = jsonEncode({'email': email});
+      debugPrint('========== REQUEST LOGIN OTP ==========');
+      debugPrint(body);
+      debugPrint('=======================================');
+
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/v1/Auth/RequestOtp'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept':       'application/json',
+            },
+            body: body,
+          )
+          .timeout(const Duration(seconds: 30));
+
+      debugPrint('========== REQUEST LOGIN OTP RESPONSE ==========');
+      debugPrint('Status: ${response.statusCode}');
+      debugPrint('Body: ${response.body}');
+      debugPrint('================================================');
+
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 &&
+          (decoded['result'] == 1 || decoded['statusCode'] == 200)) {
+        final msg = decoded['statusMessage'] as String? ??
+            decoded['message']     as String? ??
+            'OTP sent to $email';
+        return {'success': true, 'message': msg};
+      } else {
+        final msg = decoded['statusMessage'] as String? ??
+            decoded['message']     as String? ??
+            'Failed to send OTP';
+        return {'success': false, 'message': msg};
+      }
+    } on TimeoutException {
+      return {'success': false, 'message': 'Request timed out. Please try again.'};
+    } catch (e) {
+      return {'success': false, 'message': 'Unexpected error: $e'};
     }
-    return {'success': false, 'message': 'Invalid OTP. (Hint: use 1234)'};
   }
 
-  static Future<Map<String, dynamic>> resendOtp() async {
-    await Future.delayed(const Duration(milliseconds: 800));
-    return {'success': true, 'message': 'OTP resent successfully'};
+  // ── POST /api/v1/Auth/VerifyOtp ───────────────────────────────────────────
+  /// Verifies the login OTP for [email].
+  static Future<Map<String, dynamic>> verifyLoginOtp({
+    required String email,
+    required String otp,
+  }) async {
+    try {
+      final body = jsonEncode({'email': email, 'otpCode': otp});
+      debugPrint('========== VERIFY LOGIN OTP REQUEST ==========');
+      debugPrint(body);
+      debugPrint('==============================================');
+
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/v1/Auth/VerifyOtp'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept':       'application/json',
+            },
+            body: body,
+          )
+          .timeout(const Duration(seconds: 30));
+
+      debugPrint('========== VERIFY LOGIN OTP RESPONSE ==========');
+      debugPrint('Status: ${response.statusCode}');
+      debugPrint('Body: ${response.body}');
+      debugPrint('===============================================');
+
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 &&
+          (decoded['result'] == 1 || decoded['statusCode'] == 200)) {
+        final msg = decoded['statusMessage'] as String? ??
+            decoded['message']     as String? ??
+            'OTP verified';
+        return {'success': true, 'message': msg};
+      } else {
+        final msg = decoded['statusMessage'] as String? ??
+            decoded['message']     as String? ??
+            'Invalid OTP';
+        return {'success': false, 'message': msg};
+      }
+    } on TimeoutException {
+      return {'success': false, 'message': 'Request timed out. Please try again.'};
+    } catch (e) {
+      return {'success': false, 'message': 'Unexpected error: $e'};
+    }
   }
+
+  /// Resend login OTP – re-calls RequestOtp with the same email.
+  static Future<Map<String, dynamic>> resendLoginOtp({
+    required String email,
+  }) => requestLoginOtp(email: email);
 
   // ── POST /api/v1/Auth/ForgotPassword ──────────────────────────────────────
   /// Sends an OTP to the given email for password reset.
@@ -1344,7 +1467,7 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
 
       final response = await http
           .post(
-            Uri.parse('$baseUrl/v1/Auth/CreatePatientAccount'),
+            Uri.parse('$baseUrl/v1/PatientAuth/CreatePatientAccount'),
             headers: {
               'Content-Type': 'application/json',
               'Accept':       'application/json',
@@ -1430,10 +1553,25 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body) as Map<String, dynamic>;
         final List raw = decoded['data'] ?? [];
-        return raw
+        final all = raw
             .cast<Map<String, dynamic>>()
             .map(Appointment.fromApiJson)
             .toList();
+
+        // Filter out "ghost" records where all key identifying fields are empty/zero.
+        // These are API artefacts returned when the patient has no real appointments.
+        final valid = all.where((a) {
+          final hasDoctor  = a.doctorName.isNotEmpty;
+          final hasPatient = a.patientName.isNotEmpty;
+          final hasDate    = a.date.isNotEmpty;
+          final hasId      = a.appointmentId != 0;
+          return hasDoctor || hasPatient || hasDate || hasId;
+        }).toList();
+
+        // Sync local appointment reminder notifications (7d, 1d, 3h)
+        unawaited(NotificationService.syncAppointments(valid));
+
+        return valid;
       }
     } catch (e) {
       debugPrint('fetchMyAppointments error: $e');
@@ -1541,7 +1679,7 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
         return {'success': false, 'message': msg};
       }
     } on http.ClientException catch (e) {
-      return {'success': false, 'message': 'Network error: \${e.message}'};
+      return {'success': false, 'message': 'Network error: ${e.message}'};
     } on TimeoutException {
       return {'success': false, 'message': 'Request timed out. Please try again.'};
     } catch (e) {
@@ -1653,7 +1791,15 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body) as Map<String, dynamic>;
         final List raw = decoded['data'] ?? [];
-        return raw.cast<Map<String, dynamic>>().map(RxOrder.fromJson).toList();
+        return raw
+            .cast<Map<String, dynamic>>()
+            .map(RxOrder.fromJson)
+            .where((rx) =>
+                rx.orderId != 0 ||
+                rx.patientName.isNotEmpty ||
+                rx.doctorName.isNotEmpty ||
+                rx.drugName.isNotEmpty)
+            .toList();
       }
     } catch (e) {
       debugPrint('fetchRxOrders error: $e');
@@ -1766,9 +1912,13 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
           final avail    = total - booked;
 
           String status;
-          if (avail == 0)               status = 'unavailable';
-          else if (avail <= total ~/ 3) status = 'limited';
-          else                          status = 'available';
+          if (avail == 0) {
+            status = 'unavailable';
+          } else if (avail <= total ~/ 3) {
+            status = 'limited';
+          } else {
+            status = 'available';
+          }
 
           // timeSlot: show the range from first to last slot of the day
           final first   = daySlots.first['startTime'] as String? ?? '';
@@ -2078,14 +2228,13 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
 
       if ((response.statusCode == 200 || response.statusCode == 201) &&
           (decoded['result'] == 1 || decoded['statusCode'] == 200)) {
-        final masked = contact.length >= 4
-            ? '+91 ••••• ${contact.substring(contact.length - 4)}'
-            : '+91 •••• ••••';
-
         final apptId = (decoded['data']?['appointmentId'] ??
                         decoded['data']?['id'] ??
                         'APT-${DateTime.now().millisecondsSinceEpoch}')
             .toString();
+
+        // Refresh appointments in background so local reminder notifications are scheduled immediately.
+        unawaited(fetchMyAppointments());
 
         return {
           'success':       true,
@@ -2102,7 +2251,7 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
         return {'success': false, 'message': msg};
       }
     } on http.ClientException catch (e) {
-      return {'success': false, 'message': 'Network error: \${e.message}'};
+      return {'success': false, 'message': 'Network error: ${e.message}'};
     } on TimeoutException {
       return {'success': false, 'message': 'Request timed out. Please try again.'};
     } catch (e) {
@@ -2110,51 +2259,119 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
     }
   }
 
-  /// POST /api/v1/Appointment/SendOtp
-  /// Sends an OTP to the patient's contact before appointment creation.
+  /// POST /api/v1/Auth/RequestOtp
+  /// Sends an OTP to the patient's email before appointment creation.
   static Future<Map<String, dynamic>> sendBookingOtp({
     required String contact,
     required String channel,
   }) async {
-    // There is no dedicated send-OTP endpoint yet;
-    // we return success immediately so the flow can proceed to OTP entry.
+    // Always send via email using the Auth OTP endpoint.
+    final email = contact.contains('@')
+        ? contact
+        : (currentPatient?['email'] as String? ??
+            currentPatient?['emailAddress'] as String? ??
+            '');
     debugPrint('========== SEND BOOKING OTP ==========');
-    debugPrint('contact=$contact  channel=$channel');
+    debugPrint('email=$email  channel=$channel');
     debugPrint('======================================');
-    await Future.delayed(const Duration(milliseconds: 500));
-    return {'success': true, 'message': 'OTP sent to your registered $channel.'};
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/v1/Auth/RequestOtp'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'email': email}),
+          )
+          .timeout(const Duration(seconds: 20));
+      debugPrint('sendBookingOtp status: ${response.statusCode}');
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 && decoded['result'] == 1) {
+        return {'success': true, 'message': decoded['statusMessage'] ?? 'OTP sent to $email.', 'email': email};
+      }
+      return {'success': false, 'message': decoded['statusMessage'] ?? 'Failed to send OTP.'};
+    } catch (e) {
+      debugPrint('sendBookingOtp error: $e');
+      return {'success': false, 'message': 'Network error. Please try again.'};
+    }
   }
 
-  /// POST /api/v1/Appointment/VerifyOtp
-  /// Verifies the OTP entered by the patient.
+  // ── OLD MOCK sendBookingOtp (kept for reference) ──────────────────────────
+  // static Future<Map<String, dynamic>> sendBookingOtp({
+  //   required String contact,
+  //   required String channel,
+  // }) async {
+  //   // There is no dedicated send-OTP endpoint yet;
+  //   // we return success immediately so the flow can proceed to OTP entry.
+  //   debugPrint('========== SEND BOOKING OTP ==========');
+  //   debugPrint('contact=$contact  channel=$channel');
+  //   debugPrint('======================================');
+  //   await Future.delayed(const Duration(milliseconds: 500));
+  //   return {'success': true, 'message': 'OTP sent to your registered $channel.'};
+  // }
+
+  /// POST /api/v1/Auth/VerifyOtp
+  /// Verifies the OTP entered by the patient during booking.
   /// Appointment creation happens separately after this succeeds.
   static Future<Map<String, dynamic>> verifyBookingOtp({
     required String otp,
+    required String email,
   }) async {
-    // Placeholder: accept any 4-digit OTP so testers can proceed.
-    // Replace the body below with a real HTTP call once the backend
-    // exposes a dedicated verify-OTP endpoint.
-    await Future.delayed(const Duration(milliseconds: 800));
-    if (otp.length == 4) {
-      return {
-        'success': true,
-        'message': 'OTP verified successfully.',
-      };
+    debugPrint('verifyBookingOtp: email=$email otp=$otp');
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/v1/Auth/VerifyOtp'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'email': email, 'otpCode': otp}),
+          )
+          .timeout(const Duration(seconds: 20));
+      debugPrint('verifyBookingOtp status: ${response.statusCode}');
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 && decoded['result'] == 1) {
+        return {'success': true, 'message': 'OTP verified successfully.'};
+      }
+      return {'success': false, 'message': decoded['statusMessage'] ?? 'Invalid OTP. Please try again.'};
+    } catch (e) {
+      debugPrint('verifyBookingOtp error: $e');
+      return {'success': false, 'message': 'Network error. Please try again.'};
     }
-    return {'success': false, 'message': 'Invalid OTP. Please try again.'};
   }
 
-  /// POST /api/v1/Appointment/ResendOtp
+  // ── OLD MOCK verifyBookingOtp (kept for reference) ────────────────────────
+  // static Future<Map<String, dynamic>> verifyBookingOtp({
+  //   required String otp,
+  // }) async {
+  //   // Placeholder: accept any 4-digit OTP so testers can proceed.
+  //   // Replace the body below with a real HTTP call once the backend
+  //   // exposes a dedicated verify-OTP endpoint.
+  //   await Future.delayed(const Duration(milliseconds: 800));
+  //   if (otp.length == 4) {
+  //     return {
+  //       'success': true,
+  //       'message': 'OTP verified successfully.',
+  //     };
+  //   }
+  //   return {'success': false, 'message': 'Invalid OTP. Please try again.'};
+  // }
+
+  /// POST /api/v1/Auth/RequestOtp (resend)
   static Future<Map<String, dynamic>> resendBookingOtp({
     required String contact,
     required String channel,
   }) async {
-    debugPrint('========== RESEND BOOKING OTP ==========');
-    debugPrint('contact=$contact  channel=$channel');
-    debugPrint('========================================');
-    await Future.delayed(const Duration(milliseconds: 800));
-    return {'success': true, 'message': 'OTP resent successfully'};
+    return sendBookingOtp(contact: contact, channel: channel);
   }
+
+  // ── OLD MOCK resendBookingOtp (kept for reference) ────────────────────────
+  // static Future<Map<String, dynamic>> resendBookingOtp({
+  //   required String contact,
+  //   required String channel,
+  // }) async {
+  //   debugPrint('========== RESEND BOOKING OTP ==========');
+  //   debugPrint('contact=$contact  channel=$channel');
+  //   debugPrint('========================================');
+  //   await Future.delayed(const Duration(milliseconds: 800));
+  //   return {'success': true, 'message': 'OTP resent successfully'};
+  // }
 
   // ── lab results ────────────────────────────────────────────────────────────
 

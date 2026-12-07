@@ -34,10 +34,10 @@ class SavedCard {
     final expiry = pd['expiry']     as String? ?? '';
     // Infer card type from first digit of number
     String cardType = 'Card';
-    if (number.startsWith('4'))      cardType = 'Visa';
-    else if (number.startsWith('5')) cardType = 'Mastercard';
-    else if (number.startsWith('3')) cardType = 'Amex';
-    else if (number.startsWith('6')) cardType = 'RuPay';
+    if (number.startsWith('4'))      { cardType = 'Visa'; }
+    else if (number.startsWith('5')) { cardType = 'Mastercard'; }
+    else if (number.startsWith('3')) { cardType = 'Amex'; }
+    else if (number.startsWith('6')) { cardType = 'RuPay'; }
     return SavedCard(
       id:         'PROFILE-CARD-$profileId',
       holderName: holder,

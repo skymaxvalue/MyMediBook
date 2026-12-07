@@ -57,8 +57,12 @@ class _OtpScreenState extends State<OtpScreen> {
 
   @override
   void dispose() {
-    for (final c in _controllers) c.dispose();
-    for (final f in _focusNodes) f.dispose();
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    for (final f in _focusNodes) {
+      f.dispose();
+    }
     _timer?.cancel();
     super.dispose();
   }
@@ -87,12 +91,19 @@ class _OtpScreenState extends State<OtpScreen> {
 
     setState(() => _isLoading = true);
 
-    final result = widget.flowType == OtpFlowType.forgotPassword
-        ? await ApiService.verifyForgotPasswordOtp(
-            email: widget.contactInfo ?? '',
-            otp: _otp,
-          )
-        : await ApiService.verifyOtp(otp: _otp);
+    final Map<String, dynamic> result;
+    if (widget.flowType == OtpFlowType.forgotPassword) {
+      result = await ApiService.verifyForgotPasswordOtp(
+        email: widget.contactInfo ?? '',
+        otp: _otp,
+      );
+    } else {
+      // ── Login OTP: POST /api/v1/Auth/VerifyOtp ──────────────────────────
+      result = await ApiService.verifyLoginOtp(
+        email: widget.contactInfo ?? '',
+        otp: _otp,
+      );
+    }
 
     setState(() => _isLoading = false);
 
@@ -122,7 +133,9 @@ class _OtpScreenState extends State<OtpScreen> {
           backgroundColor: AppColors.error,
         ),
       );
-      for (final c in _controllers) c.clear();
+      for (final c in _controllers) {
+        c.clear();
+      }
       _focusNodes[0].requestFocus();
     }
   }
@@ -130,11 +143,17 @@ class _OtpScreenState extends State<OtpScreen> {
   Future<void> _handleResend() async {
     if (!_canResend) return;
 
-    final result = widget.flowType == OtpFlowType.forgotPassword
-        ? await ApiService.resendForgotPasswordOtp(
-            emailOrPhone: widget.contactInfo ?? '',
-          )
-        : await ApiService.resendOtp();
+    final Map<String, dynamic> result;
+    if (widget.flowType == OtpFlowType.forgotPassword) {
+      result = await ApiService.resendForgotPasswordOtp(
+        emailOrPhone: widget.contactInfo ?? '',
+      );
+    } else {
+      // ── Login OTP resend: POST /api/v1/Auth/RequestOtp ──────────────────
+      result = await ApiService.resendLoginOtp(
+        email: widget.contactInfo ?? '',
+      );
+    }
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -175,7 +194,9 @@ class _OtpScreenState extends State<OtpScreen> {
             widget.contactInfo != null &&
             widget.contactInfo!.isNotEmpty
         ? 'Please enter the OTP sent to\n${widget.contactInfo}'
-        : 'Enter the OTP sent to your\nregistered mobile / e-mail.';
+        : widget.contactInfo != null && widget.contactInfo!.isNotEmpty
+            ? 'Enter the OTP sent to\n${widget.contactInfo}'
+            : 'Enter the OTP sent to your\nregistered email.';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -197,7 +218,7 @@ class _OtpScreenState extends State<OtpScreen> {
                   border: Border.all(color: const Color(0xFFDCDCFF)),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withOpacity(0.06),
+                      color: AppColors.primary.withValues(alpha: 0.06),
                       blurRadius: 20,
                       offset: const Offset(0, 6),
                     ),
