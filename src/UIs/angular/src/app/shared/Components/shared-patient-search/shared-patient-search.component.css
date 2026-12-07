@@ -1,5 +1,6 @@
 :host {
   display: block;
+  font-family: "Source Sans Pro", sans-serif;
 
   --hh-blue: #2f6fed;
   --hh-blue-dark: #1e3a8a;
@@ -9,7 +10,6 @@
   --hh-border: #d6e2f3;
 
   color: var(--hh-text);
-  font-family: "Source Sans Pro", sans-serif;
 }
 
 * {
@@ -32,9 +32,9 @@
 
 .consultation-section {
   margin: 0 0 14px;
-  padding: 0 12px 12px;
+  padding: 10px 10px 12px;
   background: #fff;
-  border: 1px solid #dfe8f5;
+  border: 1px solid var(--hh-border);
   border-radius: 8px;
 }
 
@@ -234,22 +234,23 @@ input:focus {
 /* Search button */
 .search-btn {
   min-width: 100px;
-  height: 36px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 18px;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 
-  background-color: #0d6efd;
-  color: #ffffff;
-  border: 1px solid #0d6efd;
-  border-radius: 8px;
+  background-color: var(--hh-blue);
+  color: #fff;
+  border: 1px solid var(--hh-blue);
+  border-radius: 10px;
 
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
 .search-btn:hover:not(:disabled) {
@@ -547,7 +548,6 @@ input:focus {
 }
 
 .layout-inline .btn-outline {
-  min-width: 124px;
   border-color: #f87171;
   color: #ef4444;
 }
@@ -605,4 +605,64 @@ input:focus {
     height: 1px;
     transform: none;
   }
+}
+
+/* Search Results - UI Team Design */
+
+.patient-search-results {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.patient-search-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  padding: 10px 12px;
+
+  border: 1px solid var(--hh-border);
+  border-radius: 8px;
+  background: #fff;
+
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.patient-search-result:hover,
+.patient-search-result.selected {
+  border-color: var(--hh-blue);
+  background: #f5f8ff;
+}
+
+.patient-search-result-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.patient-search-result-main img {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.patient-search-result-main small {
+  display: block;
+  color: var(--hh-muted);
+  font-size: 11px;
+}
+
+.patient-search-result-main strong {
+  font-size: 14px;
+  color: var(--hh-text);
+}
+
+.patient-search-empty {
+  padding: 8px 2px;
+  color: var(--hh-muted);
+  font-size: 12px;
 }

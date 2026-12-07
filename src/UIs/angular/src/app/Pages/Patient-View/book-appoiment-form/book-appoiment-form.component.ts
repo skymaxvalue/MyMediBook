@@ -1,3 +1,4 @@
+import { OtpPasswordsFacade } from "./../../../Store/Otp-passwords/otp-passwords.facade";
 import { CommonModule } from "@angular/common";
 import {
   Component,
@@ -153,7 +154,8 @@ export class BookAppoimentFormComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private store: Store,
-    private masterFacade: MasterFacade
+    private masterFacade: MasterFacade,
+    private otpPasswordsFacade: OtpPasswordsFacade
   ) {
     this.loginUser = JSON.parse(localStorage.getItem("user") || "null");
   }
@@ -830,7 +832,7 @@ export class BookAppoimentFormComponent implements OnInit {
         bookingPatient.insurance = false;
         // delete bookingPatient.insuranceData
       }
-      await this.store.dispatch(requestOTP({ email: this.bookingForm.get("email")?.value }));
+      this.otpPasswordsFacade.requestLoginOtp(this.bookingForm.get("email")?.value);
       await this.store.select(selectRequestedOTP).subscribe((res: any) => {
         if (res) {
           const otpDeviceDetails: any = {

@@ -1,32 +1,29 @@
-import { PatientRegister } from "../../core/Models/Patient-Model"
-
+import { PatientRegister } from "../../core/Models/patient/patient.model";
 
 export interface PatientState {
-    patientDetails: PatientRegister | null;
-    error: any,
-    isLoading: boolean;
-    myappintments: any[];
-    updatedPatient: any;
-    patientProfiles: any[];
-    patientProfileData: any;
-    patientMedicalData: any[];
-    searchPatientToCheck: any[];
-    patientList: any[];
-    hospitalDetailRes: any;
-
+  patientDetails: PatientRegister | null;
+  error: any;
+  isLoading: boolean;
+  myappintments: any[];
+  updatedPatient: any;
+  patientProfiles: any[];
+  patientProfileData: any;
+  patientMedicalData: any[];
+  searchPatientToCheck: any[];
+  patientList: any[];
+  hospitalDetailRes: any;
 }
 
 export const initialAuthState: PatientState = {
-    patientDetails: null,
-    error: null,
-    isLoading: false,
-    myappintments: [],
-    updatedPatient: null,
-    patientProfiles: [],
-    patientProfileData: null,
-    patientMedicalData: [],
-    searchPatientToCheck: [],
-    patientList: [],
-    hospitalDetailRes: null
-
-}
+  patientDetails: null,
+  error: null,
+  isLoading: false,
+  myappintments: [],
+  updatedPatient: null,
+  patientProfiles: [],
+  patientProfileData: null,
+  patientMedicalData: [],
+  searchPatientToCheck: [],
+  patientList: [],
+  hospitalDetailRes: null,
+};

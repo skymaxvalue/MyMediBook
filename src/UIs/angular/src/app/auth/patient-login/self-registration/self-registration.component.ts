@@ -7,18 +7,13 @@ import {
   ChangeDetectionStrategy,
 } from "@angular/core";
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
-import { JsonPipe } from "@angular/common";
-import { NgxsmkTelInputComponent, IntlTelI18n, CountryMap } from "ngxsmk-tel-input";
 import { Router, RouterModule } from "@angular/router";
-import { PatientRegister } from "../../../core/Models/Patient-Model";
-import {
-  selectRegisteredPatient,
-  selectSecurityQuestions,
-} from "src/app/Store/Auth/auth.selectors";
+import { selectSecurityQuestions } from "src/app/Store/Auth/auth.selectors";
 import { AppState } from "src/app/Store/app.state";
 import { Store } from "@ngrx/store";
 import * as AuthActions from "../../../Store/Auth/auth.actions";
 import * as PatientAction from "../../../Store/Patient/patient.action";
+import { PatientRegister } from "../../../core/Models/patient/patient.model";
 
 @Component({
   selector: "app-self-registration",
@@ -48,7 +43,7 @@ export class SelfRegistrationComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private router: Router,
-    private store: Store<AppState>,
+    private store: Store<AppState>
   ) {
     this.user = JSON.parse(localStorage.getItem("user") || "null");
   }
@@ -393,12 +388,12 @@ export class SelfRegistrationComponent implements OnInit {
     };
 
     if (this.url === "/profile-update") {
-      (
-        this.store.dispatch(PatientAction.updatePatientDetailsById({ patient: payload })));
+      this.store.dispatch(PatientAction.updatePatientDetailsById({ patient: payload }));
     } else {
       this.store.dispatch(
         AuthActions.register({
-          patient: payload, isFrontOffice: false
+          patient: payload,
+          isFrontOffice: false,
         })
       );
     }

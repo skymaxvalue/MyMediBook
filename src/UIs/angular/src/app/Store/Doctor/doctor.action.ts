@@ -1,6 +1,7 @@
 import { createAction, props } from "@ngrx/store";
 import { DoctorSpeciality } from "../../core/Models/doctor/doctor-detail.model";
 import { IDataRequestModel } from "../../core/Models/common/data-request.model";
+import { IDoctorTimeSlotModel } from "../../core/Models/doctor/doctor-time-slots.model";
 
 export const loadDoctorSpecialities = createAction("[Doctor Speciality] Load Doctor Specialities");
 export const loadDoctorSpecialitiesSuccess = createAction(
@@ -119,15 +120,15 @@ export const createAssociatesScheduleFailure = createAction(
 );
 
 export const getTimeSloteByDoctorID = createAction(
-  "Create Time Slote Schedule",
+  "[Doctor] Get Time Slot Schedule By Doctor Id",
   props<{ payload: IDataRequestModel }>()
 );
 export const getTimeSloteByDoctorIDSuccess = createAction(
-  "Create Time Slot Success",
-  props<{ response: any }>()
+  "[Doctor] Get Time Slot Schedule By Doctor Id Success",
+  props<{ response: IDoctorTimeSlotModel[] }>()
 );
 export const getTimeSloteByDoctorIDFailure = createAction(
-  "Create Time Schedule Failure",
+  "[Doctor] Get Time Slot Schedule By Doctor Id Failure",
   props<{ error: any }>()
 );
 

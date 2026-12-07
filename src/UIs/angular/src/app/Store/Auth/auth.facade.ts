@@ -2,6 +2,7 @@ import { Injectable } from "@angular/core";
 import { select, Store } from "@ngrx/store";
 import * as AuthSelector from "./auth.selectors";
 import * as AuthActions from "./auth.actions";
+import { otpRequestModel } from "../../core/Models/common/otp.model";
 
 @Injectable({
   providedIn: "root",
@@ -25,5 +26,8 @@ export class AuthFacade {
   }
   getStates(countryId: number) {
     this.store.dispatch(AuthActions.getStates({ countryId }));
+  }
+  requestOtp(payload: otpRequestModel) {
+    this.store.dispatch(AuthActions.requestOTP({ payload }));
   }
 }

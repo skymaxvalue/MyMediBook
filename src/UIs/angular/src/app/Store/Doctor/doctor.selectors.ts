@@ -48,7 +48,7 @@ export const selectCreatedAssociateSchedule = createSelector(
 );
 export const selectDoctorTimeSlotList = createSelector(
   selectDoctorSpecialityState,
-  (state) => state.doctorTimeSlotList ?? []
+  (state) => state.doctorTimeSlotList 
 );
 export const selectGetAssociateDetailsByItID = createSelector(
   selectDoctorSpecialityState,

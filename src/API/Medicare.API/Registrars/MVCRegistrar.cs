@@ -18,6 +18,7 @@ using Medicare.Application.Interfaces.IOrganization;
 using Medicare.Application.Interfaces.IPatient;
 using Medicare.Application.Interfaces.IPayments;
 using Medicare.Application.Interfaces.IPhysicianConsultation;
+using Medicare.Application.Interfaces.IPrescriptionRefill;
 using Medicare.Application.Interfaces.IRoomMangement;
 using Medicare.Application.Interfaces.ISecurityQuestionsRepository;
 using Medicare.Application.Interfaces.JwtToken;
@@ -85,7 +86,8 @@ namespace Medicare_API.Registrars
             builder.Services.AddScoped<IRoomMangementRepository, RoomMangementRepository>();
             builder.Services.AddScoped<IConsultationRepository, ConsultationRepository>();
             builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
-
+            builder.Services.AddScoped<IPrescriptionRefillRepository, PrecriptionRefillRepository>();
+            
             // ✅ Services
             builder.Services.AddSignalR();
             builder.Services.AddScoped<IEmailService, EmailService>();
