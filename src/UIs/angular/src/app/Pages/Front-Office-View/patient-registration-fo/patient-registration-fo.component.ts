@@ -1,7 +1,14 @@
 import { OtpPasswordsFacade } from "./../../../Store/Otp-passwords/otp-passwords.facade";
 import { CommonFacade } from "./../../../Store/Common/common.facade";
 import { CommonModule } from "@angular/common";
-import { Component, OnInit, ChangeDetectionStrategy, inject, DestroyRef } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  ChangeDetectionStrategy,
+  inject,
+  DestroyRef,
+  ChangeDetectorRef,
+} from "@angular/core";
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { Router, RouterModule } from "@angular/router";
 import { Store } from "@ngrx/store";
@@ -9,32 +16,20 @@ import { AppState } from "src/app/Store/app.state";
 import * as AuthActions from "src/app/Store/Auth/auth.actions";
 import { selectRequestedOTP } from "src/app/Store/Auth/auth.selectors";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { filter, take } from "rxjs/operators";
+import { filter, map, take } from "rxjs/operators";
 import {
   IPatientAccountSearchRequestModel,
   IPatientAccountSearchResponseModel,
 } from "../../../core/Models/common/search-patient.model";
 import { LoadStatus } from "../../../utils/enum/load-status.enum";
-
-interface InsuranceData {
-  provider: string;
-  policy: string;
-  groupId: string;
-  holderName: string;
-  insuranceAddress: string;
-}
-
-interface PaymentData {
-  paymentType: string;
-  cardHolder: string;
-  cardNumber: string;
-  expiry: string;
-  cvv: string;
-}
+import { MasterFacade } from "../../../Store/Master/master.facade";
+import { IRelationTypeModel } from "../../../core/Models/master/relation-type.model";
+import { IRegisterPatientProfileRequest } from "../../../core/Models/patient/register-patient-receptionist.model";
+import { AuthFacade } from "../../../Store/Auth/auth.facade";
 
 /** The person who manages the patient's account & billing when it is not the patient. */
 interface ResponsibleParty {
-  id: number | string;
+  patientAccountId: number;
   fullName: string;
   dateOfBirth: string;
   mobile: string;
@@ -77,7 +72,7 @@ export class PatientRegistrationFOComponent implements OnInit {
   searchStatus: LoadStatus = LoadStatus.NotLoaded;
   searchAttempted = false;
   responsibleError = "";
-  relationships = ["Father", "Mother", "Spouse", "Son", "Daughter", "Guardian", "Other"];
+  relationships: IRelationTypeModel[] = [];
 
   private destroyRef = inject(DestroyRef);
 
@@ -86,7 +81,10 @@ export class PatientRegistrationFOComponent implements OnInit {
     private store: Store<AppState>,
     private router: Router,
     private otpPasswordsFacade: OtpPasswordsFacade,
-    private commonFacade: CommonFacade
+    private commonFacade: CommonFacade,
+    private cdr: ChangeDetectorRef,
+    private masterFacade: MasterFacade,
+    private authFacade: AuthFacade
   ) {}
 
   // =========================
@@ -117,6 +115,13 @@ export class PatientRegistrationFOComponent implements OnInit {
     this.initialAPICalls();
     this.watchPatientSearch();
     this.restoreRegistrationData();
+    this.masterFacade.loadRelationTypeList();
+    this.masterFacade.getRelationsList$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((data) => {
+        this.relationships = data;
+        this.cdr.markForCheck();
+      });
     this.store
       .select((state) => state.auth.getStates)
       .subscribe((response: any) => {
@@ -292,17 +297,16 @@ export class PatientRegistrationFOComponent implements OnInit {
         cardNumber: ["", [Validators.pattern(/^(\d{4} ){3}\d{4}$/)]],
 
         expiry: ["", [Validators.pattern(/^(0[1-9]|1[0-2]) \/ \d{2}$/)]],
-
-        cvv: ["", [Validators.pattern(/^[0-9]{3}$/)]],
       }),
     });
 
     // Responsible-party modal (kept outside registrationForm so it isn't submitted)
     this.responsibleForm = this.fb.group({
+      patientAccountId: [0],
       fullName: [""],
       dob: [""],
       mobile: [""],
-      relationship: [""],
+      relationshipTypeId: [""],
     });
   }
 
@@ -347,7 +351,7 @@ export class PatientRegistrationFOComponent implements OnInit {
       fullName: "",
       dob: "",
       mobile: "",
-      relationship: this.registrationForm.get("accountBilling.relationship")?.value ?? "",
+      relationshipTypeId: this.registrationForm.get("accountBilling.relationship")?.value ?? "",
     });
     this.searchAttempted = false;
     this.searchResults = [];
@@ -371,13 +375,21 @@ export class PatientRegistrationFOComponent implements OnInit {
 
   // ----- responsible party search (results come from the shared patient search store) -----
 
-  /** Keep local copies of the account-search results / status / error from the store. */
   private watchPatientSearch(): void {
     this.commonFacade.searchPatientAccount$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((results) => {
         this.searchResults = results ?? [];
         this.autoSelectSingleResult();
+        this.cdr.markForCheck();
+      });
+
+    this.commonFacade.patientSearchLoadingStatus$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((status: LoadStatus) => {
+        this.searchStatus = status;
+        this.autoSelectSingleResult();
+        this.cdr.markForCheck();
       });
   }
 
@@ -432,7 +444,7 @@ export class PatientRegistrationFOComponent implements OnInit {
 
   selectResponsibleParty(patient: IPatientAccountSearchResponseModel): void {
     this.foundParty = {
-      id: patient.patientId,
+      patientAccountId: patient.patientId,
       fullName: `${patient.firstName ?? ""} ${patient.lastName ?? ""}`.trim(),
       dateOfBirth: patient.dateOfBirth ?? "",
       mobile: patient.phoneNumber ?? "",
@@ -442,7 +454,7 @@ export class PatientRegistrationFOComponent implements OnInit {
 
   confirmResponsibleParty(): void {
     const party = this.foundParty ?? this.confirmedParty;
-    const relationship = this.responsibleForm.get("relationship")?.value;
+    const relationship = this.responsibleForm.get("relationshipTypeId")?.value;
 
     if (!party) {
       this.accountModalError = "Search and select a responsible party first.";
@@ -822,8 +834,6 @@ export class PatientRegistrationFOComponent implements OnInit {
             Validators.required,
             Validators.pattern(/^(0[1-9]|1[0-2]) \/ \d{2}$/),
           ]);
-        } else if (field === "cvv") {
-          control?.setValidators([Validators.required, Validators.pattern(/^[0-9]{3}$/)]);
         } else {
           control?.setValidators([Validators.required]);
         }
@@ -908,8 +918,53 @@ export class PatientRegistrationFOComponent implements OnInit {
     }
 
     const formData = this.registrationForm.getRawValue();
+
+    const personal = formData.personalDetails;
+    const billing = formData.accountBilling;
+    const contact = formData.contactInformation;
+    const insurance = billing.insuranceChoice === "yes";
+
+    const payload: IRegisterPatientProfileRequest = {
+      responsiblePatientId: Number(
+        billing.patientAccountId ?? billing.responsibleParty?.patientAccountId
+      ),
+      relationTypeId: Number(billing.relationTypeId ?? billing.relationship),
+      firstName: personal.firstName?.trim(),
+      lastName: personal.lastName?.trim(),
+      dateOfBirth: personal.dateOfBirth,
+      gender: personal.gender || null,
+      phoneCountryCode: contact.phoneCode,
+      phoneNumber: contact.phone || null,
+      email: contact.email?.trim() || null,
+      addressLine1: contact.presentAddress.address,
+      addressLine2: null,
+      cityId: contact.presentAddress.cityId,
+      zipCode: contact.presentAddress.pinCode,
+      stateId: contact.presentAddress.stateId,
+      countryId: contact.presentAddress.countryId,
+      billingAddress: contact.permanentAddress.address,
+      billingCityId: contact.permanentAddress.cityId,
+      billingZipCode: contact.permanentAddress.pinCode,
+      billingStateId: contact.permanentAddress.stateId,
+      billingCountryId: contact.permanentAddress.countryId,
+      insurance: insurance ? 1 : 0,
+      insuranceData: {
+        provider: insurance ? formData.insuranceDetails.provider : null,
+        policy: insurance ? formData.insuranceDetails.policy : null,
+        groupId: insurance ? formData.insuranceDetails.groupId || null : null,
+        holderName: insurance ? formData.insuranceDetails.holderName : null,
+        address: insurance ? formData.insuranceDetails.insuranceAddress : null,
+      },
+      paymentData: {
+        paymentType: insurance ? null : formData.paymentDetails.paymentType,
+        cardHolder: insurance ? null : formData.paymentDetails.cardHolder,
+        cardNumber: insurance ? null : formData.paymentDetails.cardNumber,
+      },
+    };
+
     const method = formData.verification.otpMethod;
     const email = formData.contactInformation.email?.trim();
+    // (removed console.log(getRawValue()): it prints the card number)
 
     const goToNext = (skipOtp: boolean) =>
       this.router.navigate(["/front-office/otp-verification-for-registration"], {
@@ -932,22 +987,8 @@ export class PatientRegistrationFOComponent implements OnInit {
       return;
     }
 
+    this.authFacade.registerPatientAccountByReceptionist(payload);
     this.otpPasswordsFacade.resetRegister();
-    this.otpPasswordsFacade.requestRegisterOtp(email);
-
-    this.otpPasswordsFacade.register$
-      .pipe(
-        filter((s) => s.otpSent || !!s.error), // wait for the result
-        take(1), // auto-unsubscribes
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe((s) => {
-        if (s.error) {
-          // show s.error in a toast or inline
-          return;
-        }
-        goToNext(false);
-      });
   }
 
   // =========================

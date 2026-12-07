@@ -9,7 +9,7 @@ import { labResultState } from "./Lab-Results/lab-result.state";
 import { MasterState } from "./Master/master.reducer";
 import { MessageState } from "./Messages/messages.state";
 import { OtpState } from "./Otp-passwords/otp-passwords.reducer";
-import { PatientState } from "./Patient/patient.state";
+import { PatientState } from "./Patient/patient.reducer";
 
 export interface AppState {
   auth: AuthState;

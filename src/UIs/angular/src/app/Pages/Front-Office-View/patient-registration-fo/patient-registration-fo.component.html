@@ -584,7 +584,7 @@
                 <button
                   type="button"
                   class="responsible-party-result-item"
-                  [class.selected]="foundParty?.id === patient.patientId"
+                  [class.selected]="foundParty?.patientAccountId === patient.patientId"
                   (click)="selectResponsibleParty(patient)"
                 >
                   <span class="responsible-party-result-row">
@@ -626,10 +626,10 @@
         <label for="accountHolderRelationship"
           >Relationship with Patient <span class="required">*</span></label
         >
-        <select id="accountHolderRelationship" formControlName="relationship">
-          <option value="">Select relationship</option>
-          @for (relation of relationships; track relation) {
-            <option [value]="relation">{{ relation }}</option>
+        <select id="accountHolderRelationship" formControlName="relationshipTypeId">
+          <option value="" disabled>Select relationship</option>
+          @for (relation of relationships; track relation.relationTypeId) {
+            <option [ngValue]="relation.relationTypeId">{{ relation.relationTypeName }}</option>
           }
         </select>
 
@@ -646,7 +646,7 @@
           type="button"
           class="primary-btn"
           [disabled]="
-            !(foundParty || confirmedParty) || !responsibleForm.get('relationship')?.value
+            !(foundParty || confirmedParty) || !responsibleForm.get('relationshipTypeId')?.value
           "
           (click)="confirmResponsibleParty()"
         >
@@ -805,10 +805,6 @@
               (input)="formatExpiry($event)"
               placeholder="MM / YY"
             />
-
-            <!-- <span class="cvv-text">CVV <span>*</span></span>
-
-            <input type="password" maxlength="3" formControlName="cvv" placeholder="Enter CVV" /> -->
           </div>
         </div>
 

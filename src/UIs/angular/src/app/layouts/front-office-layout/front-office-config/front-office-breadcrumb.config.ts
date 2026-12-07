@@ -12,7 +12,7 @@ export const DASHBOARD_CRUMB: Breadcrumb = {
 
 const PATIENT_CHECK_IN: Breadcrumb = { label: "Patient Check-In", url: `${BASE}/patient-check-in` };
 const CLAIM: Breadcrumb = { label: "Claims", url: `${BASE}/claims-dashboard` };
-const ROOM_MASTER: Breadcrumb = { label: 'Room Master', url: `${BASE}/room-master` };;
+const ROOM_MASTER: Breadcrumb = { label: "Room Master", url: `${BASE}/room-master` };
 const BOOK_APPOINTMENT: Breadcrumb = {
   label: "Book Appointment",
   url: `${BASE}/book-appointment`,
@@ -33,15 +33,9 @@ export const BREADCRUMB_MAP: Record<string, Breadcrumb[]> = {
   "next-in-queue": [{ label: "Next in Queue" }],
   "prescription-refill": [{ label: "Prescription Refill Request" }],
   "claims-dashboard": [CLAIM],
-  'room-master': [ROOM_MASTER],
-  'new-room': [ROOM_MASTER],
+  "room-master": [ROOM_MASTER],
+  "new-room": [ROOM_MASTER],
   "patient-registration": [{ label: "Patient Registration" }],
-  "book-appointment": [{ label: "Book Appointment" }],
-  "patient-check-in": [{ label: "Patient Check-In" }],
-
-  "doctor-availability": [BOOK_APPOINTMENT, { label: "Doctor Availability" }],
-
-  "patient-booking-info": [BOOK_APPOINTMENT, DOCTOR_AVAILABILITY, { label: "Patient Information" }],  "patient-registration": [{ label: "Patient Registration" }],
   "book-appointment": [{ label: "Book Appointment" }],
   "patient-check-in": [{ label: "Patient Check-In" }],
 

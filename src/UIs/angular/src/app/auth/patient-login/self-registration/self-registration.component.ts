@@ -13,7 +13,8 @@ import { AppState } from "src/app/Store/app.state";
 import { Store } from "@ngrx/store";
 import * as AuthActions from "../../../Store/Auth/auth.actions";
 import * as PatientAction from "../../../Store/Patient/patient.action";
-import { PatientRegister } from "../../../core/Models/patient/patient.model";
+import { IPatientRegisterModel } from "../../../core/Models/patient/patient.model";
+import { AuthFacade } from "../../../Store/Auth/auth.facade";
 
 @Component({
   selector: "app-self-registration",
@@ -26,7 +27,7 @@ import { PatientRegister } from "../../../core/Models/patient/patient.model";
 export class SelfRegistrationComponent implements OnInit {
   signupForm!: FormGroup;
   currentStep = 0;
-  patientRegisterRequest: PatientRegister = {} as PatientRegister;
+  patientRegisterRequest: IPatientRegisterModel = {} as IPatientRegisterModel;
   countries: any[] = [];
   states: any[] = [];
   cities: any[] = [];
@@ -43,7 +44,8 @@ export class SelfRegistrationComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private router: Router,
-    private store: Store<AppState>
+    private store: Store<AppState>,
+    private authFacade: AuthFacade
   ) {
     this.user = JSON.parse(localStorage.getItem("user") || "null");
   }
@@ -361,7 +363,7 @@ export class SelfRegistrationComponent implements OnInit {
       }
     }
 
-    const payload: PatientRegister = {
+    const payload: IPatientRegisterModel = {
       firstName: this.signupForm.value.firstName,
       middleName: this.signupForm.value.middleName,
       lastName: this.signupForm.value.lastName,
@@ -390,12 +392,7 @@ export class SelfRegistrationComponent implements OnInit {
     if (this.url === "/profile-update") {
       this.store.dispatch(PatientAction.updatePatientDetailsById({ patient: payload }));
     } else {
-      this.store.dispatch(
-        AuthActions.register({
-          patient: payload,
-          isFrontOffice: false,
-        })
-      );
+      this.authFacade.registerSelfPatientAccount(payload);
     }
 
     this.store

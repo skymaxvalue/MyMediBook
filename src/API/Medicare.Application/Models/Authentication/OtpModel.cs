@@ -13,6 +13,7 @@ namespace Medicare.Application.Models.Authentication
         public string OtpHash { get; set; }
         public DateTime? OtpExpiry { get; set; }
         public int OtpAttempts { get; set; } = 0;
+        public int IsUsed { get; set; }
         public string ResponseMessage { get; set; }
         public int Status { get; set; }
         public int IsSuccess { get; set; }

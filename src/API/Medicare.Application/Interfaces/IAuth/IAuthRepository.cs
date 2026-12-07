@@ -11,7 +11,8 @@ namespace Medicare.Application.Interfaces.IAuthRepository
         Task<ResponseModel> RegisterUserAsync(UserModel Model);
         Task<AssociateResponseModel> RegisterAssociateAsync(CreateAssociateRequestModel model); 
         Task<ResponseModel> CreatePatientDetails(PatientMasterModel model);
-        Task<CreateFrontOfficePatientResponseModel> CreateFrontOfficePatientDetails(CreateFrontOfficePatientRequestModel model);
+        Task<CreateFrontOfficePatientResponseModel> CreateFrontOfficePatientAccount(CreateFrontOfficePatientRequestModel model);
+        Task<CreateFrontOfficePatientResponseModel> CreateFrontOfficePatientProfileAccount(CreateFrontOfficePatientRequestModel model);
         Task<AuthDetailModel> GetPasswordByUsernameAsync(string username);
         Task<ResponseModel> SendOtpEmailAsync(string toEmail, string toName, string otpCode);
         Task<ResponseModel> SaveOtpAsync(OtpDetailModel model);

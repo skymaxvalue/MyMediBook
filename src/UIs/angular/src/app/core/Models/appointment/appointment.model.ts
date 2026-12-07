@@ -38,5 +38,5 @@ export interface PaymentData {
   paymentType: string;
   cardHolder: string;
   cardNumber: string;
-  expiry: string;
+  expiry?: string;
 }

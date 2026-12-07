@@ -16,13 +16,18 @@ namespace Medicare.Application.Handlers.CommandHandlers
         }
         public async Task<CreateFrontOfficePatientResponseModel> Handle(CreateFrontOfficePatientCommand request, CancellationToken cancellationToken)
         {
-            var plainText = _passwordHelper.GenerateTempPassword();
-
-            var passwordHash = _passwordHelper.HashPassword(plainText);
-
+            if(request.model.ResponsiblePatientId > 0 && request.model.RelationTypeId > 0)
+            {
+                return await _authRepository.CreateFrontOfficePatientProfileAccount(request.model);
+            }
+            request.model.RelationTypeId = null;
+            request.model.ResponsiblePatientId = null;
+                
+            // Generate Temporary Password 
+            var passwordHash = _passwordHelper.HashPassword(_passwordHelper.GenerateTempPassword());
             request.model.PasswordHash = passwordHash;
             
-            return await _authRepository.CreateFrontOfficePatientDetails(request.model);
+            return await _authRepository.CreateFrontOfficePatientAccount(request.model);
         }
     }
 }

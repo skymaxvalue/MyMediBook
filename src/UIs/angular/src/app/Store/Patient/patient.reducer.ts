@@ -1,8 +1,38 @@
-import { createReducer, on } from "@ngrx/store";
+import { Action, createReducer, on } from "@ngrx/store";
 import * as PatientActions from "./patient.action";
-import { initialAuthState } from "./patient.state";
+import { IPatientRegisterModel } from "../../core/Models/patient/patient.model";
 
-export const patientReducer = createReducer(
+export const PATIENT_FEATURE_KEY = "patient";
+
+export interface PatientState {
+  patientDetails: IPatientRegisterModel | null;
+  error: any;
+  isLoading: boolean;
+  myappintments: any[];
+  updatedPatient: any;
+  patientProfiles: any[];
+  patientProfileData: any;
+  patientMedicalData: any[];
+  searchPatientToCheck: any[];
+  patientList: any[];
+  hospitalDetailRes: any;
+}
+
+export const initialAuthState: PatientState = {
+  patientDetails: null,
+  error: null,
+  isLoading: false,
+  myappintments: [],
+  updatedPatient: null,
+  patientProfiles: [],
+  patientProfileData: null,
+  patientMedicalData: [],
+  searchPatientToCheck: [],
+  patientList: [],
+  hospitalDetailRes: null,
+};
+
+export const reducer = createReducer(
   initialAuthState,
 
   on(PatientActions.getPatientDetailsById, (state) => ({
@@ -121,3 +151,7 @@ export const patientReducer = createReducer(
     error: action.error,
   }))
 );
+
+export function patientReducer(state: PatientState | undefined, action: Action) {
+  return reducer(state, action);
+}

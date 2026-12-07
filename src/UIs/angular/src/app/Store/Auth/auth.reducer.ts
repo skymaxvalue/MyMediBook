@@ -5,7 +5,7 @@ import {
   ICountryModel,
   IStateModel,
 } from "../../core/Models/location/location-master.model";
-import { PatientRegister } from "../../core/Models/patient/patient.model";
+import { IPatientRegisterModel } from "../../core/Models/patient/patient.model";
 
 export const AUTH_FEATURE_KEY = "auth";
 
@@ -13,7 +13,7 @@ export interface AuthState {
   user: any;
   token: string | null;
   loginUser: any | null;
-  registeredPatient: PatientRegister | null;
+  registeredPatient: IPatientRegisterModel | null;
   isLoading: boolean;
   error: string | null;
   securityQuestions?: any[];
@@ -116,21 +116,20 @@ export const reducer = createReducer(
     error: action.error,
   })),
 
-  on(AuthActions.register, (state) => ({
+  on(AuthActions.registerSelfPatientAccount, (state) => ({
     ...state,
     isLoading: true,
   })),
 
-  on(AuthActions.registerPatientSuccess, (state, action) => ({
+  on(AuthActions.registerSelfPatientAccountSuccess, (state) => ({
     ...state,
     isLoading: false,
-    registeredPatient: action.patient,
   })),
 
-  on(AuthActions.registerPatientFailure, (state, action) => ({
+  on(AuthActions.registerSelfPatientAccountFailure, (state, { error }) => ({
     ...state,
     isLoading: false,
-    error: action.error,
+    error: error,
   })),
 
   on(AuthActions.getSecurityQuestions, (state) => ({
@@ -222,23 +221,6 @@ export const reducer = createReducer(
   })),
 
   on(AuthActions.ForrgetResetPasswordFailure, (state, action) => ({
-    ...state,
-    isLoading: false,
-    error: action.error,
-  })),
-
-  on(AuthActions.register_by_reseptionist, (state) => ({
-    ...state,
-    isLoading: true,
-  })),
-
-  on(AuthActions.register_by_reseptionistSuccess, (state, action) => ({
-    ...state,
-    isLoading: false,
-    registeredPatient: action.patient,
-  })),
-
-  on(AuthActions.register_by_reseptionistFailure, (state, action) => ({
     ...state,
     isLoading: false,
     error: action.error,

@@ -25,7 +25,7 @@ export const selectSearchByMobileNo = createSelector(
   selectCommonState,
   (state) => state.searchByPhoneNumber
 );
-export const selectPatientSearchLoadingStatus = createSelector(
+export const selectLoadStatus = createSelector(
   selectCommonState,
   (state) => state.loading ?? LoadStatus.NotLoaded
 );

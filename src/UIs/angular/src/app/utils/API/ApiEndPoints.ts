@@ -84,7 +84,6 @@ export const MessageEndPoints = {
 };
 export const AuthEndPoints = {
   PATIENT_REGISTER: "PatientAuth/CreatePatientAccount",
-  PATIENT_REG_FROM_FRONT_OFFICE: "Receptionist/CreatePatientAccount",
   REQUEST_OTP: "Auth/RequestOtp",
   VERIFY_OTP: "Auth/VerifyOtp",
   REFRESH_TOKEN: "Auth/RefreshToken",

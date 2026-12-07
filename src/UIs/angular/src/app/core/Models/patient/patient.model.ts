@@ -1,6 +1,6 @@
 import { InsuranceData, PaymentData } from "../appointment/appointment.model";
 
-export interface PatientRegister {
+export interface IPatientRegisterModel {
   patientId?: number;
   firstName: string;
   middleName: string;

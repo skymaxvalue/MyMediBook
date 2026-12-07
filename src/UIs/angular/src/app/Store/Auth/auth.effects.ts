@@ -5,6 +5,8 @@ import * as AuthActions from "./auth.actions";
 import { catchError, mergeMap, map, of, tap, exhaustMap } from "rxjs";
 import { Router } from "@angular/router";
 import * as NavActions from "../Shared/Navigation/navigation.action";
+import * as CommonActions from "../../Store/Common/common.actions";
+import { otpRequestModel } from "../../core/Models/common/otp.model";
 
 @Injectable()
 export class AuthEffects {
@@ -147,13 +149,15 @@ export class AuthEffects {
 
   registerPatient$ = createEffect(() =>
     this.actions$.pipe(
-      ofType(AuthActions.register),
+      ofType(AuthActions.registerSelfPatientAccount),
       mergeMap((action) =>
-        this.authService.registerPatient(action.patient, action.isFrontOffice).pipe(
-          map((response: any) => AuthActions.registerPatientSuccess({ patient: response })),
+        this.authService.registerSelfPatientAccount(action.payload).pipe(
+          map((response: any) => AuthActions.registerSelfPatientAccountSuccess({ response })),
           catchError((error) =>
             of(
-              AuthActions.registerPatientFailure({ error: error.message || "Registration Failed" })
+              AuthActions.registerSelfPatientAccountFailure({
+                error: error.message || "Registration Failed",
+              })
             )
           )
         )
@@ -249,21 +253,34 @@ export class AuthEffects {
 
   registerPatientByReceptionist$ = createEffect(() =>
     this.actions$.pipe(
-      ofType(AuthActions.register_by_reseptionist),
+      ofType(AuthActions.registerPatientAccountByReceptionist),
       mergeMap((action) =>
-        this.authService.registerPatientByReceptionist(action.patient).pipe(
-          map((response: any) =>
-            AuthActions.register_by_reseptionistSuccess({ patient: response })
-          ),
+        this.authService.registerPatientByReceptionist(action.payload).pipe(
+          map((response) => AuthActions.registerPatientAccountByReceptionistSuccess({ response })),
           catchError((error) =>
             of(
-              AuthActions.register_by_reseptionistFailure({
-                error: error.message || "Registration Failed",
+              AuthActions.registerPatientAccountByReceptionistFailure({
+                error: error || "Registration Failed",
               })
             )
           )
         )
       )
     )
+  );
+  sendOtpAfterRegister$ = createEffect(
+    () =>
+      this.actions$.pipe(
+        ofType(AuthActions.registerPatientAccountByReceptionistSuccess),
+        tap(({ response }) => {
+          const payload: otpRequestModel = {
+            email: response.responsibleEmail ?? "",
+            purpose: 2,
+          };
+          CommonActions.redirectToOtpVerificationPage();
+          AuthActions.requestOTP({ payload });
+        })
+      ),
+    { dispatch: false }
   );
 }

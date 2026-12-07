@@ -283,7 +283,7 @@ namespace Medicare.DAL.Persistence.Repositories
 
             return returnData;
         }
-        public async Task<CreateFrontOfficePatientResponseModel> CreateFrontOfficePatientDetails(CreateFrontOfficePatientRequestModel model)
+        public async Task<CreateFrontOfficePatientResponseModel> CreateFrontOfficePatientAccount(CreateFrontOfficePatientRequestModel model)
         {
             string procName = "USP_RegisterFrontOfficePatientAccount";
             CreateFrontOfficePatientResponseModel returnData = new CreateFrontOfficePatientResponseModel();
@@ -310,7 +310,7 @@ namespace Medicare.DAL.Persistence.Repositories
                 param.Add("CardNumber", model.PaymentData?.CardNumber);
                 param.Add("Expiry", model.PaymentData?.Expiry);
                 param.Add("PaymentType", model.PaymentData?.PaymentType);
-                param.Add("AddressLine1", model.AddressLine1); 
+                param.Add("AddressLine1", model.AddressLine1);
                 param.Add("AddressLine2", model.AddressLine2);
                 param.Add("CityId", model.CityId);
                 param.Add("ZipCode", model.ZipCode);
@@ -453,6 +453,75 @@ namespace Medicare.DAL.Persistence.Repositories
 
             return returnData;
         }
+        public async Task<CreateFrontOfficePatientResponseModel> CreateFrontOfficePatientProfileAccount(CreateFrontOfficePatientRequestModel model)
+        {
+            CreateFrontOfficePatientResponseModel returnData = new CreateFrontOfficePatientResponseModel();
+            string procName = "USP_RegisterFrontOfficePatientProfile";
+            try
+            {
+                var param = new DynamicParameters();
+                param.Add("AssociateId", model.AssociateId);
+                param.Add("ResponsiblePatientId", model.ResponsiblePatientId);
+                param.Add("RelationTypeId", model.RelationTypeId);
+                param.Add("FirstName", model.FirstName);
+                param.Add("LastName", model.LastName);
+                param.Add("DateOfBirth", model.DateOfBirth);
+                param.Add("Gender", model.Gender);
+                param.Add("PhoneNumber", model.PhoneNumber);
+                param.Add("Email", model.Email);
+                param.Add("Insurance", model.Insurance);
+                param.Add("Provider", model.InsuranceData?.Provider);
+                param.Add("Policy", model.InsuranceData?.Policy);
+                param.Add("GroupId", model.InsuranceData?.GroupId);
+                param.Add("HolderName", model.InsuranceData?.HolderName);
+                param.Add("InsuranceAddress", model.InsuranceData?.Address);
+                param.Add("PaymentType", model.PaymentData?.PaymentType);
+                param.Add("CardHolder", model.PaymentData?.CardHolder);
+                param.Add("CardNumber", model.PaymentData?.CardNumber);   
+                param.Add("CreatedBy", model.CreatedBy);
+
+                returnData = await _context.QuerySingleStoredProcAsync<CreateFrontOfficePatientResponseModel>(procName, param);
+
+                var email = new EmailModel
+                {
+                    ToEmail = returnData.ResponsibleEmail,
+                    ToName = returnData.ResponsibleName,
+                    Subject = "A new patient profile was added to your MediBook account",
+                    Body = $"""
+                    <div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;'>
+                      <div style='background:#0066cc;padding:24px;text-align:center;'>
+                        <h1 style='color:white;margin:0;'>MediBook</h1>
+                      </div>
+                      <div style='padding:24px;'>
+                        <p>Hi <strong>{(returnData.ResponsibleName)}</strong>,</p>
+                        <p>A new patient profile was added under your account by hospital front office staff.</p>
+                        <table style='width:100%;border-collapse:collapse;margin:20px 0;'>
+                          <tr><td style='padding:10px;font-weight:bold;'>Patient</td><td style='padding:10px;'>{model.FirstName} {model.LastName}</td></tr>
+                          <tr><td style='padding:10px;font-weight:bold;'>Profile ID</td><td style='padding:10px;'>{returnData.ProfileId}</td></tr>
+                          <tr><td style='padding:10px;font-weight:bold;'>Reference No.</td><td style='padding:10px;'>{returnData.ResponseId}</td></tr>
+                        </table>
+                        <p style='color:#666;font-size:13px;'>If you did not expect this, please contact MediBook support.</p>
+                      </div>
+                    </div>
+                    """,
+                    IsHtml = true
+                };
+                //bool emailStatus = await _emailService.SendEmailAsync(email);
+                //if (!emailStatus)
+                //    returnData.ResponseMessage = "Profile registered, but the notification email could not be sent.";
+            }
+            catch (Exception ex)
+            {
+                await _errorLog.InsertErrorLog(new ErrorLogModel()
+                {
+                    IsDBError = false,
+                    Error_Message = ex.Message,
+                    Error_Procedure = procName,
+                    Error_Trace = ex.StackTrace
+                });
+            }
+            return returnData;
+        }
         public async Task<AuthDetailModel> GetPasswordByUsernameAsync(string Username)
         {
             string procName = "USP_GetPasswordByUsername";
@@ -474,7 +543,6 @@ namespace Medicare.DAL.Persistence.Repositories
                     Error_Trace = ex.StackTrace
                 });
             }
-
             return returnData;
         }
         public async Task<ResponseModel> IncrementOtpAttemptsAsync(Guid userId)
@@ -510,7 +578,6 @@ namespace Medicare.DAL.Persistence.Repositories
                 var param = new DynamicParameters();
                 param.Add("Email", email);
                 returnData = await _context.QuerySingleStoredProcAsync<ResponseModel>(procName, param);
-
             }
             catch (Exception ex)
             {
@@ -522,7 +589,6 @@ namespace Medicare.DAL.Persistence.Repositories
                     Error_Trace = ex.StackTrace
                 });
             }
-
             return returnData;
         }
         public async Task<ResponseModel> SaveOtpAsync(OtpDetailModel model)
@@ -598,7 +664,7 @@ namespace Medicare.DAL.Persistence.Repositories
                     ResponseMessage = "OTP email sent successfully."
                 };
             }
-            catch (Exception ex) 
+            catch (Exception ex)
             {
                 await _errorLog.InsertErrorLog(new ErrorLogModel()
                 {
@@ -826,7 +892,6 @@ namespace Medicare.DAL.Persistence.Repositories
 
             return returnData;
         }
-
         public async Task<ResponseModel> SaveRegistrationOtpAsync(string email, string otpHash, DateTime expiry)
         {
             string procName = "USP_SaveRegistrationOtp";
@@ -844,7 +909,6 @@ namespace Medicare.DAL.Persistence.Repositories
                 return new ResponseModel { Status = 0, IsSuccess = 0, ResponseMessage = "Could not generate OTP." };
             }
         }
-
         public async Task<RegistrationOtpModel> ConsumeRegistrationOtpAttemptAsync(string email, int maxAttempts)
         {
             string procName = "USP_ConsumeRegistrationOtpAttempt";
@@ -861,7 +925,6 @@ namespace Medicare.DAL.Persistence.Repositories
                 return new RegistrationOtpModel { Status = 0 };
             }
         }
-
         public async Task<bool> MarkRegistrationOtpVerifiedAsync(long id)
         {
             string procName = "USP_MarkRegistrationOtpVerified";
