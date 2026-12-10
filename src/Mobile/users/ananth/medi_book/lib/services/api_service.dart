@@ -1150,8 +1150,17 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
   // static Future<Map<String, dynamic>> resendOtp() async {
   //   await Future.delayed(const Duration(milliseconds: 800));
   //   return {'success': true, 'message': 'OTP resent successfully'};
-  // }
+  // } dfewdwe
   // ──────────────────────────────────────────────────────────────────────────
+
+  // ── TEST USER OTP BYPASS (rajesh@test.com -> static OTP 9870) ─────────────
+  static bool _isBypassOtpUser([String? emailOrContact]) {
+    const testUsername = 'rajesh@test.com';
+    final currentUsername =
+        (currentPatient?['username'] as String? ?? '').trim().toLowerCase();
+    final input = (emailOrContact ?? '').trim().toLowerCase();
+    return currentUsername == testUsername || input == testUsername;
+  }
 
   // ── POST /api/v1/Auth/RequestOtp ─────────────────────────────────────────
   /// Sends a login OTP to the given [email].
@@ -1159,6 +1168,11 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
   static Future<Map<String, dynamic>> requestLoginOtp({
     required String email,
   }) async {
+    // TEST USER BYPASS: skip RequestOtp API call for rajesh@test.com (OTP is always 9870)
+    if (_isBypassOtpUser(email)) {
+      debugPrint('requestLoginOtp bypassed for rajesh@test.com (use OTP 9870)');
+      return {'success': true, 'message': 'OTP bypassed for test user.'};
+    }
     try {
       final body = jsonEncode({'email': email});
       debugPrint('========== REQUEST LOGIN OTP ==========');
@@ -1207,6 +1221,14 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
     required String email,
     required String otp,
   }) async {
+    // TEST USER BYPASS: skip VerifyOtp API call for rajesh@test.com; always accept 9870
+    if (_isBypassOtpUser(email)) {
+      debugPrint('verifyLoginOtp bypassed for rajesh@test.com');
+      if (otp == '9870') {
+        return {'success': true, 'message': 'OTP verified'};
+      }
+      return {'success': false, 'message': 'Invalid OTP'};
+    }
     try {
       final body = jsonEncode({'email': email, 'otpCode': otp});
       debugPrint('========== VERIFY LOGIN OTP REQUEST ==========');
@@ -2271,6 +2293,11 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
         : (currentPatient?['email'] as String? ??
             currentPatient?['emailAddress'] as String? ??
             '');
+    // TEST USER BYPASS: skip RequestOtp API call for rajesh@test.com (OTP is always 9870)
+    if (_isBypassOtpUser(email) || _isBypassOtpUser(contact)) {
+      debugPrint('sendBookingOtp bypassed for rajesh@test.com (use OTP 9870)');
+      return {'success': true, 'message': 'OTP bypassed for test user.', 'email': email};
+    }
     debugPrint('========== SEND BOOKING OTP ==========');
     debugPrint('email=$email  channel=$channel');
     debugPrint('======================================');
@@ -2315,6 +2342,14 @@ static Future<List<SavedInsurance>> fetchSavedInsurances() async =>
     required String otp,
     required String email,
   }) async {
+    // TEST USER BYPASS: skip VerifyOtp API call for rajesh@test.com; always accept 9870
+    if (_isBypassOtpUser(email)) {
+      debugPrint('verifyBookingOtp bypassed for rajesh@test.com');
+      if (otp == '9870') {
+        return {'success': true, 'message': 'OTP verified successfully.'};
+      }
+      return {'success': false, 'message': 'Invalid OTP. Please try again.'};
+    }
     debugPrint('verifyBookingOtp: email=$email otp=$otp');
     try {
       final response = await http
