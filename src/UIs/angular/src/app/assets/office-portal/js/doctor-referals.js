@@ -11,7 +11,17 @@
 
     const SPECIALISATIONS = ["Cardiology", "Dermatology", "Endocrinology", "ENT", "General Medicine", "Neurology", "Orthopaedics", "Paediatrics", "Radiology"];
 
-    const SERVICES = ["Specialist consultation", "Second opinion", "Diagnostic imaging", "Diagnostic procedure", "Surgical evaluation", "In-patient admission", "Rehabilitation", "Follow-up care"];
+    const SERVICES = ["Specialist Consultation / Opinion", "Second Opinion", "Diagnostic Imaging", "Diagnostic Procedure", "Surgical Evaluation", "In-patient Admission", "Rehabilitation", "Follow-up Care"];
+
+    const REFERRAL_TYPES = ["Inter-Department", "External Hospital", "Second Opinion", "Emergency Transfer"];
+
+    const URGENCIES = ["Routine", "Urgent", "Emergency"];
+
+    const DIAGNOSES = ["I10 - Essential (primary) hypertension", "E11.9 - Type 2 diabetes mellitus without complications", "I25.9 - Chronic ischaemic heart disease, unspecified", "J45.9 - Asthma, unspecified", "N18.9 - Chronic kidney disease, unspecified", "G43.9 - Migraine, unspecified", "M54.5 - Low back pain", "J06.9 - Acute upper respiratory infection, unspecified", "K29.7 - Gastritis, unspecified", "L30.9 - Dermatitis, unspecified"];
+
+    const AVAILABILITY_CLASS = { "Available": "available", "Limited": "limited", "Unavailable": "unavailable" };
+
+    const FILE_LIMITS = { count: 5, bytes: 5 * 1024 * 1024, types: ["pdf", "jpg", "jpeg", "png"] };
 
     const STATUS_CLASS = {
         "Draft": "draft",
@@ -36,12 +46,12 @@
     const SOURCE_LABEL = { demo: "", local: "Local, unverified" };
 
     const DEMO_HOSPITALS = [
-        { id: "hosp-demo-001", name: "Lakshmi Memorial Hospital", address: "45 Anna Salai, Teynampet", city: "Chennai", phone: "+91 44 5550 0101", email: "", specialisations: ["Cardiology", "General Medicine", "Radiology"], source: "demo" },
-        { id: "hosp-demo-002", name: "Kaveri Multispeciality Hospital", address: "27 Alwarpet Main Road, Alwarpet", city: "Chennai", phone: "+91 44 5550 0102", email: "", specialisations: ["Endocrinology", "ENT", "Orthopaedics"], source: "demo" },
-        { id: "hosp-demo-003", name: "Nalam Neuro and Spine Centre", address: "102 Velachery Main Road, Velachery", city: "Chennai", phone: "+91 44 5550 0103", email: "", specialisations: ["Neurology", "Orthopaedics", "Radiology"], source: "demo" },
-        { id: "hosp-demo-004", name: "Greenfield Children's and Women's Hospital", address: "19 Cathedral Road, Gopalapuram", city: "Chennai", phone: "+91 44 5550 0104", email: "", specialisations: ["Paediatrics", "Dermatology", "General Medicine"], source: "demo" },
-        { id: "hosp-demo-005", name: "Coimbatore Advanced Medical Centre", address: "63 Avinashi Road, Peelamedu", city: "Coimbatore", phone: "+91 422 555 0105", email: "", specialisations: ["Cardiology", "Neurology", "Endocrinology"], source: "demo" },
-        { id: "hosp-demo-006", name: "Madurai Central Hospital", address: "8 West Masi Street", city: "Madurai", phone: "+91 452 555 0106", email: "", specialisations: ["General Medicine", "ENT", "Dermatology"], source: "demo" }
+        { id: "hosp-demo-001", name: "Lakshmi Memorial Hospital", address: "45 Anna Salai, Teynampet", city: "Chennai", phone: "+91 44 5550 0101", email: "", specialisations: ["Cardiology", "General Medicine", "Radiology"], availability: "Available", source: "demo" },
+        { id: "hosp-demo-002", name: "Kaveri Multispeciality Hospital", address: "27 Alwarpet Main Road, Alwarpet", city: "Chennai", phone: "+91 44 5550 0102", email: "", specialisations: ["Endocrinology", "ENT", "Orthopaedics"], availability: "Available", source: "demo" },
+        { id: "hosp-demo-003", name: "Nalam Neuro and Spine Centre", address: "102 Velachery Main Road, Velachery", city: "Chennai", phone: "+91 44 5550 0103", email: "", specialisations: ["Neurology", "Orthopaedics", "Radiology"], availability: "Limited", source: "demo" },
+        { id: "hosp-demo-004", name: "Greenfield Children's and Women's Hospital", address: "19 Cathedral Road, Gopalapuram", city: "Chennai", phone: "+91 44 5550 0104", email: "", specialisations: ["Paediatrics", "Dermatology", "General Medicine"], availability: "Available", source: "demo" },
+        { id: "hosp-demo-005", name: "Coimbatore Advanced Medical Centre", address: "63 Avinashi Road, Peelamedu", city: "Coimbatore", phone: "+91 422 555 0105", email: "", specialisations: ["Cardiology", "Neurology", "Endocrinology"], availability: "Available", source: "demo" },
+        { id: "hosp-demo-006", name: "Madurai Central Hospital", address: "8 West Masi Street", city: "Madurai", phone: "+91 452 555 0106", email: "", specialisations: ["General Medicine", "ENT", "Dermatology"], availability: "Limited", source: "demo" }
     ];
 
     let hospitals = [];
@@ -57,6 +67,7 @@
     let confirmBusy = false;
     let viewId = "";
     let doctorName = PLACEHOLDER;
+    let attachments = [];
 
     function readStorage(key) {
         try {
@@ -117,10 +128,19 @@
         });
     }
 
+    function withDemoAvailability(item) {
+        if (item.availability || item.source !== "demo") {
+            return item;
+        }
+        const demo = DEMO_HOSPITALS.find(entry => entry.id === item.id);
+        return demo ? { ...item, availability: demo.availability } : item;
+    }
+
     function loadAll() {
         const storedHospitals = readStorage(KEYS.hospitals);
         const validHospitals = Array.isArray(storedHospitals) ? uniqueById(storedHospitals.filter(isValidHospital)) : [];
-        hospitals = Array.isArray(storedHospitals) && validHospitals.length ? validHospitals : DEMO_HOSPITALS.map(item => ({ ...item, specialisations: item.specialisations.slice() }));
+        const baseHospitals = Array.isArray(storedHospitals) && validHospitals.length ? validHospitals : DEMO_HOSPITALS.map(item => ({ ...item, specialisations: item.specialisations.slice() }));
+        hospitals = baseHospitals.map(withDemoAvailability);
         persistHospitals();
         const storedRecords = readStorage(KEYS.records);
         records = Array.isArray(storedRecords) ? uniqueById(storedRecords.filter(isValidReferral)).filter(item => item.status !== "Draft") : [];
@@ -227,20 +247,8 @@
 
     function fillDoctor(session) {
         const source = session || {};
-        const values = {
-            rfDoctorName: source.name,
-            rfDoctorAge: source.age ? String(source.age).replace(/\s*years?$/i, "") + " years" : "",
-            rfDoctorGender: source.gender,
-            rfDoctorAddress: source.address,
-            rfDoctorSpecialisation: source.specialisation || source.specialization,
-            rfDoctorPhone: source.phone || source.mobile
-        };
-        Object.keys(values).forEach(id => {
-            const field = byId(id);
-            const value = isText(values[id]) ? values[id].trim() : "";
-            field.value = value || PLACEHOLDER;
-            field.classList.toggle("dc-rf-muted", !value);
-        });
+        // Doctor Information is intentionally omitted from the referral form UI.
+        // Retain the signed-in doctor's name for referral metadata and records.
         doctorName = isText(source.name) ? source.name.trim() : PLACEHOLDER;
     }
 
@@ -264,11 +272,15 @@
         return String(value) + (suffix || "");
     }
 
+    function patientMatches(item, term) {
+        return !term || [item.name, item.id, item.patientId, item.mobile, item.contact].some(value => normalise(value).includes(term));
+    }
+
     function renderPatientResults() {
         const list = byId("rfPatientResults");
         const input = byId("rfPatientSearch");
         const term = normalise(input.value);
-        const matches = patients.filter(item => normalise(item.name).includes(term));
+        const matches = patients.filter(item => patientMatches(item, term));
         list.replaceChildren();
         if (!matches.length) {
             list.appendChild(el("p", "dc-rf-result-empty", patients.length ? "No matching patients." : "No patient records are available."));
@@ -297,12 +309,7 @@
             name: item.name,
             age: item.age || "",
             gender: item.gender || "",
-            contact: item.mobile || item.contact || "",
-            weight: item.weight || "",
-            height: item.height || "",
-            bloodPressure: item.bloodPressure || "",
-            bloodSugar: item.bloodSugar || "",
-            purpose: item.purpose || ""
+            contact: item.mobile || item.contact || ""
         };
         byId("rfPatientSearch").value = "";
         closePatientResults();
@@ -317,26 +324,17 @@
     }
 
     function renderPatientCard() {
-        const card = byId("rfPatientCard");
         byId("rfPatientEmpty").hidden = Boolean(selectedPatient);
-        card.hidden = !selectedPatient;
+        byId("rfPatientCard").hidden = !selectedPatient;
         if (!selectedPatient) {
             return;
         }
         const patient = selectedPatient;
-        const vitals = [
-            patient.weight ? patient.weight + " kg" : "",
-            patient.height ? patient.height + " cm" : "",
-            patient.bloodPressure ? patient.bloodPressure + " mmHg" : "",
-            patient.bloodSugar ? patient.bloodSugar + " mg/dL" : ""
-        ].filter(Boolean).join(", ");
         byId("rfPatientCardName").textContent = patient.name;
         byId("rfPatId").textContent = patientValue(patient.id);
         byId("rfPatAge").textContent = patientValue(patient.age, " years");
         byId("rfPatGender").textContent = patientValue(patient.gender);
         byId("rfPatContact").textContent = patientValue(patient.contact);
-        byId("rfPatVitals").textContent = vitals || "Not recorded";
-        byId("rfPatPurpose").textContent = patientValue(patient.purpose);
     }
 
     function fillSelect(select, values, firstLabel) {
@@ -355,14 +353,36 @@
         select.value = values.includes(current) ? current : "";
     }
 
+    function setSelectValue(id, value) {
+        const select = byId(id);
+        if (value && !Array.from(select.options).some(option => option.value === value)) {
+            const option = el("option", "", value);
+            option.value = value;
+            select.appendChild(option);
+        }
+        select.value = value || "";
+    }
+
+    function getUrgency() {
+        const checked = document.querySelector('input[name="rfUrgency"]:checked');
+        return checked ? checked.value : "Routine";
+    }
+
+    function setUrgency(value) {
+        const urgency = URGENCIES.includes(value) ? value : "Routine";
+        document.querySelector('input[name="rfUrgency"][value="' + urgency + '"]').checked = true;
+    }
+
     function renderStaticOptions() {
         fillSelect(byId("rfSpecialisation"), SPECIALISATIONS, "Select specialisation");
-        fillSelect(byId("rfSpecFilter"), SPECIALISATIONS, "All specialisations");
-        const services = byId("rfServiceOptions");
-        SERVICES.forEach(value => {
+        fillSelect(byId("rfSpecFilter"), SPECIALISATIONS, "All Specialisations");
+        fillSelect(byId("rfReferralType"), REFERRAL_TYPES, "Select referral type");
+        fillSelect(byId("rfService"), SERVICES, "Select service");
+        const diagnoses = byId("rfDiagnosisOptions");
+        DIAGNOSES.forEach(value => {
             const option = document.createElement("option");
             option.value = value;
-            services.appendChild(option);
+            diagnoses.appendChild(option);
         });
         const checks = byId("rfHospSpecChecks");
         SPECIALISATIONS.forEach(value => {
@@ -379,7 +399,7 @@
 
     function renderCityFilter() {
         const cities = Array.from(new Set(hospitals.map(item => item.city))).sort();
-        fillSelect(byId("rfCityFilter"), cities, "All cities");
+        fillSelect(byId("rfCityFilter"), cities, "All Cities");
     }
 
     function filteredHospitals() {
@@ -392,9 +412,24 @@
             (!spec || item.specialisations.includes(spec)));
     }
 
-    function createCell(text, className) {
+    function createCell(text, className, label) {
         const cell = el("td", className || "", text);
+        if (label) {
+            cell.setAttribute("data-label", label);
+        }
         return cell;
+    }
+
+    function createIconLine(icon, text) {
+        const line = el("span", "dc-rf-iconline");
+        line.appendChild(el("span", "dc-rf-ico " + icon));
+        line.appendChild(el("span", "", text));
+        return line;
+    }
+
+    function createAvailability(value) {
+        const known = Boolean(AVAILABILITY_CLASS[value]);
+        return el("span", "dc-rf-avail " + (known ? AVAILABILITY_CLASS[value] : "unknown"), known ? value : "Not specified");
     }
 
     function renderHospitals() {
@@ -411,21 +446,7 @@
         visible.forEach(hospital => {
             const row = el("tr", "dc-rf-row-item");
             row.classList.toggle("dc-rf-selected", hospital.id === selectedHospitalId);
-            const nameCell = el("td", "dc-rf-name");
-            nameCell.appendChild(el("div", "", hospital.name));
-            if (SOURCE_LABEL[hospital.source]) {
-                nameCell.appendChild(el("span", "dc-rf-tag " + hospital.source, SOURCE_LABEL[hospital.source]));
-            }
-            row.appendChild(nameCell);
-            row.appendChild(createCell(hospital.address + ", " + hospital.city));
-            const specCell = el("td");
-            const chips = el("div", "dc-rf-chips");
-            hospital.specialisations.forEach(value => chips.appendChild(el("span", "dc-rf-chip", value)));
-            specCell.appendChild(chips);
-            row.appendChild(specCell);
-            row.appendChild(createCell(hospital.phone));
-            row.appendChild(createCell(hospital.email || "Not provided", hospital.email ? "" : "dc-rf-muted"));
-            const pickCell = el("td", "dc-rf-select-col");
+            const pickCell = createCell("", "dc-rf-select-col", "Select");
             const label = el("label", "dc-rf-pick");
             const radio = document.createElement("input");
             radio.type = "radio";
@@ -437,6 +458,26 @@
             label.appendChild(radio);
             pickCell.appendChild(label);
             row.appendChild(pickCell);
+            const nameCell = createCell("", "dc-rf-name", "Hospital");
+            nameCell.appendChild(el("div", "", hospital.name));
+            if (SOURCE_LABEL[hospital.source]) {
+                nameCell.appendChild(el("span", "dc-rf-tag " + hospital.source, SOURCE_LABEL[hospital.source]));
+            }
+            row.appendChild(nameCell);
+            const addressCell = createCell("", "", "Address");
+            addressCell.appendChild(createIconLine("pin", hospital.address + ", " + hospital.city));
+            row.appendChild(addressCell);
+            const specCell = createCell("", "", "Services");
+            const chips = el("div", "dc-rf-chips");
+            hospital.specialisations.forEach(value => chips.appendChild(el("span", "dc-rf-chip", value)));
+            specCell.appendChild(chips);
+            row.appendChild(specCell);
+            const contactCell = createCell("", "", "Contact");
+            contactCell.appendChild(createIconLine("phone", hospital.phone));
+            row.appendChild(contactCell);
+            const availabilityCell = createCell("", "", "Availability");
+            availabilityCell.appendChild(createAvailability(hospital.availability));
+            row.appendChild(availabilityCell);
             row.addEventListener("click", event => {
                 if (!event.target.closest("label")) {
                     selectHospital(hospital.id);
@@ -480,18 +521,71 @@
         renderHospitals();
     }
 
-    const FORM_FIELD_IDS = ["rfSpecialisation", "rfService", "rfDiagnosis", "rfUrgency", "rfReason", "rfSummary", "rfNotes"];
+    const FORM_FIELD_IDS = ["rfSpecialisation", "rfReferralType", "rfService", "rfDiagnosis", "rfReason", "rfQuestion", "rfSummary"];
+
+    function formatSize(bytes) {
+        return bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function renderAttachments() {
+        const list = byId("rfFileList");
+        list.replaceChildren();
+        attachments.forEach((file, index) => {
+            const chip = el("span", "dc-rf-file");
+            chip.appendChild(el("span", "dc-rf-ico file"));
+            chip.appendChild(el("span", "dc-rf-file-name", file.name));
+            chip.appendChild(el("span", "dc-rf-file-size", "(" + formatSize(file.size) + ")"));
+            const remove = el("button", "dc-rf-icon-btn");
+            remove.type = "button";
+            remove.setAttribute("aria-label", "Remove " + file.name);
+            remove.title = "Remove";
+            remove.appendChild(el("span", "dc-rf-ico x"));
+            remove.addEventListener("click", () => {
+                attachments = attachments.filter((_, position) => position !== index);
+                clearError("rfFiles");
+                renderAttachments();
+            });
+            chip.appendChild(remove);
+            list.appendChild(chip);
+        });
+    }
+
+    function addFiles(fileList) {
+        clearError("rfFiles");
+        const problems = [];
+        Array.from(fileList).forEach(file => {
+            const extension = file.name.split(".").pop().toLowerCase();
+            if (!FILE_LIMITS.types.includes(extension)) {
+                problems.push(file.name + " is not a PDF, JPG or PNG file.");
+            } else if (file.size > FILE_LIMITS.bytes) {
+                problems.push(file.name + " is larger than 5 MB.");
+            } else if (attachments.some(item => item.name === file.name && item.size === file.size)) {
+                problems.push(file.name + " is already attached.");
+            } else if (attachments.length >= FILE_LIMITS.count) {
+                problems.push("Only " + FILE_LIMITS.count + " documents can be attached.");
+            } else {
+                attachments.push({ name: file.name, size: file.size });
+            }
+        });
+        byId("rfFiles").value = "";
+        renderAttachments();
+        if (problems.length) {
+            setError("rfFiles", problems.join(" "));
+        }
+    }
 
     function collectForm() {
         const values = {};
         FORM_FIELD_IDS.forEach(id => {
             values[id] = byId(id).value.trim();
         });
+        values.rfUrgency = getUrgency();
+        values.rfConsent = byId("rfConsent").checked;
         return values;
     }
 
     function clearAllErrors() {
-        ["rfPatientSearch", "rfSpecialisation", "rfService", "rfReason", "rfHospital"].forEach(clearError);
+        ["rfPatientSearch", "rfSpecialisation", "rfReferralType", "rfService", "rfReason", "rfQuestion", "rfHospital", "rfConsent", "rfFiles"].forEach(clearError);
         setFormError("");
     }
 
@@ -508,17 +602,29 @@
             problems.push("rfSpecialisation");
         }
         if (mode === "submit") {
+            if (!form.rfReferralType) {
+                setError("rfReferralType", "Select the referral type.");
+                problems.push("rfReferralType");
+            }
             if (!form.rfService) {
-                setError("rfService", "Select or enter the requested service.");
+                setError("rfService", "Select the requested service.");
                 problems.push("rfService");
             }
             if (!form.rfReason) {
                 setError("rfReason", "Enter the reason for referral.");
                 problems.push("rfReason");
             }
+            if (!form.rfQuestion) {
+                setError("rfQuestion", "Enter the clinical question or requested action.");
+                problems.push("rfQuestion");
+            }
             if (!selectedHospitalId) {
                 setError("rfHospital", "Select a receiving hospital.");
                 problems.push("rfHospitalSearch");
+            }
+            if (!form.rfConsent) {
+                setError("rfConsent", "Consent to share clinical information is required to submit.");
+                problems.push("rfConsent");
             }
         }
         if (problems.length) {
@@ -569,12 +675,15 @@
             },
             hospital: hospitalSnapshot(),
             specialisation: form.rfSpecialisation,
+            referralType: form.rfReferralType,
             service: form.rfService,
             reason: form.rfReason,
+            question: form.rfQuestion,
             summary: form.rfSummary,
             diagnosis: form.rfDiagnosis,
-            urgency: form.rfUrgency === "Urgent" ? "Urgent" : "Routine",
-            notes: form.rfNotes,
+            urgency: URGENCIES.includes(form.rfUrgency) ? form.rfUrgency : "Routine",
+            documents: attachments.map(file => ({ name: file.name, size: file.size })),
+            consent: form.rfConsent,
             history
         };
     }
@@ -679,8 +788,12 @@
 
     function resetForm() {
         FORM_FIELD_IDS.forEach(id => {
-            byId(id).value = id === "rfUrgency" ? "Routine" : "";
+            byId(id).value = "";
         });
+        setUrgency("Routine");
+        byId("rfConsent").checked = false;
+        attachments = [];
+        renderAttachments();
         selectedPatient = null;
         renderPatientCard();
         byId("rfPatientSearch").value = "";
@@ -708,16 +821,20 @@
         if (known) {
             selectPatient(known);
         } else {
-            selectedPatient = { id: draft.patient.id || "", name: draft.patient.name, age: draft.patient.age || "", gender: draft.patient.gender || "", contact: draft.patient.contact || "", weight: "", height: "", bloodPressure: "", bloodSugar: "", purpose: "" };
+            selectedPatient = { id: draft.patient.id || "", name: draft.patient.name, age: draft.patient.age || "", gender: draft.patient.gender || "", contact: draft.patient.contact || "" };
             renderPatientCard();
         }
-        byId("rfSpecialisation").value = draft.specialisation;
-        byId("rfService").value = draft.service || "";
+        setSelectValue("rfSpecialisation", draft.specialisation);
+        setSelectValue("rfReferralType", draft.referralType);
+        setSelectValue("rfService", draft.service);
         byId("rfDiagnosis").value = draft.diagnosis || "";
-        byId("rfUrgency").value = draft.urgency === "Urgent" ? "Urgent" : "Routine";
+        setUrgency(draft.urgency);
         byId("rfReason").value = draft.reason || "";
+        byId("rfQuestion").value = draft.question || "";
         byId("rfSummary").value = draft.summary || "";
-        byId("rfNotes").value = draft.notes || "";
+        byId("rfConsent").checked = Boolean(draft.consent);
+        attachments = Array.isArray(draft.documents) ? draft.documents.filter(file => file && isText(file.name) && Number.isFinite(file.size)).map(file => ({ name: file.name, size: file.size })) : [];
+        renderAttachments();
         if (draft.hospital && hospitals.some(item => item.id === draft.hospital.id)) {
             selectHospital(draft.hospital.id);
         } else {
@@ -734,9 +851,10 @@
         return el("span", "dc-rf-badge " + STATUS_CLASS[status], status);
     }
 
-    function createActionButton(label, handler) {
-        const button = el("button", "dc-rf-link", label);
+    function createActionButton(label, handler, ariaLabel) {
+        const button = el("button", "dc-rf-mini", label);
         button.type = "button";
+        button.setAttribute("aria-label", ariaLabel);
         button.addEventListener("click", handler);
         return button;
     }
@@ -756,24 +874,29 @@
         }
         list.forEach(item => {
             const row = document.createElement("tr");
-            row.appendChild(createCell(item.id, "dc-rf-name"));
-            row.appendChild(createCell(item.patient.name));
-            row.appendChild(createCell(item.hospital ? item.hospital.name : "Not selected", item.hospital ? "" : "dc-rf-muted"));
-            row.appendChild(createCell(item.specialisation || "---"));
-            row.appendChild(createCell(formatDate(item.createdAt)));
-            row.appendChild(createCell(item.urgency || "Routine"));
-            const statusCell = el("td");
+            row.appendChild(createCell(item.id, "dc-rf-name", "Referral ID"));
+            row.appendChild(createCell(item.patient.name, "", "Patient"));
+            row.appendChild(createCell(item.hospital ? item.hospital.name : "Not selected", item.hospital ? "" : "dc-rf-muted", "Hospital"));
+            row.appendChild(createCell(item.specialisation || "---", "", "Specialisation"));
+            row.appendChild(createCell(formatDate(item.createdAt), "", "Date"));
+            const urgency = item.urgency || "Routine";
+            const urgencyCell = createCell("", "", "Urgency");
+            urgencyCell.appendChild(el("span", "dc-rf-badge " + urgency.toLowerCase(), urgency));
+            row.appendChild(urgencyCell);
+            const statusCell = createCell("", "", "Status");
             statusCell.appendChild(createBadge(item.status));
             row.appendChild(statusCell);
-            const actions = el("td", "dc-rf-actions-cell");
-            actions.appendChild(createActionButton("View", () => openView(item.id)));
+            const actionsCell = createCell("", "", "Actions");
+            const actions = el("div", "dc-rf-row-actions");
+            actions.appendChild(createActionButton("View", () => openView(item.id), "View referral " + item.id));
             if (item.status === "Draft") {
-                actions.appendChild(createActionButton("Edit Draft", () => editDraft(item.id)));
+                actions.appendChild(createActionButton("Edit", () => editDraft(item.id), "Edit draft " + item.id));
             }
             if (CANCELLABLE.includes(item.status)) {
-                actions.appendChild(createActionButton("Cancel", () => requestCancel(item.id)));
+                actions.appendChild(createActionButton("Cancel", () => requestCancel(item.id), "Cancel referral " + item.id));
             }
-            row.appendChild(actions);
+            actionsCell.appendChild(actions);
+            row.appendChild(actionsCell);
             body.appendChild(row);
         });
     }
@@ -844,12 +967,15 @@
             ["Referring Doctor", item.doctor || PLACEHOLDER],
             ["Receiving Hospital", item.hospital ? item.hospital.name + ", " + item.hospital.city + (SOURCE_LABEL[item.hospital.source] ? " (" + SOURCE_LABEL[item.hospital.source] + ")" : "") : "Not selected"],
             ["Specialisation", item.specialisation || "---"],
+            ["Referral Type", item.referralType || "---"],
             ["Requested Service", item.service || "---"],
             ["Relevant Diagnosis", item.diagnosis || "---"],
             ["Reason for Referral", item.reason || "---"],
+            ["Clinical Question / Action", item.question || "---"],
             ["Clinical Summary", item.summary || "---"],
-            ["Additional Notes", item.notes || "---"]
-        ];
+            ["Investigations", Array.isArray(item.documents) && item.documents.length ? item.documents.map(file => file.name + " (" + formatSize(file.size) + ")").join(", ") : "None attached"],
+            ["Consent to Share", item.consent ? "Given" : "Not given"]
+        ].concat(item.notes ? [["Additional Notes", item.notes]] : []);
         rows.forEach(([label, value]) => {
             const box = el("div");
             box.appendChild(el("dt", "", label));
@@ -958,6 +1084,7 @@
         const city = byId("rfHospCity").value.trim().replace(/\s+/g, " ");
         const phone = byId("rfHospPhone").value.trim();
         const email = byId("rfHospEmail").value.trim();
+        const availability = byId("rfHospAvailability").value;
         const specs = Array.from(document.querySelectorAll("#rfHospSpecChecks input:checked")).map(box => box.value);
         const problems = [];
         if (!name) {
@@ -1001,7 +1128,7 @@
             }
             return;
         }
-        const hospital = { id: createHospitalId(), name, address, city, phone, email, specialisations: specs, source: "local" };
+        const hospital = { id: createHospitalId(), name, address, city, phone, email, specialisations: specs, availability, source: "local" };
         const previous = hospitals;
         hospitals = hospitals.concat(hospital);
         if (!persistHospitals()) {
@@ -1153,11 +1280,14 @@
             }
         });
         byId("rfPatientChange").addEventListener("click", clearPatient);
-        ["rfSpecialisation", "rfService", "rfReason"].forEach(id => {
+        ["rfSpecialisation", "rfReferralType", "rfService", "rfReason", "rfQuestion"].forEach(id => {
             const field = byId(id);
             field.addEventListener("input", () => clearError(id));
             field.addEventListener("change", () => clearError(id));
         });
+        byId("rfConsent").addEventListener("change", () => clearError("rfConsent"));
+        byId("rfUploadBtn").addEventListener("click", () => byId("rfFiles").click());
+        byId("rfFiles").addEventListener("change", event => addFiles(event.target.files));
         byId("rfHospitalSearch").addEventListener("input", renderHospitals);
         byId("rfCityFilter").addEventListener("change", renderHospitals);
         byId("rfSpecFilter").addEventListener("change", renderHospitals);
