@@ -57,8 +57,8 @@
             <div class="dc-rf-screen">
 
                 <div class="dc-rf-tabs" role="tablist" aria-label="Referral Management">
-                    <button type="button" class="dc-rf-tab active" role="tab" id="rfTab-new" data-rf-tab="new" aria-selected="true" aria-controls="rfPanel-new">New Referral</button>
-                    <button type="button" class="dc-rf-tab" role="tab" id="rfTab-records" data-rf-tab="records" aria-selected="false" aria-controls="rfPanel-records">Referral Records <span class="dc-rf-count" id="rfRecordTotal">0</span></button>
+                    <button type="button" class="dc-rf-tab active" role="tab" id="rfTab-new" data-rf-tab="new" aria-selected="true" aria-controls="rfPanel-new"><span class="dc-rf-ico plus-square" aria-hidden="true"></span>New Referral</button>
+                    <button type="button" class="dc-rf-tab" role="tab" id="rfTab-records" data-rf-tab="records" aria-selected="false" aria-controls="rfPanel-records"><span class="dc-rf-ico file" aria-hidden="true"></span>Referral Records <span class="dc-rf-count" id="rfRecordTotal">0</span></button>
                 </div>
 
                 <div class="dc-rf-panel" role="tabpanel" id="rfPanel-new" aria-labelledby="rfTab-new">
@@ -68,206 +68,241 @@
                         <button type="button" class="dc-rf-link" id="rfEditDiscard">Start a new referral</button>
                     </div>
 
-                    <div class="dc-rf-info">
+                    <section class="dc-rf-section" aria-labelledby="rfTitle01">
 
-                        <div class="dc-rf-info-head">Doctor Information</div>
-
-                        <div class="dc-rf-info-body">
-
-                            <div class="dc-rf-row single">
-                                <div class="dc-rf-field">
-                                    <label for="rfDoctorName">Doctor Name</label>
-                                    <input type="text" id="rfDoctorName" readonly>
-                                </div>
-                            </div>
-
-                            <div class="dc-rf-row">
-                                <div class="dc-rf-field compact">
-                                    <label for="rfDoctorAge">Age</label>
-                                    <input type="text" id="rfDoctorAge" readonly>
-                                </div>
-                                <div class="dc-rf-field compact">
-                                    <label for="rfDoctorGender">Gender</label>
-                                    <input type="text" id="rfDoctorGender" readonly>
-                                </div>
-                            </div>
-
-                            <div class="dc-rf-row single">
-                                <div class="dc-rf-field">
-                                    <label for="rfDoctorAddress">Address</label>
-                                    <input type="text" id="rfDoctorAddress" readonly>
-                                </div>
-                            </div>
-
-                            <div class="dc-rf-row">
-                                <div class="dc-rf-field">
-                                    <label for="rfDoctorSpecialisation">Specialisation</label>
-                                    <input type="text" id="rfDoctorSpecialisation" readonly>
-                                </div>
-                                <div class="dc-rf-field">
-                                    <label for="rfDoctorPhone">Phone Number</label>
-                                    <input type="text" id="rfDoctorPhone" readonly>
-                                </div>
-                            </div>
-
+                        <div class="dc-rf-section-head">
+                            <span class="dc-rf-num" aria-hidden="true">01</span>
+                            <h4 id="rfTitle01">Patient</h4>
                         </div>
 
-                    </div>
+                        <div class="dc-rf-section-body dc-rf-patient-layout">
 
-                    <div class="dc-rf-card">
-
-                        <div class="dc-rf-card-head">Patient</div>
-
-                        <div class="dc-rf-card-body">
-
-                            <div class="dc-rf-form-field dc-rf-combo">
-                                <label for="rfPatientSearch">Search and select an existing patient *</label>
-                                <input type="text" id="rfPatientSearch" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="rfPatientResults" placeholder="Type a patient name">
+                            <div class="dc-rf-field dc-rf-combo">
+                                <label for="rfPatientSearch">Search Patient <span class="dc-rf-req" aria-hidden="true">*</span></label>
+                                <div class="dc-rf-control">
+                                    <span class="dc-rf-ico search" aria-hidden="true"></span>
+                                    <input type="text" id="rfPatientSearch" autocomplete="off" role="combobox" aria-required="true" aria-expanded="false" aria-controls="rfPatientResults" placeholder="Search by Patient Name / Patient ID / Mobile Number">
+                                </div>
                                 <div class="dc-rf-results" id="rfPatientResults" role="listbox" hidden></div>
                                 <p class="dc-rf-error" id="rfPatientSearchError" hidden></p>
                             </div>
 
-                            <p class="dc-rf-empty-note" id="rfPatientEmpty">No patient selected.</p>
+                            <div>
 
-                            <div class="dc-rf-patient" id="rfPatientCard" hidden>
-                                <div class="dc-rf-patient-top">
-                                    <strong id="rfPatientCardName"></strong>
-                                    <button type="button" class="dc-rf-link" id="rfPatientChange">Change patient</button>
-                                </div>
-                                <dl class="dc-rf-detail-grid">
-                                    <div><dt>Patient ID</dt><dd id="rfPatId"></dd></div>
-                                    <div><dt>Age / Date of Birth</dt><dd id="rfPatAge"></dd></div>
-                                    <div><dt>Gender</dt><dd id="rfPatGender"></dd></div>
-                                    <div><dt>Contact Number</dt><dd id="rfPatContact"></dd></div>
-                                    <div><dt>Latest Vitals</dt><dd id="rfPatVitals"></dd></div>
-                                    <div><dt>Last Visit Purpose</dt><dd id="rfPatPurpose"></dd></div>
-                                </dl>
-                            </div>
+                                <p class="dc-rf-empty-note" id="rfPatientEmpty">No patient selected.</p>
 
-                        </div>
-
-                    </div>
-
-                    <div class="dc-rf-card">
-
-                        <div class="dc-rf-card-head">Referral Details</div>
-
-                        <div class="dc-rf-card-body">
-
-                            <div class="dc-rf-grid">
-
-                                <div class="dc-rf-form-field">
-                                    <label for="rfSpecialisation">Referral Specialisation *</label>
-                                    <select id="rfSpecialisation">
-                                        <option value="">Select specialisation</option>
-                                    </select>
-                                    <p class="dc-rf-error" id="rfSpecialisationError" hidden></p>
-                                </div>
-
-                                <div class="dc-rf-form-field">
-                                    <label for="rfService">Referral Type / Requested Service *</label>
-                                    <input type="text" id="rfService" list="rfServiceOptions" maxlength="120" autocomplete="off" placeholder="Select or enter a service">
-                                    <datalist id="rfServiceOptions"></datalist>
-                                    <p class="dc-rf-error" id="rfServiceError" hidden></p>
-                                </div>
-
-                                <div class="dc-rf-form-field">
-                                    <label for="rfDiagnosis">Relevant Diagnosis</label>
-                                    <input type="text" id="rfDiagnosis" maxlength="200" autocomplete="off">
-                                </div>
-
-                                <div class="dc-rf-form-field">
-                                    <label for="rfUrgency">Urgency</label>
-                                    <select id="rfUrgency">
-                                        <option value="Routine">Routine</option>
-                                        <option value="Urgent">Urgent</option>
-                                    </select>
-                                </div>
-
-                                <div class="dc-rf-form-field full">
-                                    <label for="rfReason">Reason for Referral *</label>
-                                    <textarea id="rfReason" rows="3" maxlength="1000"></textarea>
-                                    <p class="dc-rf-error" id="rfReasonError" hidden></p>
-                                </div>
-
-                                <div class="dc-rf-form-field full">
-                                    <label for="rfSummary">Clinical Summary</label>
-                                    <textarea id="rfSummary" rows="3" maxlength="2000"></textarea>
-                                </div>
-
-                                <div class="dc-rf-form-field full">
-                                    <label for="rfNotes">Additional Notes</label>
-                                    <textarea id="rfNotes" rows="2" maxlength="1000"></textarea>
+                                <div class="dc-rf-patient" id="rfPatientCard" hidden>
+                                    <span class="dc-rf-ico user lg" aria-hidden="true"></span>
+                                    <div class="dc-rf-pat-main">
+                                        <strong id="rfPatientCardName"></strong>
+                                        <span>PID: <span id="rfPatId"></span></span>
+                                    </div>
+                                    <div class="dc-rf-pat-item">
+                                        <span>Age</span>
+                                        <strong id="rfPatAge"></strong>
+                                    </div>
+                                    <div class="dc-rf-pat-item">
+                                        <span>Gender</span>
+                                        <strong id="rfPatGender"></strong>
+                                    </div>
+                                    <div class="dc-rf-pat-item contact">
+                                        <span class="dc-rf-ico phone" aria-hidden="true"></span>
+                                        <strong id="rfPatContact"></strong>
+                                    </div>
+                                    <button type="button" class="dc-rf-icon-btn" id="rfPatientChange" aria-label="Change patient" title="Change patient"><span class="dc-rf-ico x" aria-hidden="true"></span></button>
                                 </div>
 
                             </div>
 
                         </div>
 
-                    </div>
+                    </section>
 
-                    <div class="dc-rf-heading">
+                    <section class="dc-rf-section" aria-labelledby="rfTitle02">
 
-                        <div>
-                            <h4>Select Receiving Hospital *</h4>
-                            <p>Search the directory, filter by city or specialisation, then pick one hospital.</p>
+                        <div class="dc-rf-section-head">
+                            <span class="dc-rf-num" aria-hidden="true">02</span>
+                            <h4 id="rfTitle02">Referral Details</h4>
                         </div>
 
-                        <button type="button" class="dc-rf-button" id="rfAddHospital">Add Hospital</button>
+                        <div class="dc-rf-section-body dc-rf-details-grid">
 
-                    </div>
+                            <div class="dc-rf-field">
+                                <label for="rfSpecialisation">Referral Specialisation <span class="dc-rf-req" aria-hidden="true">*</span></label>
+                                <select id="rfSpecialisation" aria-required="true">
+                                    <option value="">Select specialisation</option>
+                                </select>
+                                <p class="dc-rf-error" id="rfSpecialisationError" hidden></p>
+                            </div>
 
-                    <div class="dc-rf-toolbar">
+                            <div class="dc-rf-field">
+                                <label for="rfReferralType">Referral Type <span class="dc-rf-req" aria-hidden="true">*</span></label>
+                                <select id="rfReferralType" aria-required="true">
+                                    <option value="">Select referral type</option>
+                                </select>
+                                <p class="dc-rf-error" id="rfReferralTypeError" hidden></p>
+                            </div>
 
-                        <div class="dc-rf-form-field">
-                            <label for="rfHospitalSearch">Hospital name</label>
-                            <input type="search" id="rfHospitalSearch" autocomplete="off" placeholder="Search hospitals">
+                            <div class="dc-rf-field">
+                                <label for="rfService">Requested Service <span class="dc-rf-req" aria-hidden="true">*</span></label>
+                                <select id="rfService" aria-required="true">
+                                    <option value="">Select service</option>
+                                </select>
+                                <p class="dc-rf-error" id="rfServiceError" hidden></p>
+                            </div>
+
+                            <div class="dc-rf-field">
+                                <label for="rfDiagnosis">Relevant Diagnosis (ICD-10)</label>
+                                <div class="dc-rf-control end">
+                                    <span class="dc-rf-ico search" aria-hidden="true"></span>
+                                    <input type="text" id="rfDiagnosis" list="rfDiagnosisOptions" maxlength="200" autocomplete="off" placeholder="Search or enter a diagnosis">
+                                </div>
+                                <datalist id="rfDiagnosisOptions"></datalist>
+                            </div>
+
+                            <fieldset class="dc-rf-urgency" id="rfUrgency">
+                                <legend>Urgency <span class="dc-rf-req" aria-hidden="true">*</span></legend>
+                                <div class="dc-rf-urgency-options">
+                                    <label class="dc-rf-urgency-opt routine">
+                                        <input type="radio" name="rfUrgency" value="Routine" checked>
+                                        <span><strong>Routine</strong><small>Within 1–2 weeks</small></span>
+                                    </label>
+                                    <label class="dc-rf-urgency-opt urgent">
+                                        <input type="radio" name="rfUrgency" value="Urgent">
+                                        <span><strong>Urgent</strong><small>Within 3–5 days</small></span>
+                                    </label>
+                                    <label class="dc-rf-urgency-opt emergency">
+                                        <input type="radio" name="rfUrgency" value="Emergency">
+                                        <span><strong>Emergency</strong><small>Immediate attention</small></span>
+                                    </label>
+                                </div>
+                            </fieldset>
+
+                            <div class="dc-rf-field">
+                                <label for="rfReason">Reason for Referral <span class="dc-rf-req" aria-hidden="true">*</span></label>
+                                <textarea id="rfReason" rows="2" maxlength="1000" aria-required="true"></textarea>
+                                <p class="dc-rf-error" id="rfReasonError" hidden></p>
+                            </div>
+
+                            <div class="dc-rf-field">
+                                <label for="rfQuestion">Clinical Question / Requested Action <span class="dc-rf-req" aria-hidden="true">*</span></label>
+                                <textarea id="rfQuestion" rows="2" maxlength="1000" aria-required="true"></textarea>
+                                <p class="dc-rf-error" id="rfQuestionError" hidden></p>
+                            </div>
+
                         </div>
 
-                        <div class="dc-rf-form-field">
-                            <label for="rfCityFilter">City</label>
-                            <select id="rfCityFilter">
-                                <option value="">All cities</option>
-                            </select>
+                    </section>
+
+                    <section class="dc-rf-section" aria-labelledby="rfTitle03">
+
+                        <div class="dc-rf-section-head">
+                            <span class="dc-rf-num" aria-hidden="true">03</span>
+                            <h4 id="rfTitle03">Clinical Handover</h4>
                         </div>
 
-                        <div class="dc-rf-form-field">
-                            <label for="rfSpecFilter">Specialisation</label>
-                            <select id="rfSpecFilter">
-                                <option value="">All specialisations</option>
-                            </select>
+                        <div class="dc-rf-section-body dc-rf-handover">
+
+                            <div class="dc-rf-field">
+                                <label for="rfSummary">Clinical Summary</label>
+                                <textarea id="rfSummary" rows="2" maxlength="2000"></textarea>
+                            </div>
+
+                            <div class="dc-rf-field">
+                                <span class="dc-rf-label" id="rfFilesLabel">Relevant Investigations</span>
+                                <div class="dc-rf-files">
+                                    <span class="dc-rf-file-list" id="rfFileList"></span>
+                                    <button type="button" class="dc-rf-button" id="rfUploadBtn"><span class="dc-rf-ico upload" aria-hidden="true"></span>Upload Reports</button>
+                                    <input type="file" id="rfFiles" accept=".pdf,.jpg,.jpeg,.png" multiple hidden aria-labelledby="rfFilesLabel">
+                                </div>
+                                <p class="dc-rf-error" id="rfFilesError" hidden></p>
+                            </div>
+
                         </div>
 
-                        <button type="button" class="dc-rf-button" id="rfClearFilters">Clear Filters</button>
+                    </section>
 
-                    </div>
+                    <!-- Receiving Hospital / Specialist: hidden for now. Remove "hidden" to restore.
+                         Kept in the page (not commented out) because the script may use these IDs. -->
+                    <section class="dc-rf-section" aria-labelledby="rfTitle04" hidden>
 
-                    <div class="dc-rf-table-wrap">
-                        <table class="dc-rf-table">
-                            <thead>
-                                <tr>
-                                    <th>Hospital Name</th>
-                                    <th>Address</th>
-                                    <th>Specialisations / Services</th>
-                                    <th>Phone Number</th>
-                                    <th>Email Address</th>
-                                    <th class="dc-rf-select-col">Selection</th>
-                                </tr>
-                            </thead>
-                            <tbody id="rfHospitalRows"></tbody>
-                        </table>
-                    </div>
+                        <div class="dc-rf-section-head">
+                            <span class="dc-rf-num" aria-hidden="true">04</span>
+                            <h4 id="rfTitle04">Receiving Hospital / Specialist</h4>
+                        </div>
 
-                    <p class="dc-rf-saved" id="rfHospitalSummary"></p>
+                        <div class="dc-rf-section-body">
 
-                    <p class="dc-rf-error" id="rfHospitalError" hidden></p>
+                            <div class="dc-rf-intro">
+                                <p>Select the receiving hospital and specialist for this referral.</p>
+                                <button type="button" class="dc-rf-button" id="rfAddHospital"><span class="dc-rf-ico plus-square" aria-hidden="true"></span>Add Hospital</button>
+                            </div>
+
+                            <div class="dc-rf-toolbar">
+
+                                <div class="dc-rf-field">
+                                    <label for="rfHospitalSearch">Hospital Name</label>
+                                    <div class="dc-rf-control">
+                                        <span class="dc-rf-ico search" aria-hidden="true"></span>
+                                        <input type="search" id="rfHospitalSearch" autocomplete="off" placeholder="Search hospital">
+                                    </div>
+                                </div>
+
+                                <div class="dc-rf-field">
+                                    <label for="rfCityFilter">City</label>
+                                    <select id="rfCityFilter">
+                                        <option value="">All Cities</option>
+                                    </select>
+                                </div>
+
+                                <div class="dc-rf-field">
+                                    <label for="rfSpecFilter">Specialisation</label>
+                                    <select id="rfSpecFilter">
+                                        <option value="">All Specialisations</option>
+                                    </select>
+                                </div>
+
+                                <button type="button" class="dc-rf-button" id="rfClearFilters"><span class="dc-rf-ico filter" aria-hidden="true"></span>Clear Filters</button>
+
+                            </div>
+
+                            <div class="dc-rf-table-wrap scroll">
+                                <table class="dc-rf-table hospitals stack">
+                                    <thead>
+                                        <tr>
+                                            <th class="dc-rf-select-col">Select</th>
+                                            <th>Hospital Name</th>
+                                            <th>Address</th>
+                                            <th>Specialisations / Services</th>
+                                            <th>Contact</th>
+                                            <th>Availability</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="rfHospitalRows"></tbody>
+                                </table>
+                            </div>
+
+                            <p class="dc-rf-summary" id="rfHospitalSummary"></p>
+
+                            <p class="dc-rf-error" id="rfHospitalError" hidden></p>
+
+                            <label class="dc-rf-consent">
+                                <input type="checkbox" id="rfConsent">
+                                <span>Share relevant clinical notes, investigation reports and current medications with the receiving specialist.</span>
+                            </label>
+
+                            <p class="dc-rf-error" id="rfConsentError" hidden></p>
+
+                        </div>
+
+                    </section>
 
                     <p class="dc-rf-error" id="rfFormError" role="alert" hidden></p>
 
                     <div class="dc-rf-actions">
-                        <button type="button" class="dc-rf-button text" id="rfResetForm">Reset Form</button>
-                        <button type="button" class="dc-rf-button" id="rfSaveDraft">Save Draft</button>
-                        <button type="button" class="dc-rf-button primary" id="rfSubmit">Submit Referral</button>
+                        <button type="button" class="dc-rf-button" id="rfResetForm">Reset Form</button>
+                        <button type="button" class="dc-rf-button" id="rfSaveDraft"><span class="dc-rf-ico save" aria-hidden="true"></span>Save Draft</button>
+                        <button type="button" class="dc-rf-button primary" id="rfSubmit"><span class="dc-rf-ico send" aria-hidden="true"></span>Submit Referral</button>
                     </div>
 
                 </div>
@@ -275,14 +310,12 @@
                 <div class="dc-rf-panel" role="tabpanel" id="rfPanel-records" aria-labelledby="rfTab-records" hidden>
 
                     <div class="dc-rf-heading">
-                        <div>
-                            <h4>Referral Records</h4>
-                            <p>Drafts and submitted referrals. Statuses after submission are local demonstrations only.</p>
-                        </div>
+                        <h4>Referral Records</h4>
+                        <p>Drafts and submitted referrals. Statuses after submission are local demonstrations only.</p>
                     </div>
 
                     <div class="dc-rf-table-wrap">
-                        <table class="dc-rf-table records">
+                        <table class="dc-rf-table records stack">
                             <thead>
                                 <tr>
                                     <th>Referral ID</th>
@@ -320,34 +353,43 @@
 
             <form id="rfHospitalForm" novalidate>
 
-                <div class="dc-rf-form-field">
+                <div class="dc-rf-field">
                     <label for="rfHospName">Hospital Name *</label>
                     <input type="text" id="rfHospName" maxlength="120" autocomplete="off">
                     <p class="dc-rf-error" id="rfHospNameError" hidden></p>
                 </div>
 
-                <div class="dc-rf-form-field">
+                <div class="dc-rf-field">
                     <label for="rfHospAddress">Address *</label>
                     <input type="text" id="rfHospAddress" maxlength="250" autocomplete="off">
                     <p class="dc-rf-error" id="rfHospAddressError" hidden></p>
                 </div>
 
-                <div class="dc-rf-form-field">
+                <div class="dc-rf-field">
                     <label for="rfHospCity">City *</label>
                     <input type="text" id="rfHospCity" maxlength="80" autocomplete="off">
                     <p class="dc-rf-error" id="rfHospCityError" hidden></p>
                 </div>
 
-                <div class="dc-rf-form-field">
+                <div class="dc-rf-field">
                     <label for="rfHospPhone">Phone Number *</label>
                     <input type="tel" id="rfHospPhone" maxlength="20" autocomplete="off" placeholder="e.g. +91 44 4000 1234">
                     <p class="dc-rf-error" id="rfHospPhoneError" hidden></p>
                 </div>
 
-                <div class="dc-rf-form-field">
+                <div class="dc-rf-field">
                     <label for="rfHospEmail">Email Address *</label>
                     <input type="email" id="rfHospEmail" maxlength="120" autocomplete="off" placeholder="name@hospital.com">
                     <p class="dc-rf-error" id="rfHospEmailError" hidden></p>
+                </div>
+
+                <div class="dc-rf-field">
+                    <label for="rfHospAvailability">Availability</label>
+                    <select id="rfHospAvailability">
+                        <option value="Available">Available</option>
+                        <option value="Limited">Limited</option>
+                        <option value="Unavailable">Unavailable</option>
+                    </select>
                 </div>
 
                 <fieldset class="dc-rf-fieldset">
@@ -377,7 +419,7 @@
             <h3 id="rfConfirmTitle"></h3>
             <p class="dc-rf-dialog-sub" id="rfConfirmIntro"></p>
 
-            <dl class="dc-rf-detail-grid two" id="rfConfirmList"></dl>
+            <dl class="dc-rf-detail-grid" id="rfConfirmList"></dl>
 
             <p class="dc-rf-modal-note" id="rfConfirmNote"></p>
 
@@ -418,7 +460,7 @@
             <h3 id="rfViewTitle">Referral Details</h3>
             <p class="dc-rf-dialog-sub" id="rfViewSub"></p>
 
-            <dl class="dc-rf-detail-grid two" id="rfViewList"></dl>
+            <dl class="dc-rf-detail-grid" id="rfViewList"></dl>
 
             <h4 class="dc-rf-subhead">Status History</h4>
             <ol class="dc-rf-history" id="rfViewHistory"></ol>

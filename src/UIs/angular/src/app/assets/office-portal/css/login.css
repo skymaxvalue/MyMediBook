@@ -553,3 +553,19 @@ body{
     }
 
 }
+
+
+
+html {
+    zoom: 0.8;
+}
+
+
+.container {
+    height: auto;
+    min-height: 125vh;
+}
+
+.left-panel {
+    min-height: 125vh;
+}
