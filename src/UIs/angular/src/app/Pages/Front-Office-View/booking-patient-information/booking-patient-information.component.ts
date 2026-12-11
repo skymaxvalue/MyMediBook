@@ -6,6 +6,8 @@ import {
   FormControl,
   ReactiveFormsModule,
   Validators,
+  AbstractControl,
+  ValidationErrors,
 } from "@angular/forms";
 import { Store } from "@ngrx/store";
 import { Actions, ofType } from "@ngrx/effects";
@@ -38,10 +40,13 @@ import { OtpPasswordsFacade } from "../../../Store/Otp-passwords/otp-passwords.f
 import {
   ISearchPatientRequestModel,
   ISearchPatientResponseModel,
+  PatientProfileResult,
 } from "../../../core/Models/common/search-patient.model";
 
 import { SharedPatientSearchComponent } from "../../../shared/Components/shared-patient-search/shared-patient-search.component";
 import { LoadStatus } from "../../../utils/enum/load-status.enum";
+import { PatientSearchRequest } from "../../../core/Models/common/search-patient-profiles.model";
+import { AppointmentFacade } from "../../../Store/Appointments/appointment.facade";
 
 interface Patient {
   id: number | string;
@@ -165,7 +170,7 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
   savedInfoType: "phone" | "email" | null = null;
   savedInfoPatient: Patient | null = null;
 
-  patients$ = this.commonFacade.searchedPatient$;
+  patientProfiles$ = this.commonFacade.searchedpatientsProfiles$;
   isSearching$ = this.commonFacade.patientSearchLoadingStatus$;
   LoadStatus = LoadStatus;
 
@@ -178,7 +183,8 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
     private masterFacade: MasterFacade,
     private otpPasswordsFacade: OtpPasswordsFacade,
     private patientFacade: PatientFacade,
-    private commonFacade: CommonFacade
+    private commonFacade: CommonFacade,
+    private appointmentFacade: AppointmentFacade
   ) {}
 
   get patientDobControl(): FormControl {
@@ -217,7 +223,7 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
       firstName: ["", Validators.required],
       lastName: ["", Validators.required],
       gender: ["", Validators.required],
-      dateOfBirth: ["", Validators.required],
+      dateOfBirth: ["", [Validators.required, this.notFutureDate]],
 
       age: ["", [Validators.required, Validators.min(0)]],
       ageType: ["years", Validators.required],
@@ -388,8 +394,9 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
       });
   }
 
-  searchPatientRequest(payload: ISearchPatientRequestModel): void {
-    this.commonFacade.searchPatient(payload);
+  searchPatientRequest(payload: PatientSearchRequest): void {
+    console.log("searchPatientRequest");
+    this.commonFacade.searchPatientProfiles(payload);
   }
 
   clearPatientSearch(): void {
@@ -400,52 +407,60 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
   }
 
   onSwitchPatientProfile(): void {
-    const payload: ISearchPatientRequestModel = {
-      name: null,
-      dob: null,
-      mobileNo: null,
-      fromDate: null,
-      toDate: null,
-    };
-
-    this.commonFacade.searchPatient(payload);
+    this.clearPatientDetails();
   }
   onPatientTypeChange(type: string): void {
     if (type === "new") {
       this.commonFacade.redirectToPatientRegistration();
     }
   }
-  onPatientSelected(patient: ISearchPatientResponseModel): void {
-    if (!patient) {
-      return;
-    }
+  onProfileSelected(profile: PatientProfileResult): void {
+    if (!profile) return;
+
+    const p = profile as any;
+    const dob = this.toIsoDate(p.dateOfBirth); // "01/20/2005 00:00:00" -> "2005-01-20"
 
     this.patientType = "existing";
+    this.unlockPatientFields(); // in case a previous profile locked them
 
     this.selectedPatient = {
-      id: patient.patientId,
-      patientId: patient.patientId,
-      firstName: patient.firstName ?? "",
-      lastName: patient.lastName ?? "",
-      phone: patient.phoneNumber ?? "",
-      dateOfBirth: patient.dateOfBirth ?? "",
-      gender: patient.gender ?? "",
-      email: patient.email ?? "",
+      id: p.patientId ?? p.profileId,
+      patientId: p.patientId,
+      profileId: p.profileId,
+      firstName: p.firstName ?? "",
+      lastName: p.lastName ?? "",
+      phone: p.phoneNumber ?? "",
+      dateOfBirth: dob,
+      gender: p.gender ?? "",
+      email: p.email ?? "",
     };
 
     this.bookingForm.patchValue({
-      patientType: "existing",
-      patientId: patient.patientId ?? null,
-      profileId: (patient as any).profileId ?? null,
+      patientId: p.patientId ?? null,
+      profileId: p.profileId ?? null,
+      relationTypeId: p.relationTypeId ?? null,
 
-      firstName: patient.firstName ?? "",
-      lastName: patient.lastName ?? "",
-      phone: patient.phoneNumber ?? "",
-      dateOfBirth: patient.dateOfBirth ?? "",
-      gender: patient.gender ?? "",
-      email: patient.email ?? "",
+      firstName: p.firstName ?? "",
+      lastName: p.lastName ?? "",
+      gender: p.gender ?? "",
+      dateOfBirth: dob, // <-- was the old slice(0, 10) line
+      phone: p.phoneNumber ?? "",
+      email: p.email ?? "",
     });
 
+    // No usable DOB: fall back to the age the API sent (age: 21, ageTypeName: "Years")
+    if (!dob && p.age != null) {
+      this.bookingForm.patchValue({
+        age: p.age,
+        ageType: String(p.ageTypeName ?? "")
+          .toLowerCase()
+          .startsWith("month")
+          ? "months"
+          : "years",
+      });
+    }
+
+    this.lockPatientFields();
     this.linkedAccountMessage = "";
   }
 
@@ -463,27 +478,28 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const formData = this.bookingForm.getRawValue();
+    const otpMethod = this.bookingForm.get("otp")?.value;
+    const email = this.bookingForm.get("email")?.value;
 
-    if (formData.otp === "none") {
+    if (otpMethod === "email") {
       this.bookAppointment();
       return;
     }
 
-    // The current OTP request model accepts email only.
-    if (formData.otp === "mobile") {
+    if (otpMethod === "mobile") {
       this.bookingErrorMessage =
         "Mobile OTP verification is not available yet. Please select Email Address or None.";
-
       return;
     }
 
-    if (!formData.email) {
+    if (!email) {
       this.bookingErrorMessage = "Please enter a valid email address.";
       return;
     }
 
     this.otpPasswordsFacade.resetRegister();
+
+    this.appointmentFacade.createAppointment(this.bookingForm.value);
 
     this.otpPasswordsFacade.register$
       .pipe(
@@ -500,7 +516,7 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
         if (state.otpSent) {
           this.router.navigate(["/front-office/otp-verification-for-appointment"], {
             state: {
-              appointmentData: formData,
+              appointmentData: this.bookingForm.value,
               doctor: this.doctor,
               selectedDate: this.selectedDate,
               selectedSlot: this.selectedSlot,
@@ -511,7 +527,7 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
         }
       });
 
-    this.otpPasswordsFacade.requestRegisterOtp(formData.email);
+    this.otpPasswordsFacade.requestRegisterOtp(email);
   }
 
   bookAppointment(): void {
@@ -519,57 +535,55 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
     this.bookingSuccess = false;
     this.bookingFailed = false;
 
-    const formData = this.bookingForm.getRawValue();
-
     const payload = {
-      patientId: formData.patientId ?? 0,
-      profileId: formData.profileId ?? 0,
-      associateId: this.doctor?.associateId,
+      profileId: this.bookingForm.get("profileId")?.value ?? 0,
+      associateId: this.doctor?.associateId ?? 0,
       slotId: this.selectedSlot?.slotId ?? 0,
 
-      firstName: formData.firstName,
-      lastName: formData.lastName,
+      firstName: this.bookingForm.get("firstName")?.value,
+      lastName: this.bookingForm.get("lastName")?.value,
 
-      age: Number(formData.age),
-      ageTypeId: Number(formData.ageTypeId ?? 0),
+      age: Number(this.bookingForm.get("age")?.value ?? 0),
+      ageTypeId: Number(this.bookingForm.get("ageTypeId")?.value ?? 0),
 
-      dateOfBirth: formData.dateOfBirth,
+      dateOfBirth: this.bookingForm.get("dateOfBirth")?.value,
 
-      email: formData.email,
-      gender: formData.gender,
-      phone: formData.phone,
+      email: this.bookingForm.get("email")?.value,
+      gender: this.bookingForm.get("gender")?.value,
+      phone: this.bookingForm.get("phone")?.value,
 
-      relationTypeId: Number(formData.relationTypeId ?? 0),
+      relationTypeId: Number(this.bookingForm.get("relationTypeId")?.value ?? 0),
 
-      visitPurpose: formData.visitPurpose,
-      visitType: formData.visitType,
+      visitPurposeId: Number(this.bookingForm.get("visitPurpose")?.value ?? 0),
 
-      otpMethod: formData.otp,
+      visitTypeId: Number(this.bookingForm.get("visitType")?.value ?? 0),
+
+      otpMethod: this.bookingForm.get("otp")?.value,
 
       insuranceData: {
-        provider: this.insuranceForm.value.provider ?? "",
-        policy: this.insuranceForm.value.policy ?? "",
-        groupId: this.insuranceForm.value.groupId ?? "",
-        holderName: this.insuranceForm.value.holderName ?? "",
-        address: this.insuranceForm.value.address ?? "",
+        provider: this.insuranceForm.get("provider")?.value ?? "",
+        policy: this.insuranceForm.get("policy")?.value ?? "",
+        groupId: this.insuranceForm.get("groupId")?.value ?? "",
+        holderName: this.insuranceForm.get("holderName")?.value ?? "",
+        address: this.insuranceForm.get("address")?.value ?? "",
       },
 
       paymentData: {
-        paymentType: this.paymentForm.value.paymentType ?? "",
-        cardHolder: this.paymentForm.value.cardHolder ?? "",
-        cardNumber: this.paymentForm.value.cardNumber ?? "",
-        expiry: this.paymentForm.value.expiry ?? "",
+        paymentType: this.paymentForm.get("paymentType")?.value ?? "",
+        cardHolder: this.paymentForm.get("cardHolder")?.value ?? "",
+        cardNumber: this.paymentForm.get("cardNumber")?.value ?? "",
+        expiry: this.paymentForm.get("expiry")?.value ?? "",
       },
 
-      insurance: formData.insurance === "yes",
+      insurance: this.bookingForm.get("insurance")?.value === "yes",
 
-      createdBy: "current-user",
+      createdBy: this.user?.refId?.toString() ?? "current-user",
       associateRole: "Doctor",
     };
 
     console.log("BOOK APPOINTMENT PAYLOAD:", payload);
 
-    this.store.dispatch(createAppointment({ appointment: payload }));
+    this.appointmentFacade.createAppointment(payload);
   }
 
   private setupAppointmentResultSubscription(): void {
@@ -722,20 +736,6 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
 
   private setupFormSubscriptions(): void {
     this.bookingForm
-      .get("patientType")
-      ?.valueChanges.pipe(takeUntil(this.destroy$))
-      .subscribe((value) => {
-        this.patientType = value;
-
-        if (value === "existing") {
-          this.openSelectPatientModal();
-        } else {
-          this.clearPatientDetails();
-          this.closeSelectPatientModal();
-        }
-      });
-
-    this.bookingForm
       .get("sameAsPresentAddress")
       ?.valueChanges.pipe(takeUntil(this.destroy$))
       .subscribe((checked) => {
@@ -760,6 +760,10 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
       .subscribe((value) => {
         this.accountHolder = value;
       });
+    this.bookingForm
+      .get("dateOfBirth")
+      ?.valueChanges.pipe(takeUntil(this.destroy$))
+      .subscribe((dob: string | null) => this.updateAgeFromDob(dob));
   }
 
   // =====================================================
@@ -1088,19 +1092,19 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
   // =====================================================
 
   clearPatientDetails(): void {
+    this.unlockPatientFields();
     this.selectedPatient = null;
 
     this.bookingForm.patchValue({
       patientId: null,
       profileId: null,
-
+      relationTypeId: null,
       firstName: "",
       lastName: "",
       gender: "",
       dateOfBirth: "",
       age: "",
       ageType: "years",
-
       phone: "",
       email: "",
     });
@@ -1144,6 +1148,89 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
     return !!(control && control.invalid && (control.touched || control.dirty));
   }
 
+  private readonly patientDetailFields = [
+    "firstName",
+    "lastName",
+    "gender",
+    "dateOfBirth",
+    "age",
+    "ageType",
+  ];
+
+  // ---- validator (class property, so it exists before createForms runs) ----
+  private notFutureDate = (control: AbstractControl): ValidationErrors | null => {
+    const value = control.value as string;
+    return value && value > this.todayIso ? { futureDate: true } : null;
+  };
+
+  get todayIso(): string {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  isLocked(controlName: string): boolean {
+    return !!this.bookingForm.get(controlName)?.disabled;
+  }
+
+  private calculateAge(dob: string): { age: number; ageType: "years" | "months" } | null {
+    const [y, m, d] = dob.split("-").map(Number);
+    if (!y || !m || !d) return null;
+
+    const today = new Date();
+    if (new Date(y, m - 1, d) > today) return null;
+
+    let months = (today.getFullYear() - y) * 12 + (today.getMonth() - (m - 1));
+    if (today.getDate() < d) months--;
+    months = Math.max(months, 0);
+
+    // under 12 months shows in months, like the Year(s)/Month(s) toggle expects
+    return months < 12
+      ? { age: months, ageType: "months" }
+      : { age: Math.floor(months / 12), ageType: "years" };
+  }
+
+  private updateAgeFromDob(dob: string | null): void {
+    const result = dob ? this.calculateAge(dob) : null;
+
+    this.bookingForm.patchValue(result ?? { age: "" }, { emitEvent: false });
+  }
+
+  private lockPatientFields(): void {
+    const isFilled = (v: unknown) => v !== "" && v !== null && v !== undefined;
+    const hasAge = isFilled(this.bookingForm.get("age")?.value);
+
+    this.patientDetailFields.forEach((name) => {
+      const control = this.bookingForm.get(name);
+      if (!control) return;
+
+      const shouldLock = name === "ageType" ? hasAge : isFilled(control.value);
+      if (shouldLock) control.disable({ emitEvent: false });
+    });
+  }
+
+  private unlockPatientFields(): void {
+    this.patientDetailFields.forEach((name) =>
+      this.bookingForm.get(name)?.enable({ emitEvent: false })
+    );
+  }
+
+  private toIsoDate(value: unknown): string {
+    if (!value) return "";
+    const s = String(value).trim();
+
+    // ISO: 2005-01-20 or 2005-01-20T00:00:00
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+
+    // API format: MM/dd/yyyy [HH:mm:ss]
+    const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) {
+      const [, mm, dd, yyyy] = m;
+      return `${yyyy}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`;
+    }
+
+    return "";
+  }
   // =====================================================
   // DESTROY
   // =====================================================

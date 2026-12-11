@@ -7,6 +7,9 @@ export const selectCommonState = createFeatureSelector<CommonState>("common");
 export const selectSearchedPatientList = createSelector(selectCommonState, (state) => {
   return state.patientDetails ?? [];
 });
+export const selectSearchPatientProfiles = createSelector(selectCommonState, (state) => {
+  return state.searchPatientProfiles ?? [];
+});
 export const selectSearchByFromDate = createSelector(
   selectCommonState,
   (state) => state.searchByFromDate

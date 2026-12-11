@@ -2928,3 +2928,14 @@ textarea {
     transform: translateY(0) scale(1);
   }
 }
+input.field-locked,
+select.field-locked {
+  background: #f8fafc;
+  color: #5d6b82;
+  cursor: not-allowed;
+}
+
+.mobile-radio-group.field-locked {
+  opacity: 0.6;
+  pointer-events: none;
+}

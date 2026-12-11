@@ -24,10 +24,10 @@ export class AppointmentEffects {
       ofType(AppointmentActions.createAppointment),
 
       mergeMap((action) =>
-        this.appointmentService.createAppointment(action.appointment).pipe(
-          map((response: any) =>
+        this.appointmentService.createAppointment(action.payload).pipe(
+          map((response) =>
             AppointmentActions.createAppointmentSuccess({
-              appointment: response.data,
+              response,
             })
           ),
 

@@ -6,10 +6,12 @@ import {
   IPatientAccountSearchRequestModel,
   ISearchPatientRequestModel,
 } from "../../core/Models/common/search-patient.model";
+import { PatientSearchRequest } from "../../core/Models/common/search-patient-profiles.model";
 
 @Injectable({ providedIn: "root" })
 export class CommonFacade {
   searchedPatient$ = this.store.pipe(select(S.selectSearchedPatientList));
+  searchedpatientsProfiles$ = this.store.pipe(select(S.selectSearchPatientProfiles))
   patientSearchLoadingStatus$ = this.store.pipe(select(S.selectLoadStatus));
   searchPatientAccount$ = this.store.pipe(select(S.selectPatientAccountResults));
 
@@ -17,6 +19,9 @@ export class CommonFacade {
 
   searchPatient(payload: ISearchPatientRequestModel) {
     this.store.dispatch(A.searchPatients({ payload }));
+  }
+  searchPatientProfiles(payload: PatientSearchRequest) {
+    this.store.dispatch(A.searchPatientProfiles({ payload }));
   }
   searchByFromAndEndDate(fromDate: string, endDate: string) {
     this.store.dispatch(A.searchByFromAndEndDate({ fromDate, endDate }));

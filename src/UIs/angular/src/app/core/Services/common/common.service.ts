@@ -8,6 +8,7 @@ import {
   IPatientAccountSearchResponseModel,
   ISearchPatientRequestModel,
 } from "../../Models/common/search-patient.model";
+import { PatientSearchRequest } from "../../Models/common/search-patient-profiles.model";
 @Injectable({ providedIn: "root" })
 export class CommonService {
   private http = inject(HttpClient);
@@ -16,6 +17,16 @@ export class CommonService {
   searchPatients(payload: ISearchPatientRequestModel): Observable<any> {
     return this.http
       .post<any>(`${this.apiUrl}${PatientApiEndPoint.SEARCH_PATIENT_REQUEST}`, payload)
+      .pipe(
+        map((resp) => {
+          return resp.data;
+        })
+      );
+  }
+
+  searchPatientProfiles(payload: PatientSearchRequest): Observable<any> {
+    return this.http
+      .post<any>(`${this.apiUrl}${PatientApiEndPoint.SEARCH_PATIENT_PROFILES_REQUEST}`, payload)
       .pipe(
         map((resp) => {
           return resp.data;

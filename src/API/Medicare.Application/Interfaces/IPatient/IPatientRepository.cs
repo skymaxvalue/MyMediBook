@@ -14,6 +14,7 @@ namespace Medicare.Application.Interfaces.IPatient
         Task<List<PatientListResponseModel>> GetPatientListByReceptionsistIdAsync(int receptionistId);
         Task<PatientProfileModel> GetPatientProfileByProfileIdAsync(int profileId);
         Task<List<SearchPatientResponseModel>> SearchPatientInAppointmentsAsync(SearchPatientProfileRequestModel model);
+        Task<List<SearchPatientResponseModel>> SearchPatientProfilesAsync(SearchPatientProfileRequestModel model);
         Task<List<PatientAccountSearchResult>> SearchPatientAccountAsync(SearchPatientAccountRequestModel model);
         Task<List<PatientEnrollmentModel>> GetEnrollmentsAsync(Guid userId);
         Task<EnrollPatientResponse> EnrollPatientInHospital(int hospitalId, string userId);

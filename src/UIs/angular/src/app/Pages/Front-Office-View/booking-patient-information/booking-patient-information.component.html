@@ -28,13 +28,13 @@
             aria-label="Patient type"
           >
             <label class="check-card">
-              <input type="radio" name="patientType" value="existing" checked="" />
+              <input type="radio" formControlName="patientType" value="existing" />
               Existing Patient
             </label>
             <label class="check-card">
               <input
                 type="radio"
-                name="patientType"
+                formControlName="patientType"
                 value="new"
                 (change)="onPatientTypeChange('new')"
               />
@@ -46,11 +46,11 @@
         @if (bookingForm.get("patientType")?.value === "existing") {
           <app-shared-patient-search
             title="Select Patient Profile"
-            [patients]="(patients$ | async) ?? []"
+            [patientProfiles]="(patientProfiles$ | async) ?? []"
             [loading]="(isSearching$ | async) ?? LoadStatus.NotLoaded"
             (searchRequested)="searchPatientRequest($event)"
             (clearRequested)="clearPatientSearch()"
-            (patientSelected)="onPatientSelected($event)"
+            (profileSelected)="onProfileSelected($event)"
             (switchProfile)="onSwitchPatientProfile()"
           ></app-shared-patient-search>
         }
@@ -71,35 +71,43 @@
 
           <div class="detail-grid patient-details-grid">
             <div class="field-pair">
-              <label> First Name <span class="req">*</span> </label>
-
+              <label>First Name <span class="req">*</span></label>
               <input
                 type="text"
                 formControlName="firstName"
                 placeholder="Enter patient first name"
-                [disabled]="true"
+                [class.field-locked]="isLocked('firstName')"
+                [attr.title]="
+                  isLocked('firstName') ? 'Filled from the selected patient profile' : null
+                "
               />
-
               @if (isInvalid("firstName")) {
                 <small class="error">First name is required.</small>
               }
             </div>
 
             <div class="field-pair">
-              <label> Last Name <span class="req">*</span> </label>
-
+              <label>Last Name <span class="req">*</span></label>
               <input
                 type="text"
                 formControlName="lastName"
                 placeholder="Enter patient last name"
-                [disabled]="true"
+                [class.field-locked]="isLocked('lastName')"
+                [attr.title]="
+                  isLocked('lastName') ? 'Filled from the selected patient profile' : null
+                "
               />
             </div>
 
             <div class="field-pair">
-              <label> Gender <span class="req">*</span> </label>
-
-              <select formControlName="gender" [disabled]="true">
+              <label>Gender <span class="req">*</span></label>
+              <select
+                formControlName="gender"
+                [class.field-locked]="isLocked('gender')"
+                [attr.title]="
+                  isLocked('gender') ? 'Filled from the selected patient profile' : null
+                "
+              >
                 <option value="">Select patient gender</option>
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
@@ -107,28 +115,45 @@
             </div>
 
             <div class="field-pair">
-              <label> Date Of Birth <span class="req">*</span> </label>
-
-              <input type="date" formControlName="dateOfBirth" [disabled]="true" />
+              <label>Date Of Birth <span class="req">*</span></label>
+              <input
+                type="date"
+                formControlName="dateOfBirth"
+                [max]="todayIso"
+                [class.field-locked]="isLocked('dateOfBirth')"
+                [attr.title]="
+                  isLocked('dateOfBirth') ? 'Filled from the selected patient profile' : null
+                "
+              />
+              @if (bookingForm.get("dateOfBirth")?.errors?.["futureDate"]) {
+                <small class="error">Date of birth cannot be in the future.</small>
+              }
             </div>
 
             <div class="field-pair">
-              <label> Age <span class="req">*</span> </label>
-
-              <input type="number" formControlName="age" placeholder="Enter age" [disabled]="true" />
+              <label>Age <span class="req">*</span></label>
+              <input
+                type="number"
+                formControlName="age"
+                placeholder="Enter age"
+                [readOnly]="!!bookingForm.get('dateOfBirth')?.value"
+                [class.field-locked]="isLocked('age') || !!bookingForm.get('dateOfBirth')?.value"
+                [attr.title]="isLocked('age') ? 'Filled from the selected patient profile' : null"
+              />
             </div>
 
             <div class="field-pair age-type-pair">
               <label>Age Type</label>
-
-              <div class="mobile-radio-group age-type-group">
+              <div
+                class="mobile-radio-group age-type-group"
+                [class.field-locked]="isLocked('ageType')"
+              >
                 <label class="radio-item">
-                  <input type="radio" formControlName="ageType" value="years" [disabled]="true"/>
+                  <input type="radio" formControlName="ageType" value="years" />
                   <span>Year(s)</span>
                 </label>
-
                 <label class="radio-item">
-                  <input type="radio" formControlName="ageType" value="months" [disabled]="true"/>
+                  <input type="radio" formControlName="ageType" value="months" />
                   <span>Month(s)</span>
                 </label>
               </div>
@@ -152,13 +177,21 @@
                 formControlName="phone"
                 placeholder="Enter Mobile Number"
                 maxlength="10"
+                [class.field-locked]="isLocked('phone')"
+                [attr.title]="isLocked('phone') ? 'Filled from the selected patient profile' : null"
               />
             </div>
 
             <div class="field-pair">
               <label> Email Address <span class="req">*</span> </label>
 
-              <input type="email" formControlName="email" placeholder="Enter email address" />
+              <input
+                type="email"
+                formControlName="email"
+                placeholder="Enter email address"
+                [class.field-locked]="isLocked('email')"
+                [attr.title]="isLocked('email') ? 'Filled from the selected patient profile' : null"
+              />
             </div>
           </div>
         </section>
@@ -177,6 +210,19 @@
 
               <textarea formControlName="address" placeholder="Enter present address"></textarea>
 
+              <div class="field-pair">
+                <label> Country <span class="req">*</span> </label>
+
+                <select formControlName="permanentCountry" (change)="onCountryChange($event)">
+                  <option value="">Select Country</option>
+
+                  @for (contry of countries; track contry.countryId) {
+                    <option [value]="contry.countryId">
+                      {{ contry.countryName }}
+                    </option>
+                  }
+                </select>
+              </div>
               <div class="address-subfields">
                 <div class="field-pair">
                   <label>State <span class="req">*</span></label>
@@ -235,20 +281,6 @@
                     formControlName="permanentAddress"
                     placeholder="Enter permanent address"
                   ></textarea>
-                </div>
-
-                <div class="field-pair">
-                  <label> Country <span class="req">*</span> </label>
-
-                  <select formControlName="permanentCountry" (change)="onCountryChange($event)">
-                    <option value="">Select Country</option>
-
-                    @for (contry of countries; track contry.countryId) {
-                      <option [value]="contry.countryId">
-                        {{ contry.countryName }}
-                      </option>
-                    }
-                  </select>
                 </div>
               </div>
 
@@ -364,22 +396,6 @@
             </div>
           </div>
         </section>
-
-        @if (bookingErrorMessage) {
-          <div class="error" role="alert">
-            {{ bookingErrorMessage }}
-          </div>
-        }
-
-        @if (bookingSuccess) {
-          <div class="success-badge" role="status">Appointment booked successfully.</div>
-        }
-
-        @if (bookingFailed) {
-          <div class="error" role="alert">
-            {{ bookingErrorMessage || "Appointment booking failed. Please try again." }}
-          </div>
-        }
 
         <!-- FORM ACTIONS -->
         <div class="form-actions">

@@ -13,7 +13,11 @@ export class AppointmentFacade {
   doctorAppointmentQueueList$ = this.store.pipe(
     select(AppointmentSelectors.selectDoctorAppointmentQueueList)
   );
+  selectedSlotId$ = this.store.pipe(select(AppointmentSelectors.selectedSlotId));
 
+  createAppointment(payload: any) {
+    this.store.dispatch(AppointmentActions.createAppointment({ payload }));
+  }
   getDoctorAppointmentQueueList(payload: ListRequestModel) {
     this.store.dispatch(AppointmentActions.GetDoctorAppointmentQueueList({ payload }));
   }
@@ -22,5 +26,8 @@ export class AppointmentFacade {
   }
   redirectToAppointmentCheckInsPage(doctorId: number) {
     this.store.dispatch(AppointmentActions.redirectToAppointmentCheckIns({ doctorId }));
+  }
+  setSelectedSlotId(slotId: number) {
+    this.store.dispatch(AppointmentActions.SetSelectedSlotId({ slotId }));
   }
 }

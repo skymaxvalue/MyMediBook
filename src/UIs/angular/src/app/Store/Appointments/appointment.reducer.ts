@@ -28,6 +28,7 @@ export interface AppointmentState {
   selectedAppointmentId: number;
   selectedDoctorId: number;
   doctorAppointmentsQueue: AppointmentDetailModel[];
+  selectedSlotId: number;
 }
 
 export const AppointmentState: AppointmentState = {
@@ -51,6 +52,7 @@ export const AppointmentState: AppointmentState = {
   selectedAppointmentId: 0,
   selectedDoctorId: 0,
   doctorAppointmentsQueue: [],
+  selectedSlotId: 0,
 };
 
 export const reducer = createReducer(
@@ -62,16 +64,16 @@ export const reducer = createReducer(
     error: null,
   })),
 
-  on(AppointmentActions.createAppointmentSuccess, (state, action) => ({
+  on(AppointmentActions.createAppointmentSuccess, (state, { response }) => ({
     ...state,
     isLoading: false,
-    appointment: action.appointment,
+    appointment: response,
   })),
 
-  on(AppointmentActions.createAppointmentFailure, (state, action) => ({
+  on(AppointmentActions.createAppointmentFailure, (state, { error }) => ({
     ...state,
     isLoading: false,
-    error: action.error,
+    error: error,
   })),
   on(AppointmentActions.getAgeType, (state) => ({
     ...state,
@@ -318,6 +320,15 @@ export const reducer = createReducer(
   on(AppointmentActions.redirectToAppointmentCheckIns, (state, { doctorId }) => ({
     ...state,
     isLoading: false,
+  })),
+
+  on(AppointmentActions.SetSelectedSlotId, (state, { slotId }) => ({
+    ...state,
+    selectedSlotId: slotId,
+  })),
+  on(AppointmentActions.ClearSlotId, (state) => ({
+    ...state,
+    selectedSlotId: 0,
   }))
 );
 

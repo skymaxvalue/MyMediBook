@@ -498,7 +498,7 @@ namespace Medicare.DAL.Persistence.Repositories
                         <table style='width:100%;border-collapse:collapse;margin:20px 0;'>
                           <tr><td style='padding:10px;font-weight:bold;'>Patient</td><td style='padding:10px;'>{model.FirstName} {model.LastName}</td></tr>
                           <tr><td style='padding:10px;font-weight:bold;'>Profile ID</td><td style='padding:10px;'>{returnData.ProfileId}</td></tr>
-                          <tr><td style='padding:10px;font-weight:bold;'>Reference No.</td><td style='padding:10px;'>{returnData.ResponseId}</td></tr>
+                          <tr><td style='padding:10px;font-weight:bold;'>Reference No.</td><td style='padding:10px;'>{returnData.PatientRefNo}</td></tr>
                         </table>
                         <p style='color:#666;font-size:13px;'>If you did not expect this, please contact MediBook support.</p>
                       </div>
@@ -506,9 +506,9 @@ namespace Medicare.DAL.Persistence.Repositories
                     """,
                     IsHtml = true
                 };
-                //bool emailStatus = await _emailService.SendEmailAsync(email);
-                //if (!emailStatus)
-                //    returnData.ResponseMessage = "Profile registered, but the notification email could not be sent.";
+                bool emailStatus = await _emailService.SendEmailAsync(email);
+                if (!emailStatus)
+                    returnData.ResponseMessage = "Profile registered, but the notification email could not be sent.";
             }
             catch (Exception ex)
             {

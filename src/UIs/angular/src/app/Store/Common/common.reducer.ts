@@ -5,6 +5,7 @@ import {
   ISearchPatientResponseModel,
 } from "../../core/Models/common/search-patient.model";
 import { LoadStatus } from "../../utils/enum/load-status.enum";
+import { PatientProfileResult } from "../../core/Models/common/search-patient-profiles.model";
 
 export const COMMON_FEATURE_KEY = "common";
 
@@ -18,6 +19,7 @@ export interface CommonState {
   searchByDob: string;
   searchByPhoneNumber: number;
   searchPatientAccount: IPatientAccountSearchResponseModel[];
+  searchPatientProfiles: PatientProfileResult[];
 }
 
 export const initialState: CommonState = {
@@ -30,6 +32,7 @@ export const initialState: CommonState = {
   searchByDob: "",
   searchByPhoneNumber: 0,
   searchPatientAccount: [],
+  searchPatientProfiles: [],
 };
 
 export const reducer = createReducer(
@@ -95,9 +98,22 @@ export const reducer = createReducer(
 
   on(A.searchPatientAccountFailure, (state, { error }) => ({
     ...state,
-    results: [],
+    searchPatientProfiles: [],
     loading: LoadStatus.NotLoaded,
     error,
+  })),
+
+  on(A.searchPatientProfiles, (s) => ({ ...s, loading: LoadStatus.Loading, error: null })),
+  on(A.searchPatientProfilesSuccess, (s, { response }) => ({
+    ...s,
+    loading: LoadStatus.Loaded,
+    searchPatientProfiles: response,
+  })),
+  on(A.searchPatientProfilesFailure, (s, { error }) => ({
+    ...s,
+    loading: LoadStatus.NotLoaded,
+    searchPatientProfiles: [],
+    error: error,
   })),
 
   on(A.clearPatientAccountSearch, () => initialState)

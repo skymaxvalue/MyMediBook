@@ -39,6 +39,7 @@ export const PatientApiEndPoint = {
   GET_PROFILE_BASED_ON_PROFILEID: "Patient/GetPatientProfileByProfileId",
   GET_PATIENT_PROFILE_BY_ID: "Patient/GetPatientById/",
   SEARCH_PATIENT_REQUEST: "Patient/SearchPatientInAppointments",
+  SEARCH_PATIENT_PROFILES_REQUEST: "Patient/SearchPatientProfiles",
   SEARCH_PATIENT_ACCOUNT_REQUEST: "Patient/SearchPatientAccounts",
   GET_PATIENT_LIST_FOR_RECEPTIONIST: "Patient/Receptionist/GetPatientListById/",
   SWITCH_HOSPITAL: "Patient/SwitchHospital",

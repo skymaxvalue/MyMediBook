@@ -2,7 +2,11 @@ import { Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { map, Observable } from "rxjs";
 import { environment } from "src/environments/environment";
-import { AppointmentApiEndPoint, DashboardEndPoints, MasterEndPoints } from "../../../utils/API/ApiEndPoints";
+import {
+  AppointmentApiEndPoint,
+  DashboardEndPoints,
+  MasterEndPoints,
+} from "../../../utils/API/ApiEndPoints";
 import {
   UpdateAppointmentCheckInRequestModel,
   UpdateConsultationStatusRequestModel,
@@ -19,10 +23,13 @@ export class AppointmentService {
   constructor(private http: HttpClient) {}
 
   createAppointment(appointment: AppointmentRequestModel): Observable<any> {
-    return this.http.post(
-      `${this.apiUrl}${AppointmentApiEndPoint.CREATE_APPOINTMENT}`,
-      appointment
-    );
+    return this.http
+      .post<any>(`${this.apiUrl}${AppointmentApiEndPoint.CREATE_APPOINTMENT}`, appointment)
+      .pipe(
+        map((resp) => {
+          return resp.data;
+        })
+      );
   }
   getAgeType() {
     return this.http.get(`${this.apiUrl}${MasterEndPoints.GET_AGE_TYPE}`);

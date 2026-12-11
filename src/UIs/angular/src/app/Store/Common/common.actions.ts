@@ -5,6 +5,7 @@ import {
   ISearchPatientRequestModel,
   ISearchPatientResponseModel,
 } from "../../core/Models/common/search-patient.model";
+import { PatientProfileResult, PatientSearchRequest } from "../../core/Models/common/search-patient-profiles.model";
 
 export const searchByFromAndEndDate = createAction(
   "[Common] Select Filter By From And End Date",
@@ -28,6 +29,19 @@ export const searchPatientsSuccess = createAction(
 export const searchPatientsFailure = createAction(
   "[Common] Search Patients Failure",
   props<{ error: any }>()
+);
+
+export const searchPatientProfiles = createAction(
+  "[Patient Search] Search",
+  props<{ payload: PatientSearchRequest }>()
+);
+export const searchPatientProfilesSuccess = createAction(
+  "[Patient Search] Success",
+  props<{ response: PatientProfileResult[] }>()
+);
+export const searchPatientProfilesFailure = createAction(
+  "[Patient Search] Failure",
+  props<{ error: string }>()
 );
 
 export const searchPatientAccount = createAction(

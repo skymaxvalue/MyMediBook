@@ -81,3 +81,8 @@ export const selectFilteredCheckInAppointments = createSelector(
     });
   }
 );
+
+export const selectedSlotId = createSelector(
+  selectAppointmentState,
+  (state) => state.selectedSlotId ?? 0
+);
