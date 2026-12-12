@@ -11,7 +11,10 @@ import {
   UpdateAppointmentCheckInRequestModel,
   UpdateConsultationStatusRequestModel,
 } from "../../Models/update-appointment-status.model";
-import { AppointmentRequestModel } from "../../Models/appointment/appointment.model";
+import {
+  AppointmentRequestModel,
+  ReceptionistAppointmentRequestModel,
+} from "../../Models/appointment/appointment.model";
 import { ListRequestModel } from "../../Models/list-request.model";
 
 @Injectable({
@@ -31,6 +34,12 @@ export class AppointmentService {
         })
       );
   }
+  createAppointmentByReceptionist(payload: ReceptionistAppointmentRequestModel): Observable<any> {
+    return this.http
+      .post<any>(`${this.apiUrl}${AppointmentApiEndPoint.CREATE_APPOINTMENT_BY_RECEPTIONIST}`, payload)
+      .pipe(map((resp) => resp.data));
+  }
+
   getAgeType() {
     return this.http.get(`${this.apiUrl}${MasterEndPoints.GET_AGE_TYPE}`);
   }

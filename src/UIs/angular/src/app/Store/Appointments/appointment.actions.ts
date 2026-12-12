@@ -2,7 +2,10 @@ import { createAction, props } from "@ngrx/store";
 import { ListRequestModel } from "../../core/Models/list-request.model";
 import { AppointmentDetailModel } from "./../../core/Models/appointment/appointment-detail.model";
 import { UpdateConsultationStatusRequestModel } from "../../core/Models/update-appointment-status.model";
-import { AppointmentRequestModel } from "../../core/Models/appointment/appointment.model";
+import {
+  AppointmentRequestModel,
+  ReceptionistAppointmentRequestModel,
+} from "../../core/Models/appointment/appointment.model";
 
 export const createAppointment = createAction(
   "[Appointment] Create Appointment",
@@ -18,6 +21,21 @@ export const createAppointmentFailure = createAction(
   "[Appointment] Create Appointment Failure",
   props<{ error: string }>()
 );
+export const createAppointmentByReceptionist = createAction(
+  "[Appointment] Create Appointment By Receptionist",
+  props<{ payload: ReceptionistAppointmentRequestModel }>()
+);
+
+export const createAppointmentByReceptionistSuccess = createAction(
+  "[Appointment] Create Appointment By Receptionist Success",
+  props<{ response: any }>()
+);
+
+export const createAppointmentByReceptionistFailure = createAction(
+  "[Appointment] Create Appointment By Receptionist Failure",
+  props<{ error: string }>()
+);
+
 export const getAgeType = createAction("[AgeType] get age type");
 
 export const getAgeTypeSuccess = createAction(

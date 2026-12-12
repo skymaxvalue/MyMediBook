@@ -3,7 +3,7 @@ import { Actions, createEffect, ofType } from "@ngrx/effects";
 import * as AppointmentActions from "./appointment.actions";
 import * as AssociateActions from "../Associate/associate.actions";
 import { AppointmentService } from "../../core/Services/appointment/appointment.service";
-import { catchError, map, mergeMap, of, switchMap, tap } from "rxjs";
+import { catchError, exhaustMap, map, mergeMap, of, switchMap, tap } from "rxjs";
 import { ConfirmCheckInDialogComponent } from "../../Pages/Front-Office-View/patient-check-in/confirm-check-in-dialog/confirm-check-in-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { UpdateAppointmentCheckInRequestModel } from "../../core/Models/update-appointment-status.model";
@@ -42,6 +42,24 @@ export class AppointmentEffects {
       )
     )
   );
+  createAppointmentByReceptionist$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(AppointmentActions.createAppointmentByReceptionist),
+      exhaustMap((action) =>
+        this.appointmentService.createAppointmentByReceptionist(action.payload).pipe(
+          map((response) => AppointmentActions.createAppointmentByReceptionistSuccess({ response })),
+          catchError((error) =>
+            of(
+              AppointmentActions.createAppointmentByReceptionistFailure({
+                error: apiErrorMessage(error, "Appointment booking failed. Please try again."),
+              })
+            )
+          )
+        )
+      )
+    )
+  );
+
   getAgeType$ = createEffect(() =>
     this.actions$.pipe(
       ofType(AppointmentActions.getAgeType),
@@ -453,5 +471,15 @@ export class AppointmentEffects {
         );
       })
     )
+  );
+}
+
+/** The API returns failures as 400 with the reason in statusMessage (see BaseApiController.HandleResponse). */
+function apiErrorMessage(error: any, fallback: string): string {
+  return (
+    error?.error?.statusMessage ||
+    error?.error?.data?.responseMessage ||
+    error?.error?.responseMessage ||
+    fallback
   );
 }

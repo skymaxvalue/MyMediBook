@@ -27,10 +27,11 @@ import { getPatientListForReceptionist } from "src/app/Store/Patient/patient.act
 import { selectPatientListForReceptionist } from "src/app/Store/Patient/patient.selectors";
 
 import {
-  createAppointment,
-  createAppointmentSuccess,
-  createAppointmentFailure,
-} from "src/app/Store/Appointments/appointment.actions";
+  requestOtpFailure,
+  requestOtpSuccess,
+} from "src/app/Store/Otp-passwords/otp-passwords.actions";
+import { OtpPurpose } from "../../../core/Models/common/otp.model";
+import { ReceptionistAppointmentRequestModel } from "../../../core/Models/appointment/appointment.model";
 
 import { MasterFacade } from "../../../Store/Master/master.facade";
 import { PatientFacade } from "../../../Store/Patient/patient.facade";
@@ -47,6 +48,7 @@ import { SharedPatientSearchComponent } from "../../../shared/Components/shared-
 import { LoadStatus } from "../../../utils/enum/load-status.enum";
 import { PatientSearchRequest } from "../../../core/Models/common/search-patient-profiles.model";
 import { AppointmentFacade } from "../../../Store/Appointments/appointment.facade";
+import { IStatusCategory, IStatusMaster } from "../../../core/Models/master/status-master.model";
 
 interface Patient {
   id: number | string;
@@ -114,6 +116,10 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
 
   patientType: "existing" | "new" = "existing";
 
+  // Visit options from the master status-key list
+  visitPurposes: IStatusMaster[] = [];
+  visitTypes: IStatusMaster[] = [];
+
   // Address data
   states: any[] = [];
   countries: any[] = [];
@@ -130,13 +136,13 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
   bookingSuccess = false;
   bookingFailed = false;
   bookingErrorMessage = "";
+  bookingInProgress = false;
+  // Slot chosen on the doctor availability page (kept in the store when this page is opened by route)
+  private storeSlotId = 0;
 
-  // OTP state
-  appointmentOtpModal = false;
-  appointmentOtp = "";
-  appointmentOtpError = "";
-  appointmentOtpTimeRemaining = 60;
-  private appointmentOtpTimer?: ReturnType<typeof setInterval>;
+  // Email OTP for the booking: sent from here, verified on the OTP page, which then books
+  appointmentOtpSending = false;
+  private pendingBookingRequest: ReceptionistAppointmentRequestModel | null = null;
 
   responsiblePartyOtpModal = false;
   responsiblePartyChannelModal = false;
@@ -164,6 +170,13 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
   // Other state
   accountHolder: "self" | "other" | null = null;
   insuranceChoice: "yes" | "no" | null = null;
+  // Set once the insurance / payment popup has been confirmed for the current choice
+  insuranceConfirmed: "yes" | "no" | null = null;
+  patientFormError = "";
+  // Same options as the patient registration page
+  paymentTypes = ["Credit Card", "Debit Card"];
+  // Field errors appear only after Confirm has been clicked for that form
+  private submittedForms = new Set<FormGroup>();
 
   linkedAccountMessage = "";
 
@@ -194,11 +207,16 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.loadUser();
     this.createForms();
+    this.lockPatientFields();
     this.InitialApiCall();
     this.loadPatients();
     this.setupFormSubscriptions();
     this.setupPatientSearchSubscriptions();
-    this.setupAppointmentResultSubscription();
+    this.setupBookingOtpSubscription();
+
+    this.appointmentFacade.selectedSlotId$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((slotId) => (this.storeSlotId = Number(slotId) || 0));
   }
 
   private loadUser(): void {
@@ -281,16 +299,15 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
       provider: ["", Validators.required],
       policy: ["", Validators.required],
       groupId: ["", Validators.required],
-      holderName: ["", Validators.required],
+      holderName: ["", [Validators.required, Validators.pattern(/^[A-Za-z]+(?: [A-Za-z]+)*$/)]],
       address: ["", Validators.required],
     });
 
     this.paymentForm = this.fb.group({
       paymentType: ["", Validators.required],
-      cardHolder: ["", Validators.required],
-      cardNumber: ["", [Validators.required, Validators.pattern(/^[0-9]{12,19}$/)]],
-      expiry: ["", Validators.required],
-      cvv: ["", [Validators.required, Validators.pattern(/^[0-9]{3,4}$/)]],
+      cardHolder: ["", [Validators.required, Validators.pattern(/^[A-Za-z]+(?: [A-Za-z]+)*$/)]],
+      cardNumber: ["", [Validators.required, this.cardNumberValidator]],
+      expiry: ["", [Validators.required, this.expiryValidator]],
     });
   }
 
@@ -349,9 +366,16 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
         this.citiesLoading = false;
       });
 
-    this.masterFacade.statusKeyList$.pipe(takeUntil(this.destroy$)).subscribe((res: any) => {
-      console.log("Appointment Status:", res);
-    });
+    this.masterFacade.statusKeyList$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((res: IStatusCategory[] | null) => {
+        const categories = Array.isArray(res) ? res : [];
+        const statusesOf = (category: string) =>
+          categories.find((item) => item.category === category)?.statuses ?? [];
+
+        this.visitPurposes = statusesOf("VisitPurpose");
+        this.visitTypes = statusesOf("VisitType");
+      });
 
     this.store
       .select(selectPatientListForReceptionist)
@@ -421,7 +445,7 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
     const dob = this.toIsoDate(p.dateOfBirth); // "01/20/2005 00:00:00" -> "2005-01-20"
 
     this.patientType = "existing";
-    this.unlockPatientFields(); // in case a previous profile locked them
+    this.patientFormError = "";
 
     this.selectedPatient = {
       id: p.patientId ?? p.profileId,
@@ -472,19 +496,36 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
     this.bookingErrorMessage = "";
     this.bookingSuccess = false;
     this.bookingFailed = false;
+    this.patientFormError = "";
+    this.submittedForms.add(this.bookingForm);
+
+    if (!this.bookingForm.get("profileId")?.value) {
+      this.patientFormError = "Please search for and select a patient profile before continuing.";
+      return;
+    }
 
     if (this.bookingForm.invalid) {
       this.bookingForm.markAllAsTouched();
       return;
     }
 
-    const otpMethod = this.bookingForm.get("otp")?.value;
-    const email = this.bookingForm.get("email")?.value;
-
-    if (otpMethod === "email") {
-      this.bookAppointment();
+    const insurance = this.bookingForm.get("insurance")?.value;
+    if (insurance === "yes" && this.insuranceConfirmed !== "yes") {
+      this.insuranceModal = true;
       return;
     }
+    if (insurance === "no" && this.insuranceConfirmed !== "no") {
+      this.paymentModal = true;
+      return;
+    }
+
+    if (!this.slotId) {
+      this.bookingErrorMessage =
+        "No time slot is selected. Please go back to Doctor Availability and choose a slot.";
+      return;
+    }
+
+    const otpMethod = this.bookingForm.get("otp")?.value;
 
     if (otpMethod === "mobile") {
       this.bookingErrorMessage =
@@ -492,114 +533,85 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (!email) {
-      this.bookingErrorMessage = "Please enter a valid email address.";
+    if (otpMethod === "email") {
+      // OTP first: the code goes to the account holder's email, then the OTP page books the appointment
+      this.sendBookingOtp();
       return;
     }
+  }
 
-    this.otpPasswordsFacade.resetRegister();
+  get slotId(): number {
+    return Number(this.selectedSlot?.slotId) || this.storeSlotId;
+  }
 
-    this.appointmentFacade.createAppointment(this.bookingForm.value);
+  /** The booking request; the OTP page sends it to CreateAppointmentByReceptionist once the OTP is verified. */
+  private buildBookingRequest(otpMethod: "email"): ReceptionistAppointmentRequestModel {
+    const hasInsurance = this.bookingForm.get("insurance")?.value === "yes";
+    const toId = (value: unknown) => Number(value) || null;
 
-    this.otpPasswordsFacade.register$
+    return {
+      patientId: Number(this.bookingForm.get("patientId")?.value) || 0,
+      profileId: Number(this.bookingForm.get("profileId")?.value) || 0,
+      slotId: this.slotId,
+      visitPurposeId: toId(this.bookingForm.get("visitPurpose")?.value),
+      visitTypeId: toId(this.bookingForm.get("visitType")?.value),
+      otpMethod,
+      insurance: hasInsurance,
+      insuranceData: hasInsurance
+        ? {
+            provider: this.insuranceForm.get("provider")?.value ?? "",
+            policy: this.insuranceForm.get("policy")?.value ?? "",
+            groupId: this.insuranceForm.get("groupId")?.value ?? "",
+            holderName: this.insuranceForm.get("holderName")?.value ?? "",
+            address: this.insuranceForm.get("address")?.value ?? "",
+          }
+        : null,
+      paymentData: hasInsurance
+        ? null
+        : {
+            paymentType: this.paymentForm.get("paymentType")?.value ?? "",
+            cardHolder: this.paymentForm.get("cardHolder")?.value ?? "",
+            cardNumber: this.digitsOnly(this.paymentForm.get("cardNumber")?.value),
+            expiry: this.paymentForm.get("expiry")?.value ?? "",
+          },
+    };
+  }
+
+  /**
+   * Auth/RequestOtp with purpose Appointment and referenceId = profile id: the server sends the code to the
+   * profile's account holder email. When it is sent, the OTP page opens with the booking request.
+   */
+  sendBookingOtp(): void {
+    if (this.appointmentOtpSending) return;
+
+    this.pendingBookingRequest = this.buildBookingRequest("email");
+    this.appointmentOtpSending = true;
+    this.otpPasswordsFacade.requestOtp("", OtpPurpose.Appointment, this.pendingBookingRequest.profileId);
+  }
+
+  private setupBookingOtpSubscription(): void {
+    this.actions$
       .pipe(
-        filter((state: any) => !state.requesting && (state.otpSent || !!state.error)),
-        take(1),
+        ofType(requestOtpSuccess, requestOtpFailure),
+        filter((action) => action.purpose === OtpPurpose.Appointment),
         takeUntil(this.destroy$)
       )
-      .subscribe((state: any) => {
-        if (state.error) {
-          this.bookingErrorMessage = state.error;
+      .subscribe((action) => {
+        this.appointmentOtpSending = false;
+
+        if (action.type === requestOtpSuccess.type && this.pendingBookingRequest) {
+          const response = (action as ReturnType<typeof requestOtpSuccess>).response;
+          this.router.navigate(["/front-office/otp-verification-for-appointment"], {
+            state: {
+              flow: "receptionist-booking",
+              bookingRequest: this.pendingBookingRequest,
+              otpMessage: response?.responseMessage ?? "",
+            },
+          });
           return;
         }
 
-        if (state.otpSent) {
-          this.router.navigate(["/front-office/otp-verification-for-appointment"], {
-            state: {
-              appointmentData: this.bookingForm.value,
-              doctor: this.doctor,
-              selectedDate: this.selectedDate,
-              selectedSlot: this.selectedSlot,
-              isBookAppointment: true,
-              otpMethod: "email",
-            },
-          });
-        }
-      });
-
-    this.otpPasswordsFacade.requestRegisterOtp(email);
-  }
-
-  bookAppointment(): void {
-    this.bookingErrorMessage = "";
-    this.bookingSuccess = false;
-    this.bookingFailed = false;
-
-    const payload = {
-      profileId: this.bookingForm.get("profileId")?.value ?? 0,
-      associateId: this.doctor?.associateId ?? 0,
-      slotId: this.selectedSlot?.slotId ?? 0,
-
-      firstName: this.bookingForm.get("firstName")?.value,
-      lastName: this.bookingForm.get("lastName")?.value,
-
-      age: Number(this.bookingForm.get("age")?.value ?? 0),
-      ageTypeId: Number(this.bookingForm.get("ageTypeId")?.value ?? 0),
-
-      dateOfBirth: this.bookingForm.get("dateOfBirth")?.value,
-
-      email: this.bookingForm.get("email")?.value,
-      gender: this.bookingForm.get("gender")?.value,
-      phone: this.bookingForm.get("phone")?.value,
-
-      relationTypeId: Number(this.bookingForm.get("relationTypeId")?.value ?? 0),
-
-      visitPurposeId: Number(this.bookingForm.get("visitPurpose")?.value ?? 0),
-
-      visitTypeId: Number(this.bookingForm.get("visitType")?.value ?? 0),
-
-      otpMethod: this.bookingForm.get("otp")?.value,
-
-      insuranceData: {
-        provider: this.insuranceForm.get("provider")?.value ?? "",
-        policy: this.insuranceForm.get("policy")?.value ?? "",
-        groupId: this.insuranceForm.get("groupId")?.value ?? "",
-        holderName: this.insuranceForm.get("holderName")?.value ?? "",
-        address: this.insuranceForm.get("address")?.value ?? "",
-      },
-
-      paymentData: {
-        paymentType: this.paymentForm.get("paymentType")?.value ?? "",
-        cardHolder: this.paymentForm.get("cardHolder")?.value ?? "",
-        cardNumber: this.paymentForm.get("cardNumber")?.value ?? "",
-        expiry: this.paymentForm.get("expiry")?.value ?? "",
-      },
-
-      insurance: this.bookingForm.get("insurance")?.value === "yes",
-
-      createdBy: this.user?.refId?.toString() ?? "current-user",
-      associateRole: "Doctor",
-    };
-
-    console.log("BOOK APPOINTMENT PAYLOAD:", payload);
-
-    this.appointmentFacade.createAppointment(payload);
-  }
-
-  private setupAppointmentResultSubscription(): void {
-    this.actions$
-      .pipe(ofType(createAppointmentSuccess, createAppointmentFailure), takeUntil(this.destroy$))
-      .subscribe((action: any) => {
-        if (action.type === createAppointmentSuccess.type) {
-          this.bookingSuccess = true;
-          this.bookingFailed = false;
-          this.bookingErrorMessage = "";
-        } else {
-          this.bookingSuccess = false;
-          this.bookingFailed = true;
-          this.bookingErrorMessage =
-            action.error || "Appointment booking failed. Please try again.";
-        }
+        this.bookingErrorMessage = (action as ReturnType<typeof requestOtpFailure>).error;
       });
   }
 
@@ -742,13 +754,27 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
         if (checked) {
           this.copyPresentAddress();
         }
+        this.setPermanentAddressLocked(!!checked);
       });
+
+    // Keep the permanent address mirrored while "Same as Present Address" is ticked
+    ["address", "state", "city", "pinCode"].forEach((name) =>
+      this.bookingForm
+        .get(name)
+        ?.valueChanges.pipe(takeUntil(this.destroy$))
+        .subscribe(() => {
+          if (this.bookingForm.get("sameAsPresentAddress")?.value) {
+            this.copyPresentAddress();
+          }
+        })
+    );
 
     this.bookingForm
       .get("insurance")
       ?.valueChanges.pipe(takeUntil(this.destroy$))
       .subscribe((value) => {
         this.insuranceChoice = value;
+        this.insuranceConfirmed = null;
 
         this.insuranceModal = value === "yes";
         this.paymentModal = value === "no";
@@ -1005,15 +1031,25 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
 
   closeInsuranceModal(): void {
     this.insuranceModal = false;
+    this.submittedForms.delete(this.insuranceForm);
+    if (this.insuranceConfirmed !== "yes") this.clearInsuranceChoice();
+  }
+
+  private clearInsuranceChoice(): void {
+    this.bookingForm.get("insurance")?.setValue("", { emitEvent: false });
+    this.insuranceChoice = null;
+    this.insuranceConfirmed = null;
   }
 
   confirmInsurance(): void {
+    this.submittedForms.add(this.insuranceForm);
     if (this.insuranceForm.invalid) {
       this.insuranceForm.markAllAsTouched();
       return;
     }
 
     this.insuranceModal = false;
+    this.insuranceConfirmed = "yes";
   }
 
   // =====================================================
@@ -1026,15 +1062,19 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
 
   closePaymentModal(): void {
     this.paymentModal = false;
+    this.submittedForms.delete(this.paymentForm);
+    if (this.insuranceConfirmed !== "no") this.clearInsuranceChoice();
   }
 
   confirmPayment(): void {
+    this.submittedForms.add(this.paymentForm);
     if (this.paymentForm.invalid) {
       this.paymentForm.markAllAsTouched();
       return;
     }
 
     this.paymentModal = false;
+    this.insuranceConfirmed = "no";
   }
 
   // =====================================================
@@ -1092,7 +1132,6 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
   // =====================================================
 
   clearPatientDetails(): void {
-    this.unlockPatientFields();
     this.selectedPatient = null;
 
     this.bookingForm.patchValue({
@@ -1111,6 +1150,8 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
   }
 
   clearForm(): void {
+    this.submittedForms.clear();
+    this.bookingErrorMessage = "";
     this.bookingForm.reset(
       {
         patientType: "existing",
@@ -1125,6 +1166,9 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
     this.highlightedPatient = null;
 
     this.insuranceChoice = null;
+    this.insuranceConfirmed = null;
+    this.patientFormError = "";
+    this.setPermanentAddressLocked(false);
     this.accountHolder = null;
 
     this.linkedAccountMessage = "";
@@ -1163,6 +1207,169 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
     return value && value > this.todayIso ? { futureDate: true } : null;
   };
 
+  // ---- payment validators (class properties, so they exist before createForms runs) ----
+
+  // 13–19 digits that pass the Luhn checksum; spaces are allowed for readability
+  // Card networks by their leading digits, with the lengths each network issues.
+  // Checked in order, so the more specific prefixes come first.
+  private readonly cardTypes: {
+    name: string;
+    prefix: RegExp;
+    lengths: number[];
+    groups: number[];
+  }[] = [
+    { name: "American Express", prefix: /^3[47]/, lengths: [15], groups: [4, 6, 5] },
+    { name: "Diners Club", prefix: /^3(?:0[0-5]|[689])/, lengths: [14], groups: [4, 6, 4] },
+    {
+      name: "JCB",
+      prefix: /^35(?:2[89]|[3-8])/,
+      lengths: [16, 17, 18, 19],
+      groups: [4, 4, 4, 4, 3],
+    },
+    { name: "Visa", prefix: /^4/, lengths: [13, 16, 19], groups: [4, 4, 4, 4, 3] },
+    {
+      name: "Mastercard",
+      prefix: /^(?:5[1-5]|222[1-9]|22[3-9]|2[3-6]|27[01]|2720)/,
+      lengths: [16],
+      groups: [4, 4, 4, 4],
+    },
+    { name: "RuPay", prefix: /^(?:508|60|65|81|82)/, lengths: [16], groups: [4, 4, 4, 4] },
+    { name: "UnionPay", prefix: /^62/, lengths: [16, 17, 18, 19], groups: [4, 4, 4, 4, 3] },
+    {
+      name: "Maestro",
+      prefix: /^(?:5[06-8]|6[37])/,
+      lengths: [13, 14, 15, 16, 17, 18, 19],
+      groups: [4, 4, 4, 4, 3],
+    },
+  ];
+
+  private cardTypeOf(digits: string) {
+    return this.cardTypes.find((type) => type.prefix.test(digits)) ?? null;
+  }
+
+  private cardNumberValidator = (control: AbstractControl): ValidationErrors | null => {
+    const digits = this.digitsOnly(control.value);
+    if (!digits) return null; // "required" reports the empty case
+
+    const type = this.cardTypeOf(digits);
+    if (!type) return { cardType: true };
+    if (!type.lengths.includes(digits.length))
+      return { cardLength: { type: type.name, lengths: type.lengths } };
+    return this.passesLuhn(digits) ? null : { cardChecksum: true };
+  };
+
+  // MM/YY with a real month, and not earlier than the current month
+  private expiryValidator = (control: AbstractControl): ValidationErrors | null => {
+    const value = String(control.value ?? "").trim();
+    if (!value) return null;
+
+    const match = value.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
+    if (!match) return { expiryFormat: true };
+
+    const month = Number(match[1]);
+    const year = 2000 + Number(match[2]);
+    const now = new Date();
+    const expired =
+      year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1);
+    return expired ? { expiryPast: true } : null;
+  };
+
+  private digitsOnly(value: unknown): string {
+    return String(value ?? "").replace(/\D/g, "");
+  }
+
+  private passesLuhn(digits: string): boolean {
+    let sum = 0;
+    for (let i = 0; i < digits.length; i++) {
+      let digit = Number(digits[digits.length - 1 - i]);
+      if (i % 2 === 1) {
+        digit *= 2;
+        if (digit > 9) digit -= 9;
+      }
+      sum += digit;
+    }
+    return sum % 10 === 0;
+  }
+
+  // Keeps only digits and groups them in fours: "4111 1111 1111 1111"
+  onCardNumberInput(event: Event): void {
+    const typed = this.digitsOnly((event.target as HTMLInputElement).value);
+    const type = this.cardTypeOf(typed);
+    // Stop at the longest length the card's network issues, and group digits the way the card prints them
+    const digits = typed.slice(0, type ? Math.max(...type.lengths) : 19);
+    const parts: string[] = [];
+    let index = 0;
+    for (const size of type?.groups ?? [4, 4, 4, 4, 3]) {
+      if (index >= digits.length) break;
+      parts.push(digits.slice(index, index + size));
+      index += size;
+    }
+    this.paymentForm.get("cardNumber")?.setValue(parts.join(" "));
+  }
+
+  // Drops anything that isn't a letter or a single space while typing (name fields)
+  onLettersOnlyInput(event: Event, form: FormGroup, name: string): void {
+    const value = (event.target as HTMLInputElement).value;
+    const lettersOnly = value
+      .replace(/[^A-Za-z ]/g, "")
+      .replace(/ {2,}/g, " ")
+      .replace(/^ /, "");
+    if (lettersOnly !== value) form.get(name)?.setValue(lettersOnly);
+  }
+
+  // Keeps only digits and inserts the slash: "0828" -> "08/28"
+  onExpiryInput(event: Event): void {
+    const digits = this.digitsOnly((event.target as HTMLInputElement).value).slice(0, 4);
+    const formatted = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+    this.paymentForm.get("expiry")?.setValue(formatted);
+  }
+
+  /**
+   * Message for the first failing validator on a control, once the user has touched it.
+   * Disabled (locked) controls have no errors, so they never show one.
+   */
+  fieldError(
+    form: FormGroup,
+    name: string,
+    label: string,
+    messages: { required?: string; pattern?: string } = {}
+  ): string {
+    const control = form.get(name);
+    if (!this.submittedForms.has(form) || !control?.errors) return "";
+
+    const e = control.errors;
+    if (e["required"]) return messages.required ?? `${label} is required.`;
+    if (e["pattern"]) return messages.pattern ?? `Please enter a valid ${label.toLowerCase()}.`;
+    if (e["email"]) return "Please enter a valid email address.";
+    if (e["min"]) return `${label} cannot be negative.`;
+    if (e["futureDate"]) return `${label} cannot be in the future.`;
+    return "";
+  }
+
+  paymentFieldError(name: "cardNumber" | "expiry"): string {
+    const control = this.paymentForm.get(name);
+    if (!this.submittedForms.has(this.paymentForm) || !control?.errors) return "";
+
+    const e = control.errors;
+    if (e["required"])
+      return name === "cardNumber" ? "Card number is required." : "Expiry date is required.";
+    if (e["cardType"]) return "Card type not recognised. Please check the card number.";
+    if (e["cardLength"]) {
+      const { type, lengths } = e["cardLength"] as { type: string; lengths: number[] };
+      // A continuous run reads as "13 to 19"; separate lengths as "13, 16 or 19"
+      const continuous = lengths.every((length, i) => i === 0 || length === lengths[i - 1] + 1);
+      const allowed =
+        continuous && lengths.length > 2
+          ? `${lengths[0]} to ${lengths[lengths.length - 1]}`
+          : `${lengths.slice(0, -1).join(", ")}${lengths.length > 1 ? " or " : ""}${lengths[lengths.length - 1]}`;
+      return `${type} card numbers must be ${allowed} digits.`;
+    }
+    if (e["cardChecksum"]) return "Please enter a valid card number.";
+    if (e["expiryFormat"]) return "Enter the expiry date as MM/YY.";
+    if (e["expiryPast"]) return "This card has expired.";
+    return "";
+  }
+
   get todayIso(): string {
     const d = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
@@ -1196,23 +1403,26 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
     this.bookingForm.patchValue(result ?? { age: "" }, { emitEvent: false });
   }
 
+  // Patient details are only ever filled from the selected profile, never typed.
   private lockPatientFields(): void {
-    const isFilled = (v: unknown) => v !== "" && v !== null && v !== undefined;
-    const hasAge = isFilled(this.bookingForm.get("age")?.value);
-
-    this.patientDetailFields.forEach((name) => {
-      const control = this.bookingForm.get(name);
-      if (!control) return;
-
-      const shouldLock = name === "ageType" ? hasAge : isFilled(control.value);
-      if (shouldLock) control.disable({ emitEvent: false });
-    });
+    this.patientDetailFields.forEach((name) =>
+      this.bookingForm.get(name)?.disable({ emitEvent: false })
+    );
   }
 
-  private unlockPatientFields(): void {
-    this.patientDetailFields.forEach((name) =>
-      this.bookingForm.get(name)?.enable({ emitEvent: false })
-    );
+  private readonly permanentAddressFields = [
+    "permanentAddress",
+    "permanentState",
+    "permanentCity",
+    "permanentPinCode",
+  ];
+
+  private setPermanentAddressLocked(locked: boolean): void {
+    this.permanentAddressFields.forEach((name) => {
+      const control = this.bookingForm.get(name);
+      if (locked) control?.disable({ emitEvent: false });
+      else control?.enable({ emitEvent: false });
+    });
   }
 
   private toIsoDate(value: unknown): string {
@@ -1237,11 +1447,6 @@ export class BookingPatientInformationComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopOtpTimer();
-
-    if (this.appointmentOtpTimer) {
-      clearInterval(this.appointmentOtpTimer);
-      this.appointmentOtpTimer = undefined;
-    }
 
     this.destroy$.next();
     this.destroy$.complete();

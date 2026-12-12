@@ -892,13 +892,17 @@ namespace Medicare.DAL.Persistence.Repositories
 
             return returnData;
         }
-        public async Task<ResponseModel> SaveRegistrationOtpAsync(string email, string otpHash, DateTime expiry)
+    
+        private static string EmailOtpKey(string email, OtpPurpose purpose) =>
+            purpose == OtpPurpose.Register ? email : $"{(int)purpose}:{email}";
+
+        public async Task<ResponseModel> SaveRegistrationOtpAsync(string email, string otpHash, DateTime expiry, OtpPurpose purpose = OtpPurpose.Register)
         {
             string procName = "USP_SaveRegistrationOtp";
             try
             {
                 var p = new DynamicParameters();
-                p.Add("Email", email);
+                p.Add("Email", EmailOtpKey(email, purpose));
                 p.Add("OtpHash", otpHash);
                 p.Add("OtpExpiry", expiry);
                 return await _context.QuerySingleStoredProcAsync<ResponseModel>(procName, p);
@@ -909,13 +913,13 @@ namespace Medicare.DAL.Persistence.Repositories
                 return new ResponseModel { Status = 0, IsSuccess = 0, ResponseMessage = "Could not generate OTP." };
             }
         }
-        public async Task<RegistrationOtpModel> ConsumeRegistrationOtpAttemptAsync(string email, int maxAttempts)
+        public async Task<RegistrationOtpModel> ConsumeRegistrationOtpAttemptAsync(string email, int maxAttempts, OtpPurpose purpose = OtpPurpose.Register)
         {
             string procName = "USP_ConsumeRegistrationOtpAttempt";
             try
             {
                 var p = new DynamicParameters();
-                p.Add("Email", email);
+                p.Add("Email", EmailOtpKey(email, purpose));
                 p.Add("MaxAttempts", maxAttempts);
                 return await _context.QuerySingleStoredProcAsync<RegistrationOtpModel>(procName, p);
             }
@@ -938,13 +942,13 @@ namespace Medicare.DAL.Persistence.Repositories
             catch (Exception ex) { await LogAsync(ex, procName); return false; }
         }
 
-        public async Task<bool> ConsumeVerifiedRegistrationAsync(string email, int validMinutes)
+        public async Task<bool> ConsumeVerifiedRegistrationAsync(string email, int validMinutes, OtpPurpose purpose = OtpPurpose.Register)
         {
             string procName = "USP_ConsumeVerifiedRegistration";
             try
             {
                 var p = new DynamicParameters();
-                p.Add("Email", email);
+                p.Add("Email", EmailOtpKey(email, purpose));
                 p.Add("ValidMinutes", validMinutes);
                 var r = await _context.QuerySingleStoredProcAsync<ResponseModel>(procName, p);
                 return r.Status == 1;

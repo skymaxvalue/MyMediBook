@@ -160,6 +160,8 @@ namespace Medicare.DAL.Persistence.Repositories
                 param.Add("OtpMethod", model.OtpMethod);
                 param.Add("CreatedBy", model.CreatedBy);
                 param.Add("AssociateRole", model.AssociateRole);
+                if (!string.IsNullOrWhiteSpace(model.OtpStatus))
+                    param.Add("OtpStatus", model.OtpStatus);
 
                 param.Add("Insurance", model.Insurance);
                 param.Add("Provider", model.InsuranceData?.Provider);
@@ -227,6 +229,66 @@ namespace Medicare.DAL.Persistence.Repositories
                 });
             }
             return returnData;
+        }
+
+        public async Task<SlotDoctorModel?> GetSlotDoctorAsync(int slotId)
+        {
+            const string sql = @"
+                SELECT TOP 1 S.SlotId, S.AssociateId, AM.HospitalId
+                FROM dbo.AppointmentSlots S
+                INNER JOIN dbo.AssociateMaster AM ON AM.AssociateId = S.AssociateId
+                WHERE S.SlotId = @SlotId;";
+
+            return await _context.QuerySingleAsync<SlotDoctorModel?>(sql, new { SlotId = slotId });
+        }
+
+        public async Task<HospitalPatientProfileModel?> GetHospitalPatientProfileAsync(int patientId, int profileId, int hospitalId)
+        {
+            const string sql = @"
+                SELECT TOP 1 PP.PatientId, PP.ProfileId, PP.FirstName, PP.LastName, PP.Email,
+                       PAM.Email AS AccountEmail
+                FROM dbo.PatientProfile PP
+                LEFT JOIN dbo.PatientAccountMaster PAM ON PAM.PatientId = PP.PatientId
+                INNER JOIN dbo.HospitalPatientEnrollment HPE
+                    ON HPE.EnrollmentId = PP.EnrollmentId
+                   AND HPE.PatientId = PP.PatientId
+                WHERE PP.ProfileId = @ProfileId
+                  AND PP.PatientId = @PatientId
+                  AND PP.IsActive = 1
+                  AND HPE.HospitalId = @HospitalId
+                  AND HPE.IsActive = 1;";
+
+            return await _context.QuerySingleAsync<HospitalPatientProfileModel?>(
+                sql, new { PatientId = patientId, ProfileId = profileId, HospitalId = hospitalId });
+        }
+
+        public async Task<AppointmentOtpTargetModel?> GetAppointmentOtpTargetAsync(int appointmentId)
+        {
+            const string sql = @"
+                SELECT TOP 1
+                    A.AppointmentId, A.HospitalId, A.OtpMethod, A.OtpStatus,
+                    PAM.Email AS AccountEmail,
+                    LTRIM(RTRIM(CONCAT(PAM.FirstName, ' ', PAM.LastName))) AS AccountName,
+                    PP.Email AS ProfileEmail,
+                    LTRIM(RTRIM(CONCAT(PP.FirstName, ' ', PP.LastName))) AS ProfileName
+                FROM dbo.AppointmentMaster A
+                LEFT JOIN dbo.PatientAccountMaster PAM ON PAM.PatientId = A.PatientId
+                LEFT JOIN dbo.PatientProfile PP ON PP.ProfileId = A.ProfileId
+                WHERE A.AppointmentId = @AppointmentId;";
+
+            return await _context.QuerySingleAsync<AppointmentOtpTargetModel?>(sql, new { AppointmentId = appointmentId });
+        }
+
+        public async Task<string?> GetProfileAccountEmailAsync(int profileId)
+        {
+            const string sql = @"
+                SELECT TOP 1 PAM.Email
+                FROM dbo.PatientProfile PP
+                INNER JOIN dbo.PatientAccountMaster PAM ON PAM.PatientId = PP.PatientId
+                WHERE PP.ProfileId = @ProfileId
+                  AND PP.IsActive = 1;";
+
+            return await _context.QuerySingleAsync<string?>(sql, new { ProfileId = profileId });
         }
 
         private async Task<bool> SendAppointmentConfirmationEmailAsync(int appointmentId)
@@ -313,14 +375,44 @@ namespace Medicare.DAL.Persistence.Repositories
 
                 </div>
                 """;
-                return await _emailService.SendEmailAsync(new EmailModel
+                var subject = $"Action Required: Confirm your appointment with {result.Name}";
+                var sent = false;
+
+                // The patient's own profile email
+                if (!string.IsNullOrWhiteSpace(result.PatientEmail))
                 {
-                    ToEmail = result.PatientEmail,
-                    ToName = result.PatientName,
-                    Subject = $"Action Required: Confirm your appointment with {result.Name}",
-                    Body = body,
-                    IsHtml = true
-                });
+                    sent = await _emailService.SendEmailAsync(new EmailModel
+                    {
+                        ToEmail = result.PatientEmail,
+                        ToName = result.PatientName,
+                        Subject = subject,
+                        Body = body,
+                        IsHtml = true
+                    });
+                }
+
+                // The account holder too, when it is a different address (a family member's booking)
+                var target = await GetAppointmentOtpTargetAsync(appointmentId);
+                var accountEmail = target?.AccountEmail?.Trim();
+                if (!string.IsNullOrWhiteSpace(accountEmail)
+                    && !string.Equals(accountEmail, result.PatientEmail?.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    var accountName = string.IsNullOrWhiteSpace(target!.AccountName) ? accountEmail : target.AccountName;
+                    var accountBody = body.Replace(
+                        $"<p>Hi <strong>{result.PatientName}</strong>,</p>",
+                        $"<p>Hi <strong>{accountName}</strong>,</p><p>An appointment has been booked for <strong>{result.PatientName}</strong> on your account.</p>");
+
+                    sent |= await _emailService.SendEmailAsync(new EmailModel
+                    {
+                        ToEmail = accountEmail,
+                        ToName = accountName,
+                        Subject = $"Appointment booked for {result.PatientName} with {result.Name}",
+                        Body = accountBody,
+                        IsHtml = true
+                    });
+                }
+
+                return sent;
             }
             catch(Exception ex)
             {

@@ -118,7 +118,9 @@ export class CheckDocAvailableComponent implements OnInit {
     const state: any = this.router.getCurrentNavigation()?.extras.state ?? history.state ?? {};
     this.doctor = state["doctor"] ?? this.doctor;
     this.updatesheduledpatient = state["appointment"] ?? this.updatesheduledpatient;
-    this.isFrontOfficePage = !!state["isFrontOfficePage"];
+    // The state flag is lost on reload; the front-office route also counts
+    const url = this.router.getCurrentNavigation()?.finalUrl?.toString() ?? this.router.url;
+    this.isFrontOfficePage = !!state["isFrontOfficePage"] || url.startsWith("/front-office");
 
     if (!this.doctor?.associateId) {
       console.error("Doctor data not found");

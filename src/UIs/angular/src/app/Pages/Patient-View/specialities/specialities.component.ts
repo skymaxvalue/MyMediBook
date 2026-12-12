@@ -54,7 +54,8 @@ export class SpecialitiesComponent implements OnInit {
 
   goToAvailability(doctor: any, ocId: any) {
     if ((doctor.fromDate && doctor.fromTime) || (doctor.toDate && doctor.toTime)) {
-      if (this.isFrontOfficePage) {
+      // The menu passes isFrontOfficePage, but it is lost on reload or a direct link: the URL decides too
+      if (this.isFrontOfficePage || this.router.url.startsWith("/front-office")) {
         this.router.navigate(["/front-office/doctor-availability"], {
           state: {
             doctor,

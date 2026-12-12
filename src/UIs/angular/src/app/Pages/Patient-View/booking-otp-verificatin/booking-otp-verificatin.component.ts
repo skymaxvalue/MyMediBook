@@ -15,8 +15,16 @@ import {
 import { Store } from "@ngrx/store";
 import { ToastService } from "src/app/shared/Components/Toaster/toast.service";
 import { AppState } from "src/app/Store/app.state";
-import { verifyOTP } from "src/app/Store/Auth/auth.actions";
-import { selectVerifyOTP } from "src/app/Store/Auth/auth.selectors";
+import { Actions, ofType } from "@ngrx/effects";
+import { Subject } from "rxjs";
+import { filter, take, takeUntil } from "rxjs/operators";
+import {
+  requestOtpFailure,
+  requestOtpSuccess,
+  verifyOtpFailure,
+  verifyOtpSuccess,
+} from "src/app/Store/Otp-passwords/otp-passwords.actions";
+import { OtpPurpose } from "src/app/core/Models/common/otp.model";
 @Component({
   selector: "app-booking-otp-verificatin",
   imports: [],
@@ -41,11 +49,16 @@ export class BookingOTPVerificatinComponent implements OnDestroy {
 
   interval: any;
 
+  verifying = false;
+  resending = false;
+  private destroy$ = new Subject<void>();
+
   constructor(
     private cdr: ChangeDetectorRef,
     private toast: ToastService,
     private store: Store<AppState>,
-    private otpPasswordsFacade: OtpPasswordsFacade
+    private otpPasswordsFacade: OtpPasswordsFacade,
+    private actions$: Actions
   ) {}
 
   ngAfterViewInit(): void {
@@ -98,12 +111,29 @@ export class BookingOTPVerificatinComponent implements OnDestroy {
     }, 1000);
   }
 
+  /** Resend: asks the API for a new code (the old one stops working). Success/error toasts come from the HTTP interceptor. */
   resetTimer() {
-    this.time = 59;
+    if (this.resending) return;
+    this.resending = true;
 
-    this.startTimer();
+    this.actions$
+      .pipe(
+        ofType(requestOtpSuccess, requestOtpFailure),
+        filter((action) => action.purpose === OtpPurpose.Appointment),
+        take(1),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((action) => {
+        this.resending = false;
+        if (action.type === requestOtpSuccess.type) {
+          this.otp = ["", "", "", ""];
+          this.time = 59;
+          this.startTimer();
+        }
+        this.cdr.detectChanges();
+      });
 
-    this.toast.success("Success", "OTP Resent Successfully");
+    this.otpPasswordsFacade.requestOtp(this.bookingPatient?.email, OtpPurpose.Appointment);
   }
 
   verifyOtp() {
@@ -133,13 +163,28 @@ export class BookingOTPVerificatinComponent implements OnDestroy {
     // localStorage.removeItem('tempAppointment');
 
     // alert('Appointment Booked Successfully');
-    this.otpPasswordsFacade.verifyRegisterOtp(this.bookingPatient.email, finalOtp);
-    this.store.select(selectVerifyOTP).subscribe((res: any) => {
-      if (res) {
-        clearInterval(this.interval);
-        this.VerifyOTP.emit(this.bookingPatient);
-      }
-    });
+    if (this.verifying) return;
+    this.verifying = true;
+
+    // Same purpose as the request on the booking form (Auth/VerifyOtp, purpose Appointment)
+    this.actions$
+      .pipe(
+        ofType(verifyOtpSuccess, verifyOtpFailure),
+        filter((action) => action.purpose === OtpPurpose.Appointment),
+        take(1),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((action) => {
+        this.verifying = false;
+        if (action.type === verifyOtpSuccess.type) {
+          clearInterval(this.interval);
+          this.VerifyOTP.emit(this.bookingPatient);
+        }
+        // On failure the HTTP interceptor already shows the reason
+        this.cdr.detectChanges();
+      });
+
+    this.otpPasswordsFacade.verifyOtp(this.bookingPatient.email, finalOtp, OtpPurpose.Appointment);
   }
 
   cancelOtp() {
@@ -169,6 +214,8 @@ export class BookingOTPVerificatinComponent implements OnDestroy {
     }
   }
   ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
     clearInterval(this.interval);
   }
 }

@@ -14,9 +14,11 @@ export interface OtpFlowState {
 export interface OtpState {
   login: OtpFlowState;
   register: OtpFlowState;
+  /** Flows started with the purpose-based actions, keyed by OtpPurpose */
+  byPurpose: Record<number, OtpFlowState>;
 }
 
-const initialFlow: OtpFlowState = {
+export const initialFlow: OtpFlowState = {
   requesting: false,
   verifying: false,
   otpSent: false,
@@ -27,7 +29,16 @@ const initialFlow: OtpFlowState = {
 export const initialState: OtpState = {
   login: initialFlow,
   register: initialFlow,
+  byPurpose: {},
 };
+
+const patchFlow = (s: OtpState, purpose: number, patch: Partial<OtpFlowState>): OtpState => ({
+  ...s,
+  byPurpose: {
+    ...s.byPurpose,
+    [purpose]: { ...(s.byPurpose[purpose] ?? initialFlow), ...patch },
+  },
+});
 
 export const reducer = createReducer(
   initialState,
@@ -78,7 +89,18 @@ export const reducer = createReducer(
     ...s,
     register: { ...s.register, verifying: false, error },
   })),
-  on(A.registerOtpReset, (s) => ({ ...s, register: initialFlow }))
+  on(A.registerOtpReset, (s) => ({ ...s, register: initialFlow })),
+
+  // ANY PURPOSE
+  on(A.requestOtp, (s, { purpose }) =>
+    patchFlow(s, purpose, { requesting: true, otpSent: false, verified: false, error: null })
+  ),
+  on(A.requestOtpSuccess, (s, { purpose }) => patchFlow(s, purpose, { requesting: false, otpSent: true })),
+  on(A.requestOtpFailure, (s, { purpose, error }) => patchFlow(s, purpose, { requesting: false, error })),
+  on(A.verifyOtp, (s, { purpose }) => patchFlow(s, purpose, { verifying: true, error: null })),
+  on(A.verifyOtpSuccess, (s, { purpose }) => patchFlow(s, purpose, { verifying: false, verified: true })),
+  on(A.verifyOtpFailure, (s, { purpose, error }) => patchFlow(s, purpose, { verifying: false, error })),
+  on(A.otpReset, (s, { purpose }) => patchFlow(s, purpose, initialFlow))
 );
 
 export function otpPasswordReducer(state: OtpState | undefined, action: Action) {

@@ -23,8 +23,23 @@ import { filter, skip, take } from "rxjs/operators";
 import { AppState } from "src/app/Store/app.state";
 
 import { selectRegisteredPatientByReceptionist } from "src/app/Store/Auth/auth.selectors";
+import { Actions, ofType } from "@ngrx/effects";
+import { AppointmentFacade } from "src/app/Store/Appointments/appointment.facade";
+import {
+  ClearSlotId,
+  createAppointmentByReceptionistFailure,
+  createAppointmentByReceptionistSuccess,
+} from "src/app/Store/Appointments/appointment.actions";
+import {
+  requestOtpFailure,
+  requestOtpSuccess,
+  verifyOtpFailure,
+  verifyOtpSuccess,
+} from "src/app/Store/Otp-passwords/otp-passwords.actions";
+import { OtpPurpose } from "src/app/core/Models/common/otp.model";
+import { ReceptionistAppointmentRequestModel } from "src/app/core/Models/appointment/appointment.model";
 
-type OTPFlow = "login" | "registration" | "appointment" | "reset-password" | "";
+type OTPFlow = "login" | "registration" | "appointment" | "booking" | "reset-password" | "";
 
 @Component({
   selector: "app-otp-verification",
@@ -65,13 +80,19 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
   isLoginFlow = false;
   isBookAppointmentFlow = false;
 
+  // Receptionist booking: the OTP was sent to the account holder; verify it, then create the appointment
+  bookingRequest: ReceptionistAppointmentRequestModel | null = null;
+  otpSentMessage = "";
+
   constructor(
     private router: Router,
     private store: Store<AppState>,
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
     private otpPasswordsFacade: OtpPasswordsFacade,
-    private authFacade: AuthFacade
+    private authFacade: AuthFacade,
+    private actions$: Actions,
+    private appointmentFacade: AppointmentFacade
   ) {
     this.currentUrl = this.router.url;
     console.log("Current URL:", this.currentUrl);
@@ -85,6 +106,21 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
     console.log("history.state:", history.state);
 
     const state = history.state;
+
+    // RECEPTIONIST BOOKING FLOW (from the booking page, after the OTP was sent)
+    if (state.flow === "receptionist-booking") {
+      this.flow = "booking";
+      this.bookingRequest = state.bookingRequest ?? null;
+      this.otpSentMessage = state.otpMessage ?? "";
+
+      if (!this.bookingRequest?.profileId) {
+        this.router.navigate(["/front-office/patient-booking-info"]);
+        return;
+      }
+
+      this.startTimer();
+      return;
+    }
 
     // LOGIN FLOW
     if (state.flow === "login" || state.isLoginFollow) {
@@ -268,6 +304,11 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
   }
 
   resendOtp(): void {
+    if (this.flow === "booking") {
+      this.resendBookingOtp();
+      return;
+    }
+
     if (!this.isExpired || !this.emailId) return;
 
     this.errorMessage = "";
@@ -309,6 +350,14 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
       this.errorMessage = "OTP has expired. Please resend OTP.";
       return;
     }
+    if (this.flow === "booking") {
+      if (enteredOtp.length !== 4) {
+        this.errorMessage = "Please enter the complete OTP.";
+        return;
+      }
+      await this.verifyAndBook(enteredOtp);
+      return;
+    }
     if (!this.emailId) {
       this.errorMessage = "Email ID is missing. Please try again.";
       return;
@@ -343,6 +392,92 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
       this.cdr.detectChanges();
     }
   }
+  // ==========================================
+  // RECEPTIONIST BOOKING
+  // ==========================================
+
+  /** Auth/VerifyOtp (purpose Appointment, referenceId = profile id), then CreateAppointmentByReceptionist. */
+  private async verifyAndBook(code: string): Promise<void> {
+    if (this.isLoading || !this.bookingRequest) return;
+
+    this.isLoading = true;
+    this.errorMessage = "";
+    try {
+      const profileId = this.bookingRequest.profileId;
+
+      const verified = firstValueFrom(
+        this.actions$.pipe(
+          ofType(verifyOtpSuccess, verifyOtpFailure),
+          filter((action) => action.purpose === OtpPurpose.Appointment),
+          take(1)
+        )
+      );
+      this.otpPasswordsFacade.verifyOtp("", code, OtpPurpose.Appointment, profileId);
+      const verifyResult = await verified;
+      if (verifyResult.type === verifyOtpFailure.type) {
+        throw new Error((verifyResult as ReturnType<typeof verifyOtpFailure>).error);
+      }
+
+      // Verified: now book (the API uses up this verification)
+      const booked = firstValueFrom(
+        this.actions$.pipe(
+          ofType(createAppointmentByReceptionistSuccess, createAppointmentByReceptionistFailure),
+          take(1)
+        )
+      );
+      this.appointmentFacade.createAppointmentByReceptionist(this.bookingRequest);
+      const bookResult = await booked;
+      if (bookResult.type === createAppointmentByReceptionistFailure.type) {
+        throw new Error((bookResult as ReturnType<typeof createAppointmentByReceptionistFailure>).error);
+      }
+
+      this.clearTimer();
+      this.store.dispatch(ClearSlotId());
+      await this.router.navigate(["/front-office/appointment-success"], {
+        state: {
+          successData: {
+            h1: "Appointment Booked Successfully!",
+            span: "The appointment has been verified with the OTP and scheduled for the patient.",
+            p: "A confirmation email will be sent to the patient shortly.",
+            buttonText: "Go to Dashboard",
+            route: "/front-office/dashboard",
+          },
+        },
+      });
+    } catch (error: any) {
+      this.errorMessage = error?.message || "Verification failed. Please try again.";
+    } finally {
+      this.isLoading = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  private resendBookingOtp(): void {
+    if (!this.bookingRequest || this.isLoading) return;
+
+    this.errorMessage = "";
+    this.otp = ["", "", "", ""];
+
+    firstValueFrom(
+      this.actions$.pipe(
+        ofType(requestOtpSuccess, requestOtpFailure),
+        filter((action) => action.purpose === OtpPurpose.Appointment),
+        take(1)
+      )
+    ).then((action) => {
+      if (action.type === requestOtpSuccess.type) {
+        this.otpSentMessage =
+          (action as ReturnType<typeof requestOtpSuccess>).response?.responseMessage || this.otpSentMessage;
+        this.startTimer();
+      } else {
+        this.errorMessage = (action as ReturnType<typeof requestOtpFailure>).error;
+      }
+      this.cdr.detectChanges();
+    });
+
+    this.otpPasswordsFacade.requestOtp("", OtpPurpose.Appointment, this.bookingRequest.profileId);
+  }
+
   // ==========================================
   // REGISTER PATIENT API
   // ==========================================
@@ -505,6 +640,11 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
 
     if (this.flow === "appointment") {
       this.router.navigate(["/front-office/booking-patient-information"]);
+      return;
+    }
+
+    if (this.flow === "booking") {
+      this.router.navigate(["/front-office/patient-booking-info"]);
       return;
     }
 

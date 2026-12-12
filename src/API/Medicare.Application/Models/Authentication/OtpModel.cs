@@ -19,12 +19,13 @@ namespace Medicare.Application.Models.Authentication
         public int IsSuccess { get; set; }
     }
 
-    public enum OtpPurpose { Login = 1, Register = 2 }
+    public enum OtpPurpose { Login = 1, Register = 2, Appointment = 3 }
 
     public class RequestOtpModel
     {
         public string Email { get; set; }
         public OtpPurpose Purpose { get; set; } = OtpPurpose.Login;   
+        public int? ReferenceId { get; set; }
     }
 
     public class VerifyOtpModel
@@ -32,6 +33,7 @@ namespace Medicare.Application.Models.Authentication
         public string Email { get; set; }
         public string OtpCode { get; set; }
         public OtpPurpose Purpose { get; set; } = OtpPurpose.Login;
+        public int? ReferenceId { get; set; }
     }
 
     public class RegistrationOtpModel

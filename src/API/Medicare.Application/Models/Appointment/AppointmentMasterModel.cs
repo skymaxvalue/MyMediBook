@@ -28,6 +28,8 @@ namespace Medicare.Application.Models.Appointment
         public bool Insurance {  get; set; }
         public string CreatedBy { get; set; }
         public string AssociateRole { get; set; }
+        [JsonIgnore]
+        public string? OtpStatus { get; set; }
     }
 
     public class InsuranceData

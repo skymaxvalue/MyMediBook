@@ -480,8 +480,14 @@
       </div>
     </section>
 
+    @if (otpRequestError) {
+      <small class="error-message" role="alert">{{ otpRequestError }}</small>
+    }
+
     <div class="form-actions">
-      <button type="submit" class="book-btn">Confirm</button>
+      <button type="submit" class="book-btn" [disabled]="otpRequesting">
+        {{ otpRequesting ? "Sending OTP..." : "Confirm" }}
+      </button>
       <button type="button" class="clear-btn" (click)="clearForm()">Clear</button>
     </div>
   </form>

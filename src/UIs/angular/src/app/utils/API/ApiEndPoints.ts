@@ -23,6 +23,7 @@ export const AppointmentApiEndPoint = {
   CANCEL_MY_APPOINTMENT: "Appointment/CancelAppointmentById",
   RESCHEULE_MY_APPOINTMENT: "Appointment/UpdateAppointmentSchedule",
   CREATE_APPOINTMENT: "Appointment/CreateAppointment",
+  CREATE_APPOINTMENT_BY_RECEPTIONIST: "Appointment/CreateAppointmentByReceptionist",
   GET_AVAILABLE_APPOINTMENTS: "Appointment/GetAvailableAppointments",
   GET_MYAPPOINTMENTS_BY_PATIONT_ID: "Appointment/Patient/GetMyAppointmentList/",
   GET_APPOINTMENT_LIST_BY_ASSOCIATE_LIST: "Appointment/Doctor/GetMyAppointmentList/",

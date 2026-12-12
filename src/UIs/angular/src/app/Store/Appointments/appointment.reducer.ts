@@ -75,6 +75,24 @@ export const reducer = createReducer(
     isLoading: false,
     error: error,
   })),
+
+  on(AppointmentActions.createAppointmentByReceptionist, (state) => ({
+    ...state,
+    isLoading: true,
+    error: null,
+  })),
+
+  on(AppointmentActions.createAppointmentByReceptionistSuccess, (state, { response }) => ({
+    ...state,
+    isLoading: false,
+    appointment: response,
+  })),
+
+  on(AppointmentActions.createAppointmentByReceptionistFailure, (state, { error }) => ({
+    ...state,
+    isLoading: false,
+    error: error,
+  })),
   on(AppointmentActions.getAgeType, (state) => ({
     ...state,
     isLoading: true,

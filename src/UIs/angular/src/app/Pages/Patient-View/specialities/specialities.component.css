@@ -1,74 +1,14 @@
-
-h2{
-    display: block;
-    font-size: 1.5em;
-   
-    margin-block-end: 0.83em;
-    margin-inline-start: 0px;
-    margin-inline-end: 0px;
-    font-weight: bold;
-    unicode-bidi: isolate;
-}
 .speciality-container {
     padding: 22px 33px 33px;
     background: #f5f7fb;
+    /* The design uses the browser default; the app's global line-height (1.5) makes rows taller */
+    line-height: normal;
 }
 
 .speciality-heading {
     margin-bottom: 22px;
 }
 
-
-.search-bar  {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 20px;
-}
-.input-container {
-    position: relative;
-    width: 50%; 
-    display: flex;
-    align-items: center;
-}
-
-.search-bar input {
-     width: 100%; /* Now fills the container */
-    padding: 12px;
-    padding-right: 35px; /* Extra space so text doesn't overlap the 'X' */
-    border-radius: 10px 0 0 10px;
-    border: 1px solid #ccc;
-    font-size: 15px;
-    outline: none;
-}
-.close-icon {
-    position: absolute;
-    right: 12px;
-    cursor: pointer;
-    color: #999;
-    font-size: 20px;
-    font-weight: bold;
-    user-select: none;
-}
-.close-icon:hover {
-    color: #333;
-}
-
-.search-bar button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 20px;
-    border: none;
-    border-radius: 0 10px 10px 0;
-    background: linear-gradient(135deg, #4A6CF7, #3B5BDB);
-    color: white;
-    cursor: pointer;
-}
-
-
-.search-bar button img {
-    width: 16px;
-}
 .title2 {
     display: flex;
     align-items: center;
@@ -78,6 +18,7 @@ h2{
     font-weight: 700;
     color: #3b5bdb;
     background: none;
+    line-height: normal;
 }
 
 .title-icon {
@@ -92,8 +33,82 @@ h2{
     font-size: 17px;
 }
 
+/* Search: icon inside the input, button on the right, centred (max 720px) */
+.search-bar {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    max-width: 720px;
+    margin: 0 auto 28px;
+}
+
+.search-bar .input-box {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    background: #fff;
+    border: 1px solid #d7dde7;
+    border-right: none;
+    border-radius: 11px 0 0 11px;
+    padding: 0 18px;
+}
+
+.search-bar .input-icon {
+    width: 20px;
+    opacity: 0.5;
+}
+
+.search-bar input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    padding: 15px 22px 15px 0;
+    font-size: 16px;
+    font-family: inherit;
+    background: transparent;
+}
+
+.close-icon {
+    position: absolute;
+    right: 14px;
+    cursor: pointer;
+    color: #999;
+    font-size: 20px;
+    font-weight: bold;
+    user-select: none;
+}
+
+.close-icon:hover {
+    color: #333;
+}
+
+.search-bar button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 29px;
+    border: none;
+    border-radius: 0 11px 11px 0;
+    background: linear-gradient(135deg, #4A6CF7, #3B5BDB);
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.search-bar button img {
+    width: 18px;
+}
+
+.search-bar button:hover {
+    opacity: 0.95;
+}
+
 .category {
-  background: #e8edfb;
+    background: #e8edfb;
     color: #2545b8;
     padding: 13px 20px;
     margin: 28px 0 17px;
@@ -103,54 +118,74 @@ h2{
     font-size: 15px;
     letter-spacing: 0.3px;
     text-transform: uppercase;
-
 }
 
 .doctor-card {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     background: #fff;
-    border-radius: 12px;
-    padding: 20px;
-    margin-bottom: 15px;
-    border: 1px solid #ddd;
+    border-radius: 13px;
+    padding: 22px;
+    margin-bottom: 17px;
+    border: 1px solid #e4e7ec;
     cursor: pointer;
     transition: 0.25s;
 }
 
 .doctor-card:hover {
-    transform: scale(1.01);
+    transform: scale(1.005);
+    box-shadow: 0 4px 14px rgba(16, 24, 40, 0.06);
 }
 
 .doc-left {
     display: flex;
-    gap: 20px;
+    gap: 22px;
     align-items: center;
 }
 
+.doc-img-container {
+    width: 88px;
+    height: 88px;
+    border-radius: 11px;
+    overflow: hidden;
+    background: #e9edf3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
 .doc-img {
-    width: 80px;
-    height: 80px;
-    border-radius: 10px;
+    width: 88px;
+    height: 88px;
+    border-radius: 11px;
     object-fit: cover;
 }
 
 .doc-info p {
     margin: 4px 0;
+    color: #344054;
+    font-size: 15px;
+}
+
+.doc-info b {
+    color: #101828;
 }
 
 .badge {
     background: #3b5bdb;
     color: white;
-    padding: 4px 10px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 400;
+    padding: 5px 11px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    /* override the global .badge styles */
+    display: inline;
+    line-height: normal;
 }
 
-.doc-right {
-    text-align: right;
-}
 .doc-right {
     text-align: right;
 }
@@ -174,33 +209,13 @@ h2{
     font-size: 20px;
 }
 
-/* .doc-right h3 {
-    margin-top: 8px;
-        display: block;
-    font-size: 1.17em;
-    margin-block-start: 1em;
-    margin-block-end: 1em;
-    margin-inline-start: 0px;
-    margin-inline-end: 0px;
-    font-weight: bold;
-    unicode-bidi: isolate;
-}
-
-.arrow {
-    margin-top: 10px;
-    font-size: 18px;
-} */
-
-.speciality-container {
-    padding: 10px 30px 30px;
-}
-
 .no-results {
     text-align: center;
     color: #666;
     font-size: 18px;
-    margin-top: 20px;   
+    margin-top: 20px;
 }
+
 /* On-leave doctor card */
 .doctor-card.leave-card {
     flex-direction: column;
@@ -442,4 +457,59 @@ h2{
 
 .leave-notice b {
     color: #3b5bdb;
+}
+
+
+@media (max-width: 768px) {
+    .search-bar {
+        flex-direction: column;
+    }
+
+    .search-bar .input-box {
+        border-right: 1px solid #d7dde7;
+        border-radius: 10px 10px 0 0;
+    }
+
+    .search-bar button {
+        border-radius: 0 0 10px 10px;
+        justify-content: center;
+        padding: 14px 0;
+    }
+
+    .doctor-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .doc-right {
+        text-align: left;
+        width: 100%;
+    }
+
+    .leave-card .doc-right {
+        align-items: flex-start;
+    }
+
+    .leave-caption {
+        text-align: left;
+    }
+
+    .leave-card .card-row {
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .card-divider {
+        display: none;
+    }
+
+    .leave-banner {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .plan-ahead-box {
+        max-width: none;
+    }
 }
