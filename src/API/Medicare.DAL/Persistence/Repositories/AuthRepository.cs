@@ -357,10 +357,10 @@ namespace Medicare.DAL.Persistence.Repositories
 
                                  <tr>
                                    <td style='padding:12px;font-weight:bold;'>
-                                     Username
+                                     Patient Ref No.
                                    </td>
                                    <td style='padding:12px;'>
-                                     {returnData.PatientId}
+                                     {returnData.PatientRefNo}
                                    </td>
                                  </tr>
 
@@ -433,7 +433,7 @@ namespace Medicare.DAL.Persistence.Repositories
                             PatientId = string.Empty,
                             UserId = Guid.Empty,
                             IsSuccess = 0,
-                            ResponseMessage = "An Error Occured While Creating Assoicate",
+                            ResponseMessage = "An Error Occured While Sending Reset Password Mail.",
                             ResponseId = 0,
                             Status = 0
                         };
@@ -498,7 +498,7 @@ namespace Medicare.DAL.Persistence.Repositories
                         <table style='width:100%;border-collapse:collapse;margin:20px 0;'>
                           <tr><td style='padding:10px;font-weight:bold;'>Patient</td><td style='padding:10px;'>{model.FirstName} {model.LastName}</td></tr>
                           <tr><td style='padding:10px;font-weight:bold;'>Profile ID</td><td style='padding:10px;'>{returnData.ProfileId}</td></tr>
-                          <tr><td style='padding:10px;font-weight:bold;'>Reference No.</td><td style='padding:10px;'>{returnData.ResponseId}</td></tr>
+                          <tr><td style='padding:10px;font-weight:bold;'>Reference No.</td><td style='padding:10px;'>{returnData.PatientRefNo}</td></tr>
                         </table>
                         <p style='color:#666;font-size:13px;'>If you did not expect this, please contact MediBook support.</p>
                       </div>
@@ -506,9 +506,9 @@ namespace Medicare.DAL.Persistence.Repositories
                     """,
                     IsHtml = true
                 };
-                //bool emailStatus = await _emailService.SendEmailAsync(email);
-                //if (!emailStatus)
-                //    returnData.ResponseMessage = "Profile registered, but the notification email could not be sent.";
+                bool emailStatus = await _emailService.SendEmailAsync(email);
+                if (!emailStatus)
+                    returnData.ResponseMessage = "Profile registered, but the notification email could not be sent.";
             }
             catch (Exception ex)
             {
@@ -778,7 +778,7 @@ namespace Medicare.DAL.Persistence.Repositories
         }
         public async Task<ResponseModel> ResetPasswordAsync(Guid userId, string passwordHash)
         {
-            string procName = "USP_ResetAssociatePassword";
+            string procName = "USP_ResetPasswordByUrl";
             ResponseModel returnData = new ResponseModel();
             try
             {
@@ -892,13 +892,17 @@ namespace Medicare.DAL.Persistence.Repositories
 
             return returnData;
         }
-        public async Task<ResponseModel> SaveRegistrationOtpAsync(string email, string otpHash, DateTime expiry)
+    
+        private static string EmailOtpKey(string email, OtpPurpose purpose) =>
+            purpose == OtpPurpose.Register ? email : $"{(int)purpose}:{email}";
+
+        public async Task<ResponseModel> SaveRegistrationOtpAsync(string email, string otpHash, DateTime expiry, OtpPurpose purpose = OtpPurpose.Register)
         {
             string procName = "USP_SaveRegistrationOtp";
             try
             {
                 var p = new DynamicParameters();
-                p.Add("Email", email);
+                p.Add("Email", EmailOtpKey(email, purpose));
                 p.Add("OtpHash", otpHash);
                 p.Add("OtpExpiry", expiry);
                 return await _context.QuerySingleStoredProcAsync<ResponseModel>(procName, p);
@@ -909,13 +913,13 @@ namespace Medicare.DAL.Persistence.Repositories
                 return new ResponseModel { Status = 0, IsSuccess = 0, ResponseMessage = "Could not generate OTP." };
             }
         }
-        public async Task<RegistrationOtpModel> ConsumeRegistrationOtpAttemptAsync(string email, int maxAttempts)
+        public async Task<RegistrationOtpModel> ConsumeRegistrationOtpAttemptAsync(string email, int maxAttempts, OtpPurpose purpose = OtpPurpose.Register)
         {
             string procName = "USP_ConsumeRegistrationOtpAttempt";
             try
             {
                 var p = new DynamicParameters();
-                p.Add("Email", email);
+                p.Add("Email", EmailOtpKey(email, purpose));
                 p.Add("MaxAttempts", maxAttempts);
                 return await _context.QuerySingleStoredProcAsync<RegistrationOtpModel>(procName, p);
             }
@@ -938,13 +942,13 @@ namespace Medicare.DAL.Persistence.Repositories
             catch (Exception ex) { await LogAsync(ex, procName); return false; }
         }
 
-        public async Task<bool> ConsumeVerifiedRegistrationAsync(string email, int validMinutes)
+        public async Task<bool> ConsumeVerifiedRegistrationAsync(string email, int validMinutes, OtpPurpose purpose = OtpPurpose.Register)
         {
             string procName = "USP_ConsumeVerifiedRegistration";
             try
             {
                 var p = new DynamicParameters();
-                p.Add("Email", email);
+                p.Add("Email", EmailOtpKey(email, purpose));
                 p.Add("ValidMinutes", validMinutes);
                 var r = await _context.QuerySingleStoredProcAsync<ResponseModel>(procName, p);
                 return r.Status == 1;

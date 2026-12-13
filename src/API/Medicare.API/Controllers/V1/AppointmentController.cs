@@ -34,6 +34,18 @@ namespace Medicare.API.Controllers.V1
             response = await _mediator.Send(new CreateAppointmentCommand(model));
             return HandleResponse(response);
         }
+        
+        [HttpPost]
+        [Route("CreateAppointmentByReceptionist")]
+        [Authorize(Roles = "Receptionist")]
+        public async Task<IActionResult> CreateAppointmentByReceptionist(ReceptionistAppointmentRequestModel model)
+        {
+            model.HospitalId = int.Parse(User.FindFirst("ActiveHospitalId")?.Value);
+            model.UserId = Guid.Parse(User.FindFirst("UserId")?.Value);
+            ResponseModel response = await _mediator.Send(new CreateAppointmentByReceptionistCommand(model));
+            return HandleResponse(response);
+        }
+
 
         [HttpPut]
         [Route("UpdateAppointmentSchedule")]

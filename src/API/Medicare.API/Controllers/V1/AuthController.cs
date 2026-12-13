@@ -126,7 +126,7 @@ namespace Medicare.API.Controllers.V1
         public async Task<IActionResult> RequestOtp([FromBody] RequestOtpModel model)
         {
             ResponseModel response = new ResponseModel();
-            response = await _mediator.Send(new RequestOtpCommand(model));
+            response = await _mediator.Send(new RequestOtpCommand(model, User.Identity?.IsAuthenticated == true));
             return HandleResponse(response);
         }
 

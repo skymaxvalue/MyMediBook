@@ -3,6 +3,8 @@ import { CommonModule } from "@angular/common";
 import {
   Component,
   computed,
+  DestroyRef,
+  inject,
   EventEmitter,
   Input,
   OnInit,
@@ -24,8 +26,14 @@ import {
   selectAgeType,
   selectRelationShipType,
 } from "src/app/Store/Appointments/appointment.selectors";
-import { requestOTP } from "src/app/Store/Auth/auth.actions";
-import { selectRequestedOTP } from "src/app/Store/Auth/auth.selectors";
+import { Actions, ofType } from "@ngrx/effects";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { filter, take } from "rxjs/operators";
+import {
+  requestOtpFailure,
+  requestOtpSuccess,
+} from "src/app/Store/Otp-passwords/otp-passwords.actions";
+import { OtpPurpose } from "src/app/core/Models/common/otp.model";
 import {
   getPetirntProfileListById,
   getProfileDataByProfileId,
@@ -150,6 +158,12 @@ export class BookAppoimentFormComponent implements OnInit {
       required: "Please select OTP verification method.",
     },
   };
+
+  // Booking OTP request (Auth/RequestOtp, purpose Appointment)
+  otpRequesting = false;
+  otpRequestError = "";
+  private actions$ = inject(Actions);
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private fb: FormBuilder,
@@ -832,22 +846,35 @@ export class BookAppoimentFormComponent implements OnInit {
         bookingPatient.insurance = false;
         // delete bookingPatient.insuranceData
       }
-      this.otpPasswordsFacade.requestLoginOtp(this.bookingForm.get("email")?.value);
-      await this.store.select(selectRequestedOTP).subscribe((res: any) => {
-        if (res) {
-          const otpDeviceDetails: any = {
-            otpDevice: this.bookingForm.value.otpMethod,
-            value:
-              this.bookingForm.get("otpMethod")?.value === "mobile"
-                ? this.bookingForm.get("phone")?.value
-                : this.bookingForm.get("email")?.value,
-            bookingPatient: bookingPatient,
-          };
+      if (this.otpRequesting) return;
+
+      // The API sends booking codes by email only (no SMS yet), so the code always goes to the email
+      const email = String(this.bookingForm.get("email")?.value ?? "").trim();
+      this.otpRequestError = "";
+      this.otpRequesting = true;
+
+      // Wait for this request's own result before moving to the OTP screen
+      this.actions$
+        .pipe(
+          ofType(requestOtpSuccess, requestOtpFailure),
+          filter((action) => action.purpose === OtpPurpose.Appointment),
+          take(1),
+          takeUntilDestroyed(this.destroyRef)
+        )
+        .subscribe((action) => {
+          this.otpRequesting = false;
+
+          if (action.type === requestOtpFailure.type) {
+            this.otpRequestError = (action as ReturnType<typeof requestOtpFailure>).error;
+            return;
+          }
+
+          // The output is declared as EventEmitter<void>; check-doc-available reads these details
+          const otpDeviceDetails: any = { otpDevice: "email", value: email, bookingPatient };
           this.backToAvailability.emit(otpDeviceDetails);
-          // { otpDevice: this.otpDevice, value: this.bookingForm.get('otp')?.value }
-          console.log("Form Submitted:", this.bookingForm.getRawValue());
-        }
-      });
+        });
+
+      this.otpPasswordsFacade.requestOtp(email, OtpPurpose.Appointment);
     }
   }
 

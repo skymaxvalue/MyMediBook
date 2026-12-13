@@ -2241,6 +2241,7 @@ textarea {
   font-size: 14px;
 }
 .booking-popup-fields input,
+.booking-popup-fields select,
 .booking-popup-fields textarea {
   width: 100%;
   font-size: 14px;
@@ -2927,4 +2928,57 @@ textarea {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+input.field-locked,
+select.field-locked {
+  background: #f8fafc;
+  color: #5d6b82;
+  cursor: not-allowed;
+}
+
+.mobile-radio-group.field-locked {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Patient details come only from the selected profile; permanent address
+   locks while "Same as Present Address" is ticked. */
+.booking-detail-section input:disabled,
+.booking-detail-section select:disabled,
+.booking-detail-section textarea:disabled {
+  background: #f8fafc;
+  color: #5d6b82;
+  cursor: not-allowed;
+}
+
+.address-subfields.address-subfields-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .address-subfields.address-subfields-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .address-subfields.address-subfields-four {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Insurance / payment details confirmed in the popup */
+.radio-item.is-confirmed span {
+  color: green;
+  font-weight: 600;
+}
+
+/* Validation messages: small red text under the field */
+small.error {
+  display: block;
+  margin-top: 4px;
+  color: #e53935;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
 }

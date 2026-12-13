@@ -199,23 +199,13 @@
             <label for="phoneNumber">Mobile Number <span class="required">*</span></label>
 
             <div class="phone-control">
-              <select
-                id="phoneCountryCode"
-                formControlName="phoneCode"
-                class="phone-code-select"
-                aria-label="Country code"
-              >
-                @for (c of countries; track c.countryId) {
-                  <option [value]="c.phoneCode">{{ c.countryCode }} {{ c.phoneCode }}</option>
-                }
-              </select>
-
               <input
+                #phoneInput
                 id="phoneNumber"
                 type="tel"
                 formControlName="phone"
                 class="phone-number-input"
-                placeholder="Enter mobile number"
+                placeholder="Enter Mobile Number"
                 maxlength="10"
                 autocomplete="tel"
                 (keypress)="allowOnlyNumbers($event)"
@@ -453,15 +443,24 @@
         }
       </section>
 
+      @if (submitError) {
+        <div class="error-message submit-error" role="alert">{{ submitError }}</div>
+      }
+
       <div class="form-actions">
-        <button type="reset" class="secondary-btn" (click)="clearForm()">
+        <button type="reset" class="secondary-btn" (click)="clearForm()" [disabled]="isSubmitting">
           Clear
           <img src="/assets/images/front-office/images/clear-blue.png" alt="" />
         </button>
 
-        <button type="submit" class="primary-btn">
-          Continue
-          <img src="/assets/images/front-office/images/arrow-right.png" alt="" />
+        <button type="submit" class="primary-btn" [disabled]="isSubmitting" [attr.aria-busy]="isSubmitting">
+          @if (isSubmitting) {
+            <span class="btn-spinner" aria-hidden="true"></span>
+            Registering...
+          } @else {
+            Continue
+            <img src="/assets/images/front-office/images/arrow-right.png" alt="" />
+          }
         </button>
       </div>
     </form>

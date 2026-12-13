@@ -5,8 +5,24 @@ export interface ISearchPatientRequestModel {
   fromDate: string | null;
   toDate: string | null;
 }
-
-export interface ISearchPatientResponseModel {
+export interface PatientSearchItem {
+  profileId: number;
+  patientId: number;
+  fullName: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string | null;
+  age: number | null;
+  ageTypeName: string | null;
+  gender: string | null;
+  email: string | null;
+  phoneNumber: string | null;
+  isSelf?: boolean;
+  relationTypeName?: string | null;
+  patientRefNo?: string | null;
+  accountHolderName?: string | null;
+}
+export interface ISearchPatientResponseModel extends PatientSearchItem {
   profileId: number;
   patientId: number;
   appointmentId: number;
@@ -20,10 +36,10 @@ export interface ISearchPatientResponseModel {
   slotEndTime: string;
   isCheckedIn: number;
   checkedInAt: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  fullName: string | null;
-  dateOfBirth: string | null;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  dateOfBirth: string;
   age: number;
   ageTypeId: number;
   ageTypeName: string | null;
@@ -39,6 +55,8 @@ export interface ISearchPatientResponseModel {
   status: number;
   responseMessage: string;
 }
+
+export type PatientProfileResult = PatientSearchItem;
 
 export interface IPatientAccountSearchRequestModel {
   name: string | null;

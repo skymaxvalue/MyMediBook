@@ -1,31 +1,35 @@
-<section class="consultation-section" id="existingPatientSection">
-  <!-- Section Header -->
+<section class="consultation-section patient-profile-section" id="existingPatientSection">
   <div class="section-header">
-    <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
+    <img src="/assets/images/front-office/images/patient-icon-blue.png" alt="" />
     <h2>{{ title }}</h2>
   </div>
 
   <p class="section-helper">
     Search for an existing patient using their last name, date of birth, or mobile number.
   </p>
-  <div class="shared-patient-search" [class.layout-inline]="layout === 'inline'">
-    <div class="section-header" *ngIf="layout === 'inline'">
-      <img src="/assets/images/front-office/images/search-blue.png" alt="" />
-      <h2>{{ title }}</h2>
-    </div>
 
+  <div class="shared-patient-search" [class.layout-inline]="layout === 'inline'">
+    @if (layout === "inline") {
+      <div class="section-header">
+        <img src="/assets/images/front-office/images/search-blue.png" alt="" />
+        <h2>{{ title }}</h2>
+      </div>
+    }
+
+    <!-- Search form -->
     <div class="patient-search-grid">
       <div class="patient-search-column">
         <div class="field-pair field-last-name">
           <label for="patientLastNameSearch">Patient Last Name</label>
-
           <div class="input-with-icon">
-            <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
+            <img src="/assets/images/front-office/images/profile-outline.png" alt="" />
             <input
+              #lastNameInput
               type="text"
               id="patientLastNameSearch"
               name="patientLastNameSearch"
               placeholder="Enter last name"
+              autocomplete="off"
               [(ngModel)]="lastName"
             />
           </div>
@@ -37,23 +41,22 @@
         </div>
       </div>
 
-      <div class="search-or">
-        <span>OR</span>
-      </div>
+      <div class="search-or" aria-hidden="true"><span>OR</span></div>
 
       <div class="patient-search-column">
         <div class="field-pair field-mobile">
           <label for="patientMobileSearch">Mobile Number</label>
-
           <div class="input-with-icon">
             <img src="/assets/images/front-office/images/mobile-icon-blue.png" alt="" />
             <input
+              #mobileInput
               type="tel"
               id="patientMobileSearch"
               name="patientMobileSearch"
               placeholder="Enter mobile number"
               inputmode="numeric"
               maxlength="10"
+              autocomplete="off"
               [(ngModel)]="mobileNo"
             />
           </div>
@@ -69,77 +72,107 @@
             (click)="searchPatient()"
           >
             <img src="/assets/images/front-office/images/search-white.png" alt="" />
-            <span *ngIf="loading === LoadStatus.Loading" class="search-spinner"></span>
-
+            @if (loading === LoadStatus.Loading) {
+              <span class="search-spinner"></span>
+            }
             {{ loading === LoadStatus.Loading ? "Searching..." : "Search" }}
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Search results -->
-    <div class="patient-search-results" *ngIf="loading === LoadStatus.Loaded">
-      <ng-container *ngIf="patients.length > 0; else noPatientsFound">
-        <button
-          type="button"
-          class="patient-result"
-          *ngFor="let patient of patients"
-          (click)="selectPatient(patient)"
-        >
-          <div class="patient-result-name">
-            <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
-            <div class="patient-result-info">
-              <small>Patient</small>
-              <strong>{{ patient.fullName || "Unnamed patient" }}</strong>
+    @if (searchError) {
+      <p class="rp-search-error" role="alert">{{ searchError }}</p>
+    }
+
+    @if (!hasSelection) {
+      <!-- Patient profiles -->
+      @if (patientProfiles.length > 0) {
+        <div class="patient-search-results patient-profiles">
+          @for (profile of patientProfiles; track profile.profileId) {
+            <div
+              class="patient-search-result"
+              role="button"
+              tabindex="0"
+              (click)="selectProfile(profile)"
+              (keydown.enter)="selectProfile(profile)"
+              (keydown.space)="$event.preventDefault(); selectProfile(profile)"
+            >
+              <ng-container
+                *ngTemplateOutlet="
+                  resultRow;
+                  context: {
+                    label:
+                      'Patient' +
+                      (profile.relationTypeName ? ' · ' + profile.relationTypeName : ''),
+                    name: profile.fullName || 'Unnamed profile',
+                    phone: profile.phoneNumber,
+                    dob: profile.dateOfBirth,
+                  }
+                "
+              />
             </div>
-          </div>
+          }
+        </div>
+      }
 
-          <div class="patient-result-details">
-            <span class="patient-result-mobile">
-              {{ patient.phoneNumber || "No mobile number" }}
-            </span>
+      <!-- Search results (always rendered; :empty hides it, aria-live announces changes) -->
+      <div class="patient-search-results" aria-live="polite">
+        @if (loading === LoadStatus.Loaded) {
+          @for (patient of visiblePatients; track $index) {
+            <div
+              class="patient-search-result"
+              role="button"
+              tabindex="0"
+              (click)="selectPatient(patient)"
+              (keydown.enter)="selectPatient(patient)"
+              (keydown.space)="$event.preventDefault(); selectPatient(patient)"
+            >
+              <ng-container
+                *ngTemplateOutlet="
+                  resultRow;
+                  context: {
+                    label: 'Patient',
+                    name: patient.fullName || 'Unnamed patient',
+                    phone: patient.phoneNumber,
+                    dob: patient.dateOfBirth,
+                  }
+                "
+              />
+            </div>
+          } @empty {
+            @if (patientProfiles.length === 0) {
+              <div class="patient-search-empty">
+                No matching patients found. Check the name, date of birth or mobile number, or
+                choose New Patient to register.
+              </div>
+            }
+          }
 
-            <span class="patient-result-dob">
-              {{
-                patient.dateOfBirth ? (patient.dateOfBirth | date: "dd/MM/yyyy") : "DOB unavailable"
-              }}
-            </span>
-          </div>
-        </button>
-      </ng-container>
-
-      <ng-template #noPatientsFound>
-        <p class="no-patients-message">
-          {{
-            layout === "inline"
-              ? "No Matching Record Found"
-              : "No patients found. Please check your search details and try again."
-          }}
-        </p>
-      </ng-template>
-    </div>
-
-    <!-- Selected patient -->
-    @if (selectedPatient) {
+          @if (patients.length > resultLimit) {
+            <div class="patient-search-empty">
+              Showing the first {{ resultLimit }} of {{ patients.length }} matches. Add more details
+              to narrow the search.
+            </div>
+          }
+        }
+      </div>
+    } @else {
+      <!-- Selected patient / profile -->
       <div class="selected-patient-bar">
         <div class="selected-patient-main">
-          <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
-
+          <img src="/assets/images/front-office/images/patient-icon-blue.png" alt="" />
           <div>
             <small>Selected Patient</small>
-            <strong>
-              {{ selectedPatient.firstName }}
-              {{ selectedPatient.lastName }}
-            </strong>
+            <strong>{{ selectedName }}</strong>
           </div>
         </div>
 
         <div class="selected-patient-phone">
           <img src="/assets/images/front-office/images/mobile-icon-blue.png" alt="" />
-
           <div>
             <small>Mobile Number</small>
-            <strong>{{ selectedPatient.phoneNumber }}</strong>
+            <strong>{{ selectedPhone }}</strong>
           </div>
         </div>
 
@@ -148,3 +181,19 @@
     }
   </div>
 </section>
+
+<!-- Row content shared by profiles and search results -->
+<ng-template #resultRow let-label="label" let-name="name" let-phone="phone" let-dob="dob">
+  <div class="patient-search-result-main">
+    <span class="patient-item-avatar" aria-hidden="true">&#128100;</span>
+    <div>
+      <small>{{ label }}</small>
+      <strong>{{ name }}</strong>
+    </div>
+  </div>
+
+  <div class="patient-search-result-meta">
+    <small>DOB {{ dob ? (dob | date: "dd/MM/yyyy") : "unavailable" }}</small>
+    <strong>{{ phone || "" }}</strong>
+  </div>
+</ng-template>

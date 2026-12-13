@@ -1,5 +1,6 @@
 ﻿using MediatR;
 using Medicare.Application.Features.Commands.Authentication;
+using Medicare.Application.Interfaces.IAppointment;
 using Medicare.Application.Interfaces.IAuthRepository;
 using Medicare.Application.Interfaces.IEmail;
 using Medicare.Application.Interfaces.UserRepository;
@@ -16,32 +17,65 @@ namespace Medicare.Application.Handlers.CommandHandlers
         private readonly IEmailJobService _emailJobService;
         private readonly IUserRepository _userRepository;
         private readonly PasswordHelper _passwordHelper;
-        public RequestOtpCommandHandler(IAuthRepository authRepository, IEmailJobService emailJobService, IUserRepository userRepository, PasswordHelper passwordHelper)
+        private readonly IAppointmentRepository _appointmentRepository;
+        public RequestOtpCommandHandler(
+            IAuthRepository authRepository,
+            IEmailJobService emailJobService,
+            IUserRepository userRepository,
+            PasswordHelper passwordHelper,
+            IAppointmentRepository appointmentRepository)
         {
             _authRepository = authRepository;
             _emailJobService = emailJobService;
             _userRepository = userRepository;
             _passwordHelper = passwordHelper;
+            _appointmentRepository = appointmentRepository;
         }
         public async Task<ResponseModel> Handle(RequestOtpCommand request, CancellationToken ct)
         {
             var model = request.model;
+            var policy = OtpPurposePolicy.For(model.Purpose);
+            if (policy is null)
+                return Fail("Unsupported OTP purpose.");
+            if (policy.RequiresSignedInCaller && !request.CallerSignedIn)
+                return Fail("Please sign in to request this OTP.");
+
+            // Booking OTP: the code goes to the account holder of the appointment, never to an address from the request
+            // Booking OTP: ReferenceId is the patient profile; the code goes to its account holder's email,
+            // never to an address from the request
+            if (policy.Purpose == OtpPurpose.Appointment && model.ReferenceId is > 0)
+            {
+                var accountEmail = (await _appointmentRepository.GetProfileAccountEmailAsync(model.ReferenceId.Value))?.Trim();
+                if (string.IsNullOrWhiteSpace(accountEmail))
+                    return Fail("The patient's account has no email address.");
+                return await HandleEmailOtp(accountEmail, policy.Purpose);
+            }
+
             var email = model.Email?.Trim();
             if (string.IsNullOrWhiteSpace(email))
                 return Fail("Email is required.");
 
-            var user = await _userRepository.GetUserByEmailAsync(email);
-            var exists = user != null && user.Status == 1;
+            UserDetailModel? user = null;
+            var exists = false;
+            if (policy.AccountRule != OtpAccountRule.Any)
+            {
+                user = await _userRepository.GetUserByEmailAsync(email);
+                exists = user != null && user.Status == 1;
+            }
 
-            return model.Purpose == OtpPurpose.Register
-                ? await HandleRegister(email, exists)
-                : await HandleLogin(email, user, exists);
+            if (policy.AccountRule == OtpAccountRule.MustExist && !exists)
+                return Fail("Invalid Email Address.");
+            if (policy.AccountRule == OtpAccountRule.MustNotExist && exists)
+                return Fail("An account with this email already exists.");
+
+            return policy.UsesAccountOtp
+                ? await HandleLogin(email, user!)
+                : await HandleEmailOtp(email, policy.Purpose);
         }
 
-        private async Task<ResponseModel> HandleLogin(string email, UserDetailModel user, bool exists)
+        // Code stored on the user's account (login style)
+        private async Task<ResponseModel> HandleLogin(string email, UserDetailModel user)
         {
-            if (!exists) return Fail("Invalid Email Address.");
-
             var rawOtp = GenerateOtp();
             await _authRepository.SaveOtpAsync(new OtpDetailModel
             {
@@ -56,13 +90,12 @@ namespace Medicare.Application.Handlers.CommandHandlers
             return Ok($"OTP has been sent to {email}.");
         }
 
-        private async Task<ResponseModel> HandleRegister(string email, bool exists)
+        // Code stored per email and purpose (sign-up, appointment and any future email verification)
+        private async Task<ResponseModel> HandleEmailOtp(string email, OtpPurpose purpose)
         {
-            if (exists) return Fail("An account with this email already exists.");
-
             var rawOtp = GenerateOtp();
             var saved = await _authRepository.SaveRegistrationOtpAsync(
-                email, _passwordHelper.HashPassword(rawOtp), DateTime.UtcNow.AddMinutes(5));
+                email, _passwordHelper.HashPassword(rawOtp), DateTime.UtcNow.AddMinutes(5), purpose);
             if (saved.Status != 1) return saved;  
 
             _emailJobService.QueueOtpEmail(toEmail: email, toName: email, otpCode: rawOtp);

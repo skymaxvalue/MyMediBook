@@ -2,21 +2,40 @@ import { createAction, props } from "@ngrx/store";
 import { ListRequestModel } from "../../core/Models/list-request.model";
 import { AppointmentDetailModel } from "./../../core/Models/appointment/appointment-detail.model";
 import { UpdateConsultationStatusRequestModel } from "../../core/Models/update-appointment-status.model";
+import {
+  AppointmentRequestModel,
+  ReceptionistAppointmentRequestModel,
+} from "../../core/Models/appointment/appointment.model";
 
 export const createAppointment = createAction(
   "[Appointment] Create Appointment",
-  props<{ appointment: any }>()
+  props<{ payload: AppointmentRequestModel }>()
 );
 
 export const createAppointmentSuccess = createAction(
   "[Appointment] Create Appointment Success",
-  props<{ appointment: any }>()
+  props<{ response: any }>()
 );
 
 export const createAppointmentFailure = createAction(
   "[Appointment] Create Appointment Failure",
   props<{ error: string }>()
 );
+export const createAppointmentByReceptionist = createAction(
+  "[Appointment] Create Appointment By Receptionist",
+  props<{ payload: ReceptionistAppointmentRequestModel }>()
+);
+
+export const createAppointmentByReceptionistSuccess = createAction(
+  "[Appointment] Create Appointment By Receptionist Success",
+  props<{ response: any }>()
+);
+
+export const createAppointmentByReceptionistFailure = createAction(
+  "[Appointment] Create Appointment By Receptionist Failure",
+  props<{ error: string }>()
+);
+
 export const getAgeType = createAction("[AgeType] get age type");
 
 export const getAgeTypeSuccess = createAction(
@@ -257,3 +276,10 @@ export const UpdateConsultationStatusFailure = createAction(
   "[Appointment] Update Consultation Status Failure",
   props<{ error: string }>()
 );
+
+export const SetSelectedSlotId = createAction(
+  "[Appointment] Set Selected Slot Id",
+  props<{ slotId: number }>()
+);
+
+export const ClearSlotId = createAction("[Appointment] Clear Slot Id");

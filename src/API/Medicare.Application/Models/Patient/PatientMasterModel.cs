@@ -126,6 +126,7 @@ namespace Medicare.Application.Models.Patient
         public Guid UserId { get; set; }
         public string PatientId { get; set; }
         public int? ProfileId { get; set; }
+        public string? PatientRefNo { get; set; }
         public string? ResponsibleEmail { get; set; }
         public string? ResponsibleName { get; set; }
         public string ResponseMessage { get; set; }

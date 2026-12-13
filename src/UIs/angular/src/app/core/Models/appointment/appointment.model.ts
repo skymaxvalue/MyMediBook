@@ -40,3 +40,31 @@ export interface PaymentData {
   cardNumber: string;
   expiry?: string;
 }
+
+/** Body of Appointment/CreateAppointmentByReceptionist (front office booking for a patient). */
+export interface ReceptionistAppointmentRequestModel {
+  patientId: number;
+  profileId: number;
+  slotId: number;
+  visitPurposeId: number | null;
+  visitTypeId: number | null;
+  /**
+   * "email": the appointment is created first (OtpStatus NotCompleted); the OTP is then sent to the
+   * profile's email and checked with Auth/VerifyOtp (purpose Appointment, referenceId = appointment id).
+   */
+  otpMethod: "email" | "none";
+  insurance: boolean;
+  insuranceData: {
+    provider: string;
+    policy: string;
+    groupId: string;
+    holderName: string;
+    address: string;
+  } | null;
+  paymentData: {
+    paymentType: string;
+    cardHolder: string;
+    cardNumber: string;
+    expiry: string;
+  } | null;
+}

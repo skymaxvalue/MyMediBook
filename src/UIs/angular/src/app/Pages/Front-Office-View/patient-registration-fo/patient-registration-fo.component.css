@@ -280,28 +280,61 @@
   white-space: nowrap;
 }
 
-/* ---------- Phone (country code + number) ---------- */
+/* ---------- Placeholder text in dropdowns ---------- */
+
+.form-group select:has(> option[value=""]:checked) {
+  color: #98a2b3;
+}
+
+.form-group select option {
+  color: var(--pr-text);
+}
+
+/* ---------- Phone (intl-tel-input flag picker + number) ----------
+   The picker's markup is created at runtime by intl-tel-input, so these
+   rules use ::ng-deep, scoped under .phone-control. */
 
 .phone-control {
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
   width: 100%;
 }
 
-.form-group .phone-control select.phone-code-select {
-  border-right: none;
+.phone-control ::ng-deep .iti {
+  display: block;
+  width: 100%;
+}
+
+.phone-control ::ng-deep .iti__country-container {
+  z-index: 2;
+}
+
+.phone-control ::ng-deep .iti__selected-country {
+  height: 100%;
   border-radius: var(--pr-radius) 0 0 var(--pr-radius);
-  background-color: #f8fafc;
-  padding: 0 28px 0 12px;
-  background-position: right 10px center;
 }
 
-.form-group .phone-control input.phone-number-input {
-  border-radius: 0 var(--pr-radius) var(--pr-radius) 0;
+.phone-control ::ng-deep .iti__selected-country-primary {
+  height: 100%;
+  padding: 0 10px 0 12px;
+  background: #f8fafc;
+  border-right: 1px solid var(--pr-border);
+  border-radius: var(--pr-radius) 0 0 var(--pr-radius);
 }
 
-.form-group .phone-control select.phone-code-select:focus {
-  border-right: 1px solid var(--pr-blue);
+.phone-control ::ng-deep .iti__selected-dial-code {
+  color: var(--pr-text);
+  font-size: 14px;
+}
+
+.phone-control ::ng-deep .iti__search-input-wrapper .iti__search-input {
+  padding-left: 30px;
+}
+
+.phone-control ::ng-deep .iti__dropdown-content {
+  z-index: 20;
+  max-width: calc(100vw - 48px);
+  border: 1px solid var(--pr-border);
+  border-radius: var(--pr-radius);
+  font-size: 14px;
 }
 
 /* ---------- Radios & checkbox ---------- */
@@ -544,6 +577,31 @@
 
 .primary-btn:hover {
   background: #255dcc;
+}
+
+.primary-btn:disabled,
+.secondary-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.btn-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: btn-spin 0.8s linear infinite;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.submit-error {
+  margin-top: 16px;
 }
 
 .secondary-btn {
