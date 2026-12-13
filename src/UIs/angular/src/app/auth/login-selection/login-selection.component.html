@@ -1,23 +1,82 @@
-<div class="login-selection-container">
+<main class="portal-page">
+    <section class="visual-panel" aria-label="Health Heaven Medical Center">
+        <div class="visual-shade"></div>
+        <header class="hospital-heading">
+            <img src="assets/images/hospital2.png" alt="Health Heaven Medical Center logo" class="hospital-logo">
+            <p class="eyebrow">HEALTH HEAVEN MEDICAL CENTER</p>
+            <h1>Connected care.<br><span>One hospital.</span></h1>
+            <p class="visual-description">A secure digital gateway for patients and hospital teams.</p>
+        </header>
+        <div class="visual-bottom">
+            <div class="visual-symbol" aria-hidden="true">
+                <svg viewBox="0 0 48 48"><path d="M24 4v40M4 24h40"/><path d="M24 8c-8-8-18 2-10 10l10 10 10-10C42 10 32 0 24 8Z"/></svg>
+            </div>
+            <span>Care coordination starts here.</span>
+        </div>
+    </section>
 
-    <h2>Select Login Type</h2>
+    <section class="portal-content">
+        <div class="content-inner">
+            <div class="brand" aria-label="MyMediBook">
+                <img src="assets/images/logo.png" alt="">
+                <span>My<span class="brand-blue">Medi</span>Book</span>
+            </div>
 
-    <p>Please select your login type to continue</p>
+            <div class="intro">
+                <p class="section-kicker">HEALTH HEAVEN DIGITAL SERVICES</p>
+                <h2>Welcome to <span>MyMediBook</span></h2>
+                <p>Select the portal you need to continue.</p>
+            </div>
 
-    <select class="login-dropdown" (change)="onLoginTypeChange($event)">
-        <option value="">-- Select Login --</option>
+            <div class="portal-grid">
+                <a class="portal-card patient-card" routerLink="/patient/login">
+                    <div class="card-icon" aria-hidden="true">
+                        <svg viewBox="0 0 64 64"><circle cx="32" cy="20" r="11"/><path d="M11 54c1-13 9-20 21-20s20 7 21 20"/><path d="M46 10h10v10"/></svg>
+                    </div>
+                    <div class="card-copy">
+                        <span class="card-label">FOR PATIENTS</span>
+                        <h3>Patient Portal</h3>
+                        <p>Book appointments, view prescriptions and access your health records.</p>
+                    </div>
+                    <span class="card-action">Continue to Patient Portal <span aria-hidden="true">→</span></span>
+                </a>
 
-        <option value="front-office">
-            Front Office
-        </option>
+                <a class="portal-card office-card" routerLink="/front-office/login">
+                    <div class="card-icon" aria-hidden="true">
+                        <svg viewBox="0 0 64 64"><path d="M8 55V18h48v37M20 18V8h24v10M4 55h56"/><path d="M25 29h14M32 22v14M17 43h7M40 43h7"/><path d="M27 55V44h10v11"/></svg>
+                    </div>
+                    <div class="card-copy">
+                        <span class="card-label">FOR HOSPITAL STAFF</span>
+                        <h3>Front Office &amp; Physician Portal</h3>
+                        <p>Manage registrations, appointments, patient queues and consultations.</p>
+                    </div>
+                    <span class="card-action">Continue to Front Office Portal <span aria-hidden="true">→</span></span>
+                </a>
 
-        <option value="patient">
-            Patient
-        </option>
+                <a class="portal-card admin-card" routerLink="/admin/login">
+                    <div class="card-icon" aria-hidden="true">
+                        <svg viewBox="0 0 64 64"><path d="M32 6 52 13v15c0 13-8.5 22-20 28-11.5-6-20-15-20-28V13l20-7Z"/><circle cx="32" cy="27" r="6"/><path d="M22 44c1.5-6 5-9 10-9s8.5 3 10 9"/></svg>
+                    </div>
+                    <div class="card-copy">
+                        <span class="card-label">FOR ADMINISTRATORS</span>
+                        <h3>Administration</h3>
+                        <p>Manage staff accounts, roles, permissions and hospital configuration.</p>
+                    </div>
+                    <span class="card-action">Continue to Admin Portal <span aria-hidden="true">→</span></span>
+                </a>
+            </div>
 
-        <option value="admin">
-            Admin
-        </option>
-    </select>
+            <div class="security-note">
+                <span class="security-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 2 20 5v6c0 5-3.4 8.5-8 11-4.6-2.5-8-6-8-11V5l8-3Z"/><path d="M9 12.2 11 14l4-4"/></svg>
+                </span>
+                <span>Secure access</span><i></i><span>Role-based permissions</span><i></i><span>Trusted care</span>
+            </div>
 
-</div>
+            <footer class="page-footer">
+                <span>© {{ currentYear }} Health Heaven Medical Center</span>
+                <span class="powered">Powered by <strong>SkyMaxValue Technology Solutions</strong></span>
+            </footer>
+        </div>
+    </section>
+</main>
