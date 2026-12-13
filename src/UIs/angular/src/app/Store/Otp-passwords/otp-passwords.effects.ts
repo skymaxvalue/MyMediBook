@@ -1,7 +1,7 @@
 import { Observable, of } from "rxjs";
 import * as A from "./otp-passwords.actions";
 import { Injectable, inject } from "@angular/core";
-import { catchError, exhaustMap, map } from "rxjs/operators";
+import { catchError, exhaustMap, map, mergeMap } from "rxjs/operators";
 import { Actions, createEffect, ofType } from "@ngrx/effects";
 import { OtpPurpose, OtpResponse } from "../../core/Models/common/otp.model";
 import { OtpPasswordsService } from "../../core/Services/otp-passwords/otp-passwords.service";
@@ -21,7 +21,16 @@ export class OtpPasswordEffects {
         res?.isSuccess === 1 ? ok(res) : fail(res?.responseMessage ?? "Something went wrong.")
       ),
       catchError((err) =>
-        of(fail(err?.error?.responseMessage ?? err?.message ?? "Something went wrong."))
+        // Failures come back as 400 with the reason in statusMessage (BaseApiController.HandleResponse)
+        of(
+          fail(
+            err?.error?.statusMessage ??
+              err?.error?.data?.responseMessage ??
+              err?.error?.responseMessage ??
+              err?.message ??
+              "Something went wrong."
+          )
+        )
       )
     );
   }
@@ -75,6 +84,33 @@ export class OtpPasswordEffects {
           this.otpPasswordsService.verifyOTP({ ...payload, purpose: OtpPurpose.Register }),
           (response) => A.registerVerifyOtpSuccess({ response }),
           (error) => A.registerVerifyOtpFailure({ error })
+        )
+      )
+    )
+  );
+
+  // ANY PURPOSE (mergeMap: flows for different purposes may run at the same time)
+  request$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(A.requestOtp),
+      mergeMap(({ email, purpose, referenceId }) =>
+        this.handle(
+          this.otpPasswordsService.requestOTP({ email, purpose, referenceId }),
+          (response) => A.requestOtpSuccess({ purpose, response }),
+          (error) => A.requestOtpFailure({ purpose, error })
+        )
+      )
+    )
+  );
+
+  verify$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(A.verifyOtp),
+      mergeMap(({ email, otpCode, purpose, referenceId }) =>
+        this.handle(
+          this.otpPasswordsService.verifyOTP({ email, otpCode, purpose, referenceId }),
+          (response) => A.verifyOtpSuccess({ purpose, response }),
+          (error) => A.verifyOtpFailure({ purpose, error })
         )
       )
     )

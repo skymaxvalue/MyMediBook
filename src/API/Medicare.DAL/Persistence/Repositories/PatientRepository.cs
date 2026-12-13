@@ -337,5 +337,32 @@ namespace Medicare.DAL.Persistence.Repositories
             }
             return returnData;
         }
+
+        public async Task<List<SearchPatientResponseModel>> SearchPatientProfilesAsync(SearchPatientProfileRequestModel model)
+        {
+            string procName = "USP_SearchPatientProfiles";
+            List<SearchPatientResponseModel> returnData = new List<SearchPatientResponseModel>();
+            try
+            {
+                var param = new DynamicParameters();
+                param.Add("AssociateId", model.AssociateId);
+                param.Add("MobileNo", model.MobileNo);
+                param.Add("Name", model.Name);
+                param.Add("DOB", model.DOB?.Date);
+
+                returnData = await _context.QueryStoredProcListAsync<SearchPatientResponseModel>(procName, param);
+            }
+            catch (Exception ex)
+            {
+                await _errorLog.InsertErrorLog(new ErrorLogModel()
+                {
+                    IsDBError = false,
+                    Error_Message = ex.Message,
+                    Error_Procedure = procName,
+                    Error_Trace = ex.StackTrace
+                });
+            }
+            return returnData;
+        }
     }
 }

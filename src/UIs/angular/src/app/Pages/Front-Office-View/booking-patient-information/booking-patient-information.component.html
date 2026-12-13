@@ -16,44 +16,47 @@
       </header>
 
       <form [formGroup]="bookingForm" (ngSubmit)="submitBooking()">
-        <section class="consultation-section patient-selection-section">
-          <div class="section-header">
-            <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" />
-            <h2>Patient Type</h2>
-          </div>
+        <!-- PATIENT TYPE + PROFILE SEARCH -->
+        <div class="top-fields">
+          <section class="consultation-section patient-selection-section">
+            <div class="section-header">
+              <img src="/assets/images/front-office/images/patient-icon-blue.png" alt="" />
+              <h2>Patient Type</h2>
+            </div>
 
-          <div
-            class="history-check-grid two-up patient-type-cards"
-            role="radiogroup"
-            aria-label="Patient type"
-          >
-            <label class="check-card">
-              <input type="radio" name="patientType" value="existing" checked="" />
-              Existing Patient
-            </label>
-            <label class="check-card">
-              <input
-                type="radio"
-                name="patientType"
-                value="new"
-                (change)="onPatientTypeChange('new')"
-              />
-              New Patient
-            </label>
-          </div>
-        </section>
+            <div
+              class="history-check-grid two-up patient-type-cards"
+              role="radiogroup"
+              aria-label="Patient type"
+            >
+              <label class="check-card">
+                <input type="radio" formControlName="patientType" value="existing" />
+                Existing Patient
+              </label>
+              <label class="check-card">
+                <input
+                  type="radio"
+                  formControlName="patientType"
+                  value="new"
+                  (change)="onPatientTypeChange('new')"
+                />
+                New Patient
+              </label>
+            </div>
+          </section>
 
-        @if (bookingForm.get("patientType")?.value === "existing") {
-          <app-shared-patient-search
-            title="Select Patient Profile"
-            [patients]="(patients$ | async) ?? []"
-            [loading]="(isSearching$ | async) ?? LoadStatus.NotLoaded"
-            (searchRequested)="searchPatientRequest($event)"
-            (clearRequested)="clearPatientSearch()"
-            (patientSelected)="onPatientSelected($event)"
-            (switchProfile)="onSwitchPatientProfile()"
-          ></app-shared-patient-search>
-        }
+          @if (bookingForm.get("patientType")?.value === "existing") {
+            <app-shared-patient-search
+              title="Select Patient Profile"
+              [patientProfiles]="(patientProfiles$ | async) ?? []"
+              [loading]="(isSearching$ | async) ?? LoadStatus.NotLoaded"
+              (searchRequested)="searchPatientRequest($event)"
+              (clearRequested)="clearPatientSearch()"
+              (profileSelected)="onProfileSelected($event)"
+              (switchProfile)="onSwitchPatientProfile()"
+            ></app-shared-patient-search>
+          }
+        </div>
 
         <!-- LINKED ACCOUNT MESSAGE -->
         @if (linkedAccountMessage) {
@@ -71,64 +74,98 @@
 
           <div class="detail-grid patient-details-grid">
             <div class="field-pair">
-              <label> First Name <span class="req">*</span> </label>
-
+              <label>First Name <span class="req">*</span></label>
               <input
                 type="text"
                 formControlName="firstName"
                 placeholder="Enter patient first name"
-                [disabled]="true"
+                [class.field-locked]="isLocked('firstName')"
+                [attr.title]="
+                  isLocked('firstName') ? 'Filled from the selected patient profile' : null
+                "
               />
-
-              @if (isInvalid("firstName")) {
-                <small class="error">First name is required.</small>
+              @if (fieldError(bookingForm, "firstName", "First name"); as error) {
+                <small class="error">{{ error }}</small>
               }
             </div>
 
             <div class="field-pair">
-              <label> Last Name <span class="req">*</span> </label>
-
+              <label>Last Name <span class="req">*</span></label>
               <input
                 type="text"
                 formControlName="lastName"
                 placeholder="Enter patient last name"
-                [disabled]="true"
+                [class.field-locked]="isLocked('lastName')"
+                [attr.title]="
+                  isLocked('lastName') ? 'Filled from the selected patient profile' : null
+                "
               />
+              @if (fieldError(bookingForm, "lastName", "Last name"); as error) {
+                <small class="error">{{ error }}</small>
+              }
             </div>
 
             <div class="field-pair">
-              <label> Gender <span class="req">*</span> </label>
-
-              <select formControlName="gender" [disabled]="true">
+              <label>Gender <span class="req">*</span></label>
+              <select
+                formControlName="gender"
+                [class.field-locked]="isLocked('gender')"
+                [attr.title]="
+                  isLocked('gender') ? 'Filled from the selected patient profile' : null
+                "
+              >
                 <option value="">Select patient gender</option>
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
               </select>
+              @if (fieldError(bookingForm, "gender", "Gender"); as error) {
+                <small class="error">{{ error }}</small>
+              }
             </div>
 
             <div class="field-pair">
-              <label> Date Of Birth <span class="req">*</span> </label>
-
-              <input type="date" formControlName="dateOfBirth" [disabled]="true" />
+              <label>Date Of Birth <span class="req">*</span></label>
+              <input
+                type="date"
+                formControlName="dateOfBirth"
+                [max]="todayIso"
+                [class.field-locked]="isLocked('dateOfBirth')"
+                [attr.title]="
+                  isLocked('dateOfBirth') ? 'Filled from the selected patient profile' : null
+                "
+              />
+              @if (fieldError(bookingForm, "dateOfBirth", "Date of birth"); as error) {
+                <small class="error">{{ error }}</small>
+              }
             </div>
 
             <div class="field-pair">
-              <label> Age <span class="req">*</span> </label>
-
-              <input type="number" formControlName="age" placeholder="Enter age" [disabled]="true" />
+              <label>Age <span class="req">*</span></label>
+              <input
+                type="number"
+                formControlName="age"
+                placeholder="Enter age"
+                [readOnly]="!!bookingForm.get('dateOfBirth')?.value"
+                [class.field-locked]="isLocked('age') || !!bookingForm.get('dateOfBirth')?.value"
+                [attr.title]="isLocked('age') ? 'Filled from the selected patient profile' : null"
+              />
+              @if (fieldError(bookingForm, "age", "Age"); as error) {
+                <small class="error">{{ error }}</small>
+              }
             </div>
 
             <div class="field-pair age-type-pair">
               <label>Age Type</label>
-
-              <div class="mobile-radio-group age-type-group">
+              <div
+                class="mobile-radio-group age-type-group"
+                [class.field-locked]="isLocked('ageType')"
+              >
                 <label class="radio-item">
-                  <input type="radio" formControlName="ageType" value="years" [disabled]="true"/>
+                  <input type="radio" formControlName="ageType" value="years" />
                   <span>Year(s)</span>
                 </label>
-
                 <label class="radio-item">
-                  <input type="radio" formControlName="ageType" value="months" [disabled]="true"/>
+                  <input type="radio" formControlName="ageType" value="months" />
                   <span>Month(s)</span>
                 </label>
               </div>
@@ -152,13 +189,27 @@
                 formControlName="phone"
                 placeholder="Enter Mobile Number"
                 maxlength="10"
+                [class.field-locked]="isLocked('phone')"
+                [attr.title]="isLocked('phone') ? 'Filled from the selected patient profile' : null"
               />
+              @if (fieldError(bookingForm, "phone", "Mobile number", { pattern: "Please enter a valid 10-digit mobile number." }); as error) {
+                <small class="error">{{ error }}</small>
+              }
             </div>
 
             <div class="field-pair">
               <label> Email Address <span class="req">*</span> </label>
 
-              <input type="email" formControlName="email" placeholder="Enter email address" />
+              <input
+                type="email"
+                formControlName="email"
+                placeholder="Enter email address"
+                [class.field-locked]="isLocked('email')"
+                [attr.title]="isLocked('email') ? 'Filled from the selected patient profile' : null"
+              />
+              @if (fieldError(bookingForm, "email", "Email address"); as error) {
+                <small class="error">{{ error }}</small>
+              }
             </div>
           </div>
         </section>
@@ -176,8 +227,28 @@
               <label> Present Address <span class="req">*</span> </label>
 
               <textarea formControlName="address" placeholder="Enter present address"></textarea>
+              @if (fieldError(bookingForm, "address", "Present address"); as error) {
+                <small class="error">{{ error }}</small>
+              }
 
-              <div class="address-subfields">
+              <div class="address-subfields address-subfields-four">
+                <div class="field-pair">
+                  <label>Country <span class="req">*</span></label>
+
+                  <select formControlName="permanentCountry" (change)="onCountryChange($event)">
+                    <option value="">Select country</option>
+
+                    @for (country of countries; track country.countryId) {
+                      <option [value]="country.countryId">
+                        {{ country.countryName }}
+                      </option>
+                    }
+                  </select>
+                  @if (fieldError(bookingForm, "permanentCountry", "Country"); as error) {
+                    <small class="error">{{ error }}</small>
+                  }
+                </div>
+
                 <div class="field-pair">
                   <label>State <span class="req">*</span></label>
 
@@ -190,6 +261,9 @@
                       </option>
                     }
                   </select>
+                  @if (fieldError(bookingForm, "state", "State"); as error) {
+                    <small class="error">{{ error }}</small>
+                  }
                 </div>
 
                 <div class="field-pair">
@@ -204,6 +278,9 @@
                       </option>
                     }
                   </select>
+                  @if (fieldError(bookingForm, "city", "City"); as error) {
+                    <small class="error">{{ error }}</small>
+                  }
                 </div>
 
                 <div class="field-pair">
@@ -216,6 +293,9 @@
                     inputmode="numeric"
                     placeholder="Enter PIN code"
                   />
+                  @if (fieldError(bookingForm, "pinCode", "PIN code", { pattern: "PIN code must be 6 digits." }); as error) {
+                    <small class="error">{{ error }}</small>
+                  }
                 </div>
               </div>
             </div>
@@ -224,33 +304,18 @@
             <div class="field-pair full-width-field">
               <label class="checkbox-row">
                 <input type="checkbox" formControlName="sameAsPresentAddress" />
-                <span class="checkbox-row-text"> Same as Present Address </span>
+                <span class="checkbox-row-text">Same as Present Address</span>
               </label>
 
-              <div class="address-subfieldsText">
-                <div class="field-pair">
-                  <label> Permanent Address <span class="req">*</span> </label>
+              <label>Permanent Address <span class="req">*</span></label>
 
-                  <textarea
-                    formControlName="permanentAddress"
-                    placeholder="Enter permanent address"
-                  ></textarea>
-                </div>
-
-                <div class="field-pair">
-                  <label> Country <span class="req">*</span> </label>
-
-                  <select formControlName="permanentCountry" (change)="onCountryChange($event)">
-                    <option value="">Select Country</option>
-
-                    @for (contry of countries; track contry.countryId) {
-                      <option [value]="contry.countryId">
-                        {{ contry.countryName }}
-                      </option>
-                    }
-                  </select>
-                </div>
-              </div>
+              <textarea
+                formControlName="permanentAddress"
+                placeholder="Enter permanent address"
+              ></textarea>
+              @if (fieldError(bookingForm, "permanentAddress", "Permanent address"); as error) {
+                <small class="error">{{ error }}</small>
+              }
 
               <div class="address-subfields">
                 <div class="field-pair">
@@ -268,6 +333,9 @@
                       </option>
                     }
                   </select>
+                  @if (fieldError(bookingForm, "permanentState", "State"); as error) {
+                    <small class="error">{{ error }}</small>
+                  }
                 </div>
 
                 <div class="field-pair">
@@ -282,6 +350,9 @@
                       </option>
                     }
                   </select>
+                  @if (fieldError(bookingForm, "permanentCity", "City"); as error) {
+                    <small class="error">{{ error }}</small>
+                  }
                 </div>
 
                 <div class="field-pair">
@@ -294,6 +365,9 @@
                     inputmode="numeric"
                     placeholder="Enter PIN code"
                   />
+                  @if (fieldError(bookingForm, "permanentPinCode", "PIN code", { pattern: "PIN code must be 6 digits." }); as error) {
+                    <small class="error">{{ error }}</small>
+                  }
                 </div>
               </div>
             </div>
@@ -311,20 +385,39 @@
             <div class="field-pair">
               <label> Dr. Visit Purpose <span class="req">*</span> </label>
 
-              <textarea
-                formControlName="visitPurpose"
-                placeholder="Enter visit purpose / symptoms"
-              ></textarea>
+              <select formControlName="visitPurpose">
+                <option value="" disabled>Select visit purpose</option>
+                @for (purpose of visitPurposes; track purpose.statusId) {
+                  <option [value]="purpose.statusId">{{ purpose.statusValue }}</option>
+                }
+              </select>
+              @if (
+                fieldError(bookingForm, "visitPurpose", "Visit purpose", {
+                  required: "Please select a visit purpose.",
+                });
+                as error
+              ) {
+                <small class="error">{{ error }}</small>
+              }
             </div>
 
             <div class="field-pair">
               <label> Type Of Visit <span class="req">*</span> </label>
 
               <select formControlName="visitType">
-                <option value="">Select type of visit</option>
-                <option value="Consultation">Consultation</option>
-                <option value="Follow-up">Follow-up</option>
+                <option value="" disabled>Select type of visit</option>
+                @for (type of visitTypes; track type.statusId) {
+                  <option [value]="type.statusId">{{ type.statusValue }}</option>
+                }
               </select>
+              @if (
+                fieldError(bookingForm, "visitType", "Type of visit", {
+                  required: "Please select a type of visit.",
+                });
+                as error
+              ) {
+                <small class="error">{{ error }}</small>
+              }
             </div>
 
             <div class="field-pair">
@@ -345,40 +438,38 @@
                   </label>
                 }
               </div>
+              @if (fieldError(bookingForm, "otp", "OTP verification", { required: "Please choose an OTP verification method." }); as error) {
+                <small class="error">{{ error }}</small>
+              }
             </div>
 
             <div class="field-pair">
               <label> Insurance Coverage <span class="req">*</span> </label>
 
               <div class="mobile-radio-group insurance-group">
-                <label class="radio-item">
+                <label class="radio-item" [class.is-confirmed]="insuranceConfirmed === 'yes'">
                   <input type="radio" formControlName="insurance" value="yes" />
                   <span>Yes</span>
                 </label>
 
-                <label class="radio-item">
+                <label class="radio-item" [class.is-confirmed]="insuranceConfirmed === 'no'">
                   <input type="radio" formControlName="insurance" value="no" />
                   <span>No</span>
                 </label>
               </div>
+              @if (fieldError(bookingForm, "insurance", "Insurance coverage", { required: "Please choose Yes or No for insurance coverage." }); as error) {
+                <small class="error">{{ error }}</small>
+              }
             </div>
           </div>
         </section>
 
+        @if (patientFormError) {
+          <p class="rp-search-error patient-form-error" role="alert">{{ patientFormError }}</p>
+        }
+
         @if (bookingErrorMessage) {
-          <div class="error" role="alert">
-            {{ bookingErrorMessage }}
-          </div>
-        }
-
-        @if (bookingSuccess) {
-          <div class="success-badge" role="status">Appointment booked successfully.</div>
-        }
-
-        @if (bookingFailed) {
-          <div class="error" role="alert">
-            {{ bookingErrorMessage || "Appointment booking failed. Please try again." }}
-          </div>
+          <p class="rp-search-error patient-form-error" role="alert">{{ bookingErrorMessage }}</p>
         }
 
         <!-- FORM ACTIONS -->
@@ -388,9 +479,19 @@
             Clear
           </button>
 
-          <button type="submit" class="book-btn">
+          <button
+            type="submit"
+            class="book-btn"
+            [disabled]="bookingInProgress || appointmentOtpSending"
+          >
             <span class="btn-icon">&#10003;</span>
-            Confirm
+            @if (bookingInProgress) {
+              Booking...
+            } @else if (appointmentOtpSending) {
+              Sending OTP...
+            } @else {
+              Confirm
+            }
           </button>
         </div>
       </form>
@@ -600,26 +701,51 @@
           <div class="field-pair">
             <label>Provider Name</label>
             <input formControlName="provider" placeholder="Enter provider name" />
+            @if (fieldError(insuranceForm, "provider", "Provider name"); as error) {
+              <small class="error">{{ error }}</small>
+            }
           </div>
 
           <div class="field-pair">
             <label>Insurance Policy ID</label>
             <input formControlName="policy" placeholder="Enter policy ID" />
+            @if (fieldError(insuranceForm, "policy", "Policy ID"); as error) {
+              <small class="error">{{ error }}</small>
+            }
           </div>
 
           <div class="field-pair">
             <label>Insurance Group ID</label>
             <input formControlName="groupId" placeholder="Enter group ID" />
+            @if (fieldError(insuranceForm, "groupId", "Group ID"); as error) {
+              <small class="error">{{ error }}</small>
+            }
           </div>
 
           <div class="field-pair">
             <label>Primary Holder Name</label>
-            <input formControlName="holderName" placeholder="Enter primary holder name" />
+            <input
+              formControlName="holderName"
+              placeholder="Enter primary holder name"
+              maxlength="50"
+              (input)="onLettersOnlyInput($event, insuranceForm, 'holderName')"
+            />
+            @if (
+              fieldError(insuranceForm, "holderName", "Primary holder name", {
+                pattern: "Primary holder name can contain letters only.",
+              });
+              as error
+            ) {
+              <small class="error">{{ error }}</small>
+            }
           </div>
 
           <div class="field-pair booking-popup-full">
             <label>Primary Address</label>
             <textarea formControlName="address" placeholder="Enter primary address"></textarea>
+            @if (fieldError(insuranceForm, "address", "Primary address"); as error) {
+              <small class="error">{{ error }}</small>
+            }
           </div>
         </div>
       </div>
@@ -666,32 +792,62 @@
         <div class="booking-popup-fields" [formGroup]="paymentForm">
           <div class="field-pair">
             <label>Payment Type</label>
-            <input formControlName="paymentType" placeholder="Enter payment type" />
+            <select formControlName="paymentType">
+              <option value="" disabled>Select payment type</option>
+              @for (type of paymentTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+            @if (fieldError(paymentForm, "paymentType", "Payment type"); as error) {
+              <small class="error">{{ error }}</small>
+            }
           </div>
 
           <div class="field-pair">
             <label>Card Holder Name</label>
-            <input formControlName="cardHolder" placeholder="Enter card holder name" />
+            <input
+              formControlName="cardHolder"
+              placeholder="Enter card holder name"
+              autocomplete="cc-name"
+              maxlength="50"
+              (input)="onLettersOnlyInput($event, paymentForm, 'cardHolder')"
+            />
+            @if (fieldError(paymentForm, "cardHolder", "Card holder name", {
+                pattern: "Card holder name can contain letters only.",
+              }); as error) {
+              <small class="error">{{ error }}</small>
+            }
           </div>
 
-          <div class="field-pair booking-popup-full">
+          <div class="field-pair">
             <label>Card Number</label>
             <input
               type="text"
               formControlName="cardNumber"
-              placeholder="Enter card number"
-              maxlength="19"
+              placeholder="XXXX XXXX XXXX XXXX"
+              inputmode="numeric"
+              autocomplete="cc-number"
+              (input)="onCardNumberInput($event)"
             />
+            @if (paymentFieldError("cardNumber"); as error) {
+              <small class="error">{{ error }}</small>
+            }
           </div>
 
           <div class="field-pair">
             <label>Expiry Date</label>
-            <input formControlName="expiry" placeholder="MM/YY" />
-          </div>
-
-          <div class="field-pair">
-            <label>CVV</label>
-            <input type="password" formControlName="cvv" placeholder="XXX" maxlength="4" />
+            <input
+              type="text"
+              formControlName="expiry"
+              placeholder="MM/YY"
+              inputmode="numeric"
+              autocomplete="cc-exp"
+              maxlength="5"
+              (input)="onExpiryInput($event)"
+            />
+            @if (paymentFieldError("expiry"); as error) {
+              <small class="error">{{ error }}</small>
+            }
           </div>
         </div>
       </div>

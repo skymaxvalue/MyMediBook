@@ -1,5 +1,10 @@
 import { createAction, props } from "@ngrx/store";
-import { otpRequestModel, OtpResponse, otpVerifyModel } from "../../core/Models/common/otp.model";
+import {
+  OtpPurpose,
+  otpRequestModel,
+  OtpResponse,
+  otpVerifyModel,
+} from "../../core/Models/common/otp.model";
 
 // ── LOGIN ──
 export const loginRequestOtp = createAction(
@@ -59,3 +64,34 @@ export const registerVerifyOtpFailure = createAction(
 );
 
 export const registerOtpReset = createAction("[OTP Register] Reset");
+
+// ── ANY PURPOSE ──
+// One set of actions for every OTP use (Auth/RequestOtp + Auth/VerifyOtp with a purpose).
+// State is kept per purpose, so flows never interfere with each other.
+export const requestOtp = createAction(
+  "[OTP] Request",
+  props<{ email: string; purpose: OtpPurpose; referenceId?: number }>()
+);
+export const requestOtpSuccess = createAction(
+  "[OTP] Request Success",
+  props<{ purpose: OtpPurpose; response: OtpResponse }>()
+);
+export const requestOtpFailure = createAction(
+  "[OTP] Request Failure",
+  props<{ purpose: OtpPurpose; error: string }>()
+);
+
+export const verifyOtp = createAction(
+  "[OTP] Verify",
+  props<{ email: string; otpCode: string; purpose: OtpPurpose; referenceId?: number }>()
+);
+export const verifyOtpSuccess = createAction(
+  "[OTP] Verify Success",
+  props<{ purpose: OtpPurpose; response: OtpResponse }>()
+);
+export const verifyOtpFailure = createAction(
+  "[OTP] Verify Failure",
+  props<{ purpose: OtpPurpose; error: string }>()
+);
+
+export const otpReset = createAction("[OTP] Reset", props<{ purpose: OtpPurpose }>());

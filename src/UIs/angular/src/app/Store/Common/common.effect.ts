@@ -29,6 +29,20 @@ export class CommonEffects {
     )
   );
 
+  search$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(A.searchPatientProfiles),
+      switchMap(({ payload }) =>
+        this.commonService.searchPatientProfiles(payload).pipe(
+          map((response) => A.searchPatientProfilesSuccess({ response })),
+          catchError((err) =>
+            of(A.searchPatientProfilesFailure({ error: err?.message ?? "Search failed." }))
+          )
+        )
+      )
+    )
+  );
+
   openPatientSwitchDialog$ = createEffect(() =>
     this.actions$.pipe(
       ofType(A.openPatientSwitchDialog),

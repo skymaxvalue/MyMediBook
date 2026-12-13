@@ -33,6 +33,7 @@ import { filter, skip, take } from "rxjs/operators";
 import { Subscription, timeout } from "rxjs";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { IDoctorTimeSlotModel } from "../../../core/Models/doctor/doctor-time-slots.model";
+import { AppointmentFacade } from "../../../Store/Appointments/appointment.facade";
 
 type BadgeClass = "green" | "red" | "beige";
 
@@ -108,7 +109,8 @@ export class CheckDocAvailableComponent implements OnInit {
     private toast: ToastService,
     private doctorFacade: DoctorFacade,
     private destroyRef: DestroyRef,
-    private commonFacade: CommonFacade
+    private commonFacade: CommonFacade,
+    private appointmentFacade: AppointmentFacade
   ) {}
 
   ngOnInit(): void {
@@ -116,7 +118,9 @@ export class CheckDocAvailableComponent implements OnInit {
     const state: any = this.router.getCurrentNavigation()?.extras.state ?? history.state ?? {};
     this.doctor = state["doctor"] ?? this.doctor;
     this.updatesheduledpatient = state["appointment"] ?? this.updatesheduledpatient;
-    this.isFrontOfficePage = !!state["isFrontOfficePage"];
+    // The state flag is lost on reload; the front-office route also counts
+    const url = this.router.getCurrentNavigation()?.finalUrl?.toString() ?? this.router.url;
+    this.isFrontOfficePage = !!state["isFrontOfficePage"] || url.startsWith("/front-office");
 
     if (!this.doctor?.associateId) {
       console.error("Doctor data not found");
@@ -355,7 +359,7 @@ export class CheckDocAvailableComponent implements OnInit {
       this.toast.error("Error", "Please select a time slot");
       return;
     }
-
+    this.appointmentFacade.setSelectedSlotId(this.selectedSlot.slotId);
     this.commonFacade.redirectToBookingInfoPage();
   }
 
@@ -413,7 +417,7 @@ export class CheckDocAvailableComponent implements OnInit {
         error: () => this.finishBooking(false),
       });
 
-    this.store.dispatch(createAppointment({ appointment: payload }));
+    this.appointmentFacade.createAppointment(payload);
   }
 
   private finishBooking(success: boolean): void {

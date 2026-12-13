@@ -11,6 +11,11 @@ namespace Medicare.Application.Interfaces.IAppointment
         Task<List<PatientAppointmentModel>> GetMyAppointmentListByPatientIdAsync(int patientId, int hospitalId);
         Task<List<PatientProfileModel>> GetMyAppointmentListByAssociateIdAsync(DataRequestModel model);
         Task<List<AvailableAppointmentModel>> GetAvailableAppointmentsAsync(int associateId);
+        Task<SlotDoctorModel?> GetSlotDoctorAsync(int slotId);
+        Task<HospitalPatientProfileModel?> GetHospitalPatientProfileAsync(int patientId, int profileId, int hospitalId);
+        Task<AppointmentOtpTargetModel?> GetAppointmentOtpTargetAsync(int appointmentId);
+        /// <summary>The account holder's email for a profile; the booking OTP goes there.</summary>
+        Task<string?> GetProfileAccountEmailAsync(int profileId);
         Task<List<AppointmentDetailModel>> GetFrontOfficeAppointmentsList(DataRequestFilterModel model);
         Task<List<AppointmentDetailModelDto>> GetFrontOfficeCheckInAppointmentsList(DataRequestModel model);
         Task<List<AppointmentDetailModelDto>> GetDoctorAppointmentQueueList(DataRequestModel model);

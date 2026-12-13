@@ -1,0 +1,2 @@
+- Do not use `--force` or `--legacy-peer-deps` with `npm install` unless explicitly told.
+- Do not hand-edit `package-lock.json`; let `npm install` update it.

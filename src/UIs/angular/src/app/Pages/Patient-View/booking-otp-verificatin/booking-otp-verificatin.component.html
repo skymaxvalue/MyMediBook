@@ -136,7 +136,7 @@
 
         <div class="action-buttons">
 
-            <button class="verify-btn" (click)="verifyOtp()">
+            <button class="verify-btn" [disabled]="verifying" (click)="verifyOtp()">
 
                 <img src="assets/images/calendar-white.png" class="btn-icon">
 

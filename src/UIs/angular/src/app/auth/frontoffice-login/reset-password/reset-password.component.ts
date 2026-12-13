@@ -21,11 +21,14 @@ export class ResetPasswordComponent implements OnInit {
   showNewPassword = false;
   showConfirmPassword = false;
   token: any;
+  /** True when opened from the welcome email's "Set My Password" link (/set-password?token=...). */
+  isSetPasswordLink = false;
   // isSuccessResetPassword: any;
 
   constructor(
     private fb: FormBuilder,
     private router: Router,
+    private route: ActivatedRoute,
     private store: Store<AppState>
   ) {
     this.resetPasswordForm = this.fb.group({
@@ -42,9 +45,20 @@ export class ResetPasswordComponent implements OnInit {
     });
   }
   ngOnInit(): void {
-    this.token = history.state.token;
+    // The welcome email links here with a JWT in the query string; the
+    // forgot-password OTP flow passes its GUID token in navigation state.
+    const linkToken = this.route.snapshot.queryParamMap.get("token");
+    if (linkToken) {
+      this.token = linkToken;
+      this.isSetPasswordLink = true;
+    } else {
+      this.token = history.state.token;
+    }
+  }
 
-    console.log("Email ID:", this.token);
+  /** Where the "Login" button goes after success. */
+  get loginLink(): string {
+    return this.isSetPasswordLink ? "/" : "/front-office/login";
   }
 
   // Show / Hide New Password
@@ -87,7 +101,13 @@ export class ResetPasswordComponent implements OnInit {
     // Remove recovery data
     localStorage.removeItem("passwordRecoveryUser");
 
-    this.store.dispatch(ForrgetResetPassword({ password: confirmPassword, token: this.token }));
+    this.store.dispatch(
+      ForrgetResetPassword({
+        password: confirmPassword,
+        token: this.token,
+        isAssociate: this.isSetPasswordLink,
+      })
+    );
 
     this.store.select(selectForgotPassReset).subscribe((res: any) => {
       if (res) {
@@ -99,7 +119,7 @@ export class ResetPasswordComponent implements OnInit {
   }
 
   cancel(): void {
-    this.router.navigate(["/forgot-password"]);
+    this.router.navigate([this.isSetPasswordLink ? "/" : "/forgot-password"]);
   }
 
   private shakeCard(): void {

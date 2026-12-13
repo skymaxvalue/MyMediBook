@@ -27,16 +27,21 @@
 
         <!-- TITLE -->
         <h1 class="otp-title">
-            LOGIN VERIFICATION
+            {{ flow === 'booking' ? 'APPOINTMENT VERIFICATION' : 'LOGIN VERIFICATION' }}
         </h1>
 
 
         <!-- DESCRIPTION -->
         <p class="otp-description">
 
-            We've sent a 4-digit verification code
-            to your registered mobile number/email.
-            Please enter it below.
+            @if (flow === 'booking') {
+                {{ otpSentMessage || "We've sent a 4-digit code to the account holder's email." }}
+                Enter it below to book the appointment.
+            } @else {
+                We've sent a 4-digit verification code
+                to your registered mobile number/email.
+                Please enter it below.
+            }
 
         </p>
 
@@ -95,11 +100,11 @@
             <button type="submit" class="verify-btn" [disabled]="isLoading">
 
                 <span *ngIf="!isLoading">
-                    Verify
+                    {{ flow === 'booking' ? 'Verify & Book' : 'Verify' }}
                 </span>
 
                 <span *ngIf="isLoading">
-                    Verifying...
+                    {{ flow === 'booking' ? 'Verifying & booking...' : 'Verifying...' }}
                 </span>
 
             </button>
