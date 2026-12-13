@@ -9,6 +9,14 @@ export const routes: Routes = [
         .then(m => m.LoginSelectionComponent)
   },
 
+  // "Set My Password" link from the welcome email: /set-password?token=<jwt>
+  {
+    path: 'set-password',
+    loadComponent: () =>
+      import('./auth/frontoffice-login/reset-password/reset-password.component')
+        .then(m => m.ResetPasswordComponent)
+  },
+
   {
     path: 'patient',
     loadChildren: () =>

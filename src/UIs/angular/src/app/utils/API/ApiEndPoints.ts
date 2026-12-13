@@ -91,7 +91,7 @@ export const AuthEndPoints = {
   REFRESH_TOKEN: "Auth/RefreshToken",
   REGISTER_ASSOCIATION: "AssociateAuth/RegisterAssociate",
   FORGET_PASSWORD_RESETL: "Auth/ResetForgotPassword",
-  RESET_PASS_FOR_ASSOCIATE: "Auth/ResetAssociatePassword",
+  RESET_PASS_FOR_ASSOCIATE: "AssociateAuth/ResetAssociatePassword",
   doLOGIN: "Auth/doLogin",
   LOG_OUT: "Auth/Logout",
   CREATE_PATIENT_PROFILE_BY_RECEPTIONIST: "ReceptionistAuth/Receptionist/CreatePatientAccount",

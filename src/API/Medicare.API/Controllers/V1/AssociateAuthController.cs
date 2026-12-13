@@ -35,8 +35,8 @@ namespace Medicare.API.Controllers.V1
 
         [AllowAnonymous]
         [HttpPost]
-        [Route("ResetAssociatePassword")]
-        public async Task<IActionResult> ResetAssociatePassword([FromBody] ResetAssociatePasswordModel model)
+        [Route("ResetPasswordByUrl")]
+        public async Task<IActionResult> ResetPasswordByUrl([FromBody] ResetPasswordModel model)
         {
             ResponseModel response = new ResponseModel();
             if (string.IsNullOrEmpty(model.Token) || string.IsNullOrEmpty(model.Password))

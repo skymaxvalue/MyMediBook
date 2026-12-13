@@ -6,6 +6,7 @@ import {
   IStateModel,
 } from "../../core/Models/location/location-master.model";
 import { IPatientRegisterModel } from "../../core/Models/patient/patient.model";
+import { IRegisterPatientProfileResponse } from "../../core/Models/patient/register-patient-receptionist.model";
 
 export const AUTH_FEATURE_KEY = "auth";
 
@@ -13,7 +14,7 @@ export interface AuthState {
   user: any;
   token: string | null;
   loginUser: any | null;
-  registeredPatient: IPatientRegisterModel | null;
+  registeredPatient: IPatientRegisterModel | IRegisterPatientProfileResponse | null;
   isLoading: boolean;
   error: string | null;
   securityQuestions?: any[];
@@ -224,6 +225,29 @@ export const reducer = createReducer(
     ...state,
     isLoading: false,
     error: action.error,
+  })),
+
+  // Front-office "Register Patient Account": drives the global loader overlay
+  on(AuthActions.registerPatientAccountByReceptionist, (state) => ({
+    ...state,
+    isLoading: true,
+    error: null,
+  })),
+
+  on(AuthActions.registerPatientAccountByReceptionistSuccess, (state, { response }) => ({
+    ...state,
+    isLoading: false,
+    registeredPatient: response,
+  })),
+
+  on(AuthActions.registerPatientAccountByReceptionistFailure, (state, { error }) => ({
+    ...state,
+    isLoading: false,
+    error:
+      error?.error?.responseMessage ??
+      error?.error?.statusMessage ??
+      error?.message ??
+      "Registration failed. Please try again.",
   }))
 );
 

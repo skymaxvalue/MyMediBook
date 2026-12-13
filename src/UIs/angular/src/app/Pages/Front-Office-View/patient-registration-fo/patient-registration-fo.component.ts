@@ -4,19 +4,23 @@ import { CommonModule } from "@angular/common";
 import {
   Component,
   OnInit,
+  AfterViewInit,
   ChangeDetectionStrategy,
   inject,
   DestroyRef,
   ChangeDetectorRef,
+  ElementRef,
+  ViewChild,
 } from "@angular/core";
+import intlTelInput, { Iti } from "intl-tel-input";
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { Router, RouterModule } from "@angular/router";
 import { Store } from "@ngrx/store";
+import { Actions, ofType } from "@ngrx/effects";
 import { AppState } from "src/app/Store/app.state";
 import * as AuthActions from "src/app/Store/Auth/auth.actions";
-import { selectRequestedOTP } from "src/app/Store/Auth/auth.selectors";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { filter, map, take } from "rxjs/operators";
+import { take } from "rxjs/operators";
 import {
   IPatientAccountSearchRequestModel,
   IPatientAccountSearchResponseModel,
@@ -42,7 +46,10 @@ interface ResponsibleParty {
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: "./patient-registration-fo.component.css",
 })
-export class PatientRegistrationFOComponent implements OnInit {
+export class PatientRegistrationFOComponent implements OnInit, AfterViewInit {
+  @ViewChild("phoneInput") phoneInputRef?: ElementRef<HTMLInputElement>;
+  private phoneIti: Iti | null = null;
+
   registrationForm!: FormGroup;
   countries: any[] = [];
   states: any[] = [];
@@ -75,6 +82,11 @@ export class PatientRegistrationFOComponent implements OnInit {
   relationships: IRelationTypeModel[] = [];
 
   private destroyRef = inject(DestroyRef);
+  private actions$ = inject(Actions);
+
+  /** True while the create-patient-account request is in flight. */
+  isSubmitting = false;
+  submitError = "";
 
   constructor(
     private fb: FormBuilder,
@@ -322,7 +334,51 @@ export class PatientRegistrationFOComponent implements OnInit {
         }
 
         this.countries = response;
+        this.syncPhoneCode();
       });
+  }
+
+  // =========================
+  // MOBILE NUMBER (intl-tel-input flag picker)
+  // =========================
+
+  ngAfterViewInit(): void {
+    const input = this.phoneInputRef?.nativeElement;
+    if (!input) return;
+
+    this.phoneIti = intlTelInput(input, {
+      initialCountry: "in",
+      separateDialCode: true,
+      countryOrder: ["in", "us", "gb"],
+      nationalMode: true,
+      autoPlaceholder: "off",
+    });
+
+    const onCountryChange = () => this.syncPhoneCode();
+    input.addEventListener("countrychange", onCountryChange);
+    this.syncPhoneCode();
+
+    this.destroyRef.onDestroy(() => {
+      input.removeEventListener("countrychange", onCountryChange);
+      this.phoneIti?.destroy();
+      this.phoneIti = null;
+    });
+  }
+
+  /**
+   * Keeps the phoneCode form control in step with the flag picker. Uses the
+   * API's phone code for the selected country when the country list has it,
+   * so the saved value matches what the backend already stores.
+   */
+  private syncPhoneCode(): void {
+    const selected = this.phoneIti?.getSelectedCountryData();
+    if (!selected || !("iso2" in selected) || !selected.iso2) return;
+
+    const fromApi = this.countries.find(
+      (c) => String(c.countryCode ?? "").toLowerCase() === selected.iso2
+    );
+    const phoneCode = fromApi?.phoneCode ?? `+${selected.dialCode}`;
+    this.registrationForm?.get("contactInformation.phoneCode")?.setValue(phoneCode);
   }
 
   // =========================
@@ -911,6 +967,8 @@ export class PatientRegistrationFOComponent implements OnInit {
   // =========================
 
   submitRegistration(): void {
+    if (this.isSubmitting) return;
+
     if (this.registrationForm.invalid) {
       this.logInvalidControls(this.registrationForm);
       this.registrationForm.markAllAsTouched();
@@ -966,26 +1024,52 @@ export class PatientRegistrationFOComponent implements OnInit {
     const email = formData.contactInformation.email?.trim();
     // (removed console.log(getRawValue()): it prints the card number)
 
-    const goToNext = (skipOtp: boolean) =>
-      this.router.navigate(["/front-office/otp-verification-for-registration"], {
-        state: { registrationData: formData, isRegisterPatient: true, skipOtp },
-      });
-
-    if (method === "none") {
-      goToNext(true); // staff chose to skip verification
-      return;
-    }
-
     if (method === "mobile") {
       // TODO: replace with a toast
       console.warn("Mobile OTP is not supported yet. Choose Email or None.");
       return;
     }
 
-    if (!email) {
+    if (method === "email" && !email) {
       this.registrationForm.get("contactInformation.email")?.markAsTouched();
       return;
     }
+
+    this.createPatientAccount(payload);
+  }
+
+  /**
+   * Calls the create-patient-account API (the global loader shows while it runs)
+   * and goes to the dashboard once it succeeds; on failure the error is shown
+   * above the form buttons and the form stays filled in.
+   */
+  private createPatientAccount(payload: IRegisterPatientProfileRequest): void {
+    this.isSubmitting = true;
+    this.submitError = "";
+
+    this.actions$
+      .pipe(
+        ofType(
+          AuthActions.registerPatientAccountByReceptionistSuccess,
+          AuthActions.registerPatientAccountByReceptionistFailure
+        ),
+        take(1),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((action) => {
+        this.isSubmitting = false;
+
+        if (action.type === AuthActions.registerPatientAccountByReceptionistSuccess.type) {
+          this.router.navigate(["/front-office/dashboard"]);
+        } else {
+          const error: any = (action as any).error;
+          this.submitError =
+            error?.error?.responseMessage ??
+            error?.error?.statusMessage ??
+            "Could not register the patient. Please try again.";
+        }
+        this.cdr.markForCheck();
+      });
 
     this.authFacade.registerPatientAccountByReceptionist(payload);
     this.otpPasswordsFacade.resetRegister();
@@ -997,6 +1081,7 @@ export class PatientRegistrationFOComponent implements OnInit {
 
   clearForm(): void {
     this.registrationForm.reset();
+    this.syncPhoneCode();
 
     this.states = [];
     this.cities = [];

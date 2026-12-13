@@ -357,10 +357,10 @@ namespace Medicare.DAL.Persistence.Repositories
 
                                  <tr>
                                    <td style='padding:12px;font-weight:bold;'>
-                                     Username
+                                     Patient Ref No.
                                    </td>
                                    <td style='padding:12px;'>
-                                     {returnData.PatientId}
+                                     {returnData.PatientRefNo}
                                    </td>
                                  </tr>
 
@@ -433,7 +433,7 @@ namespace Medicare.DAL.Persistence.Repositories
                             PatientId = string.Empty,
                             UserId = Guid.Empty,
                             IsSuccess = 0,
-                            ResponseMessage = "An Error Occured While Creating Assoicate",
+                            ResponseMessage = "An Error Occured While Sending Reset Password Mail.",
                             ResponseId = 0,
                             Status = 0
                         };
@@ -778,7 +778,7 @@ namespace Medicare.DAL.Persistence.Repositories
         }
         public async Task<ResponseModel> ResetPasswordAsync(Guid userId, string passwordHash)
         {
-            string procName = "USP_ResetAssociatePassword";
+            string procName = "USP_ResetPasswordByUrl";
             ResponseModel returnData = new ResponseModel();
             try
             {
