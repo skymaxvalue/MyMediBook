@@ -2,8 +2,9 @@ const PATIENT_DEMO_FALLBACK = {
     name: "Sundaram S",
     age: 40,
     gender: "Male",
-    mobile: "Not provided",
-    email: "Not provided",
+    dob: "01-10-1986",
+    mobile: "5291710387",
+    email: "sundaram01@gmail.com",
     weight: "68",
     height: "172",
     bloodPressure: "120/80",
@@ -92,6 +93,7 @@ let selectedDoctorIndex = -1;
 let detailDoctorIndex = -1;
 let patientTests = [];
 let patientReferrals = [];
+let referralFiles = [];
 let activeModal = null;
 let modalOpener = null;
 
@@ -153,30 +155,75 @@ function loadPatientRecords() {
 
 function setFieldValue(id, value) {
     const field = document.getElementById(id);
-    if (field) field.value = value === undefined || value === null || value === "" ? "Not provided" : value;
+    if (!field) return;
+    const displayValue = value === undefined || value === null || value === "" ? "Not provided" : value;
+    if ("value" in field) field.value = displayValue;
+    else field.textContent = displayValue;
 }
 
 function renderPatientScreen() {
     const patient = { ...PATIENT_DEMO_FALLBACK, ...(selectedPatient || {}) };
-    setFieldValue("ptName", patient.name);
-    setFieldValue("ptAge", patient.age ? patient.age + " years" : "Not provided");
-    setFieldValue("ptMobile", patient.mobile);
-    setFieldValue("ptEmail", patient.email);
     setEditableValue("ptWeight", patient.weight);
     setEditableValue("ptHeight", patient.height);
     setEditableValue("ptBloodPressure", patient.bloodPressure);
     setEditableValue("ptBloodSugar", patient.bloodSugar);
     setEditableValue("ptPurpose", patient.purpose);
-    setFieldValue("ptReferName", patient.name);
-    setFieldValue("ptReferAge", patient.age ? patient.age + " years" : "Not provided");
-    setFieldValue("ptConsultName", patient.name);
-    setFieldValue("ptConsultAge", patient.age ? patient.age + " years" : "Not provided");
-    const gender = document.getElementById("ptGender");
-    if (gender) gender.value = patient.gender || "Other";
+    const summary = {
+        name: patient.name,
+        age: patient.age ? patient.age + " years" : "Not provided",
+        dob: formatPatientDob(patient),
+        gender: patient.gender || "Other",
+        mobile: patient.mobile,
+        email: patient.email,
+        date: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+    };
+    document.querySelectorAll("[data-pt-bind]").forEach(element => {
+        const value = summary[element.dataset.ptBind];
+        const display = value === undefined || value === null || value === "" ? "Not provided" : value;
+        if (element.classList.contains("dc-pi-input")) {
+            element.value = display;
+            element.style.width = `calc(${String(display).length + 1}ch + 52px)`;
+            const prefix = element.parentElement.querySelector(".dc-pi-prefix");
+            if (prefix) {
+                prefix.hidden = !/^\d{10}$/.test(String(display));
+                if (!prefix.hidden) element.style.width = `calc(${String(display).length + 1}ch + 82px)`;
+            }
+        }
+        else element.textContent = display;
+    });
+    lockPatientInformation();
     renderDoctorList();
     renderPatientReferrals();
     renderPatientTests();
     renderPatientHistory();
+}
+
+function formatPatientDob(patient) {
+    let dob = patient.dob || patient.dateOfBirth || (patient.name === PATIENT_DEMO_FALLBACK.name ? PATIENT_DEMO_FALLBACK.dob : "");
+    if (!dob) return "";
+    const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(dob);
+    return iso ? iso[3] + "-" + iso[2] + "-" + iso[1] : dob;
+}
+
+/* Patient Information is read-only in every workflow tab. The readonly attribute is
+   re-asserted and edit/selection events are blocked so the values cannot be changed. */
+function lockPatientInformation() {
+    document.querySelectorAll(".dc-pi-input").forEach(input => {
+        input.readOnly = true;
+        input.setAttribute("aria-readonly", "true");
+        if (input.dataset.piLocked) return;
+        input.dataset.piLocked = "true";
+        ["beforeinput", "paste", "cut", "drop", "dragstart", "selectstart", "mousedown", "dblclick", "contextmenu"].forEach(type => {
+            input.addEventListener(type, event => event.preventDefault());
+        });
+        input.addEventListener("keydown", event => {
+            if (event.key !== "Tab") event.preventDefault();
+        });
+        input.addEventListener("focus", () => input.blur());
+        new MutationObserver(() => {
+            if (!input.readOnly) input.readOnly = true;
+        }).observe(input, { attributes: true, attributeFilter: ["readonly"] });
+    });
 }
 
 function setEditableValue(id, value) {
@@ -199,6 +246,17 @@ function createStatusCell(status) {
     return cell;
 }
 
+function labelCells(body) {
+    const table = body.closest("table");
+    if (!table) return;
+    const labels = Array.from(table.querySelectorAll("thead th")).map(item => item.textContent.trim());
+    body.querySelectorAll("tr").forEach(row => {
+        Array.from(row.children).forEach((cell, index) => {
+            if (!cell.classList.contains("dc-empty") && labels[index]) cell.dataset.label = labels[index];
+        });
+    });
+}
+
 function fillRows(id, records, columns, emptyMessage) {
     const body = document.getElementById(id);
     if (!body) return;
@@ -214,10 +272,10 @@ function fillRows(id, records, columns, emptyMessage) {
     }
     records.forEach(record => {
         const row = document.createElement("tr");
-        columns === 3 && id === "dcPatientReferralRows"
-            ? [record.receivingDoctor, record.department].forEach(value => row.appendChild(createCell(value)))
-            : null;
-        if (id === "dcPatientReferralRows") row.appendChild(createStatusCell(record.status));
+        if (id === "dcPatientReferralRows") {
+            [record.receivingDoctor, record.department, record.date].forEach(value => row.appendChild(createCell(value)));
+            row.appendChild(createStatusCell(record.status));
+        }
         if (id === "dcPatientTestRows") {
             [record.name, record.date, record.result].forEach(value => row.appendChild(createCell(value)));
             row.appendChild(createStatusCell(record.status));
@@ -229,16 +287,18 @@ function fillRows(id, records, columns, emptyMessage) {
             button.type = "button";
             button.className = "dc-pt-link-button";
             button.textContent = "View Details";
+            action.className = "dc-col-action";
             button.addEventListener("click", () => openHistoryDetails(record));
             action.appendChild(button);
             row.appendChild(action);
         }
         body.appendChild(row);
     });
+    labelCells(body);
 }
 
 function renderPatientReferrals() {
-    fillRows("dcPatientReferralRows", patientReferrals, 3, "No referrals recorded for this patient.");
+    fillRows("dcPatientReferralRows", patientReferrals, 4, "No referrals recorded for this patient.");
 }
 
 function renderPatientTests() {
@@ -296,10 +356,114 @@ function setupPatientActions() {
     updatePatientButtons();
 }
 
+function collectMedicationDrafts() {
+    return Array.from(document.querySelectorAll(".dc-medication-card")).map(card => {
+        const item = {};
+        card.querySelectorAll("[data-med-field]").forEach(field => item[field.dataset.medField] = field.value.trim());
+        return item;
+    });
+}
+
 function saveDraft() {
     const draft = {};
-    ["ptWeight", "ptHeight", "ptBloodPressure", "ptBloodSugar", "ptPurpose", "ptObservation", "ptTreatment", "ptSuggestion", "ptPrescription"].forEach(id => draft[id] = document.getElementById(id)?.value || "");
+    ["ptWeight", "ptHeight", "ptBloodPressure", "ptBloodSugar", "ptPurpose", "ptChiefComplaint", "ptObservation", "ptExamination", "ptAssessment", "ptTreatment", "ptAllergyStatus", "ptMedicationReconciliation", "ptAllergyDetails", "ptSuggestion", "ptFollowUpDate", "ptFollowUpType", "ptReferProcedure", "ptReferQuestion"].forEach(id => draft[id] = document.getElementById(id)?.value || "");
+    const urgency = document.querySelector('input[name="ptReferUrgency"]:checked');
+    draft.ptReferUrgency = urgency ? urgency.value : "Routine";
+    draft.ptReviewSystems = Array.from(document.querySelectorAll('input[name="ptReviewSystems"]:checked')).map(field => field.value);
+    ["ptMedicationCounselling", "ptReturnPrecautions", "ptPatientQuestions"].forEach(id => draft[id] = Boolean(document.getElementById(id)?.checked));
+    draft.medications = collectMedicationDrafts();
     try { sessionStorage.setItem("doctorPatientDraft_" + selectedPatient.name, JSON.stringify(draft)); } catch (error) {}
+}
+
+function createMedicationField(label, field, type, options, wide) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "dc-medication-field" + (wide ? " wide" : "");
+    const id = "ptMed" + field + Math.random().toString(36).slice(2, 8);
+    const caption = document.createElement("label");
+    caption.htmlFor = id;
+    caption.textContent = label;
+    let control;
+    if (type === "select") {
+        control = document.createElement("select");
+        const blank = document.createElement("option");
+        blank.value = "";
+        blank.textContent = "Select";
+        control.appendChild(blank);
+        options.forEach(value => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = value;
+            control.appendChild(option);
+        });
+    } else if (type === "textarea") {
+        control = document.createElement("textarea");
+        control.rows = 2;
+    } else {
+        control = document.createElement("input");
+        control.type = type || "text";
+    }
+    control.id = id;
+    control.dataset.medField = field;
+    control.autocomplete = "off";
+    wrapper.append(caption, control);
+    return wrapper;
+}
+
+function addMedicationCard(values = {}) {
+    const list = document.getElementById("ptMedicationList");
+    if (!list) return;
+    const card = document.createElement("article");
+    card.className = "dc-medication-card";
+    const head = document.createElement("div");
+    head.className = "dc-medication-card-head";
+    const title = document.createElement("strong");
+    title.textContent = "Medication " + (list.children.length + 1);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "dc-medication-remove";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => {
+        card.remove();
+        updateMedicationCards();
+    });
+    head.append(title, remove);
+    const grid = document.createElement("div");
+    grid.className = "dc-medication-grid";
+    const fields = [
+        ["Medication Name", "name", "text", null, true],
+        ["Strength / Dose", "dose", "text", null, false],
+        ["Dosage Form", "form", "select", ["Tablet", "Capsule", "Syrup", "Solution", "Injection", "Cream", "Ointment", "Drops", "Inhaler", "Other"], false],
+        ["Route", "route", "select", ["Oral", "Intravenous (IV)", "Intramuscular (IM)", "Subcutaneous (SC)", "Topical", "Inhalation", "Ophthalmic", "Otic", "Other"], false],
+        ["Frequency", "frequency", "select", ["Once daily", "Twice daily", "Three times daily", "Four times daily", "Every 4 hours", "Every 6 hours", "Every 8 hours", "Every 12 hours", "As needed (PRN)", "Once", "Other"], false],
+        ["Duration", "duration", "text", null, false],
+        ["Quantity", "quantity", "number", null, false],
+        ["Refills", "refills", "number", null, false],
+        ["Additional Instructions", "instructions", "textarea", null, true]
+    ];
+    fields.forEach(([label, field, type, options, wide]) => {
+        const element = createMedicationField(label, field, type, options || [], wide);
+        const input = element.querySelector("[data-med-field]");
+        input.value = values[field] || "";
+        if (type === "number") {
+            input.min = "0";
+            input.step = "1";
+        }
+        grid.appendChild(element);
+    });
+    card.append(head, grid);
+    list.appendChild(card);
+    updateMedicationCards();
+}
+
+function updateMedicationCards() {
+    const list = document.getElementById("ptMedicationList");
+    const empty = document.getElementById("ptMedicationEmpty");
+    if (!list || !empty) return;
+    empty.hidden = list.children.length > 0;
+    Array.from(list.children).forEach((card, index) => {
+        const title = card.querySelector(".dc-medication-card-head strong");
+        if (title) title.textContent = "Medication " + (index + 1);
+    });
 }
 
 function completeConsultation() {
@@ -315,9 +479,13 @@ function goToAppointments() {
 
 function setupPatientExtras() {
     document.getElementById("ptAddTest")?.addEventListener("click", openAddTest);
+    document.getElementById("ptAddMedication")?.addEventListener("click", () => addMedicationCard());
     setupSpecialisationOptions();
     document.getElementById("ptSpecialisation")?.addEventListener("change", renderDoctorList);
     document.getElementById("ptReferBtn")?.addEventListener("click", createReferral);
+    document.getElementById("ptReferUpload")?.addEventListener("click", () => document.getElementById("ptReferFiles").click());
+    document.getElementById("ptReferFiles")?.addEventListener("change", addReferralFiles);
+    ["ptReferProcedure", "ptReferQuestion"].forEach(id => document.getElementById(id)?.addEventListener("input", () => clearFieldError(id)));
     document.getElementById("ptDocSelect")?.addEventListener("click", () => {
         if (detailDoctorIndex >= 0) selectDoctor(detailDoctorIndex);
         closePatientModal();
@@ -333,7 +501,15 @@ function setupPatientExtras() {
     document.getElementById("ptCompleteBack")?.addEventListener("click", goToAppointments);
     try {
         const saved = JSON.parse(sessionStorage.getItem("doctorPatientDraft_" + selectedPatient.name) || "{}");
-        Object.entries(saved).forEach(([id, value]) => { const field = document.getElementById(id); if (field) field.value = value; });
+        Object.entries(saved).forEach(([id, value]) => {
+            if (["medications", "ptReviewSystems"].includes(id) || value === null || typeof value === "object") return;
+            const field = document.getElementById(id);
+            if (field && field.type === "checkbox") field.checked = Boolean(value);
+            else if (field) field.value = value;
+        });
+        document.querySelectorAll('input[name="ptReferUrgency"]').forEach(field => field.checked = field.value === (saved.ptReferUrgency || "Routine"));
+        if (Array.isArray(saved.ptReviewSystems)) document.querySelectorAll('input[name="ptReviewSystems"]').forEach(field => field.checked = saved.ptReviewSystems.includes(field.value));
+        if (Array.isArray(saved.medications)) saved.medications.forEach(item => addMedicationCard(item));
     } catch (error) {}
 }
 
@@ -468,6 +644,17 @@ function setupSpecialisationOptions() {
     });
 }
 
+function renderSelectedDoctor() {
+    const name = document.getElementById("ptSelectedDoctorName");
+    const meta = document.getElementById("ptSelectedDoctorMeta");
+    const box = document.getElementById("ptSelectedDoctor");
+    if (!name || !meta || !box) return;
+    const doctor = PATIENT_DEMO_DOCTORS[selectedDoctorIndex];
+    box.classList.toggle("is-empty", !doctor);
+    name.textContent = doctor ? doctor.name : "None selected";
+    meta.textContent = doctor ? [doctor.specialisation, doctor.phone].filter(Boolean).join(" · ") : "";
+}
+
 function renderDoctorList() {
     const body = document.getElementById("dcReferralDoctorRows");
     const filter = document.getElementById("ptSpecialisation");
@@ -492,6 +679,7 @@ function renderDoctorList() {
         label.appendChild(document.createTextNode(doctor.name));
         pickCell.appendChild(label);
         row.appendChild(pickCell);
+        row.appendChild(createCell(doctor.specialisation));
         row.appendChild(createCell(doctor.address));
         row.appendChild(createCell(doctor.phone));
         const action = document.createElement("td");
@@ -499,6 +687,7 @@ function renderDoctorList() {
         button.type = "button";
         button.className = "dc-pt-link-button";
         button.textContent = "Detail";
+        action.className = "dc-col-action";
         button.addEventListener("click", () => openDoctorDetails(index));
         action.appendChild(button);
         row.appendChild(action);
@@ -507,6 +696,16 @@ function renderDoctorList() {
         });
         body.appendChild(row);
     });
+    if (!visible.length) {
+        const row = document.createElement("tr");
+        const cell = createCell("No doctors available for this specialisation.");
+        cell.colSpan = 5;
+        cell.className = "dc-empty";
+        row.appendChild(cell);
+        body.appendChild(row);
+    }
+    labelCells(body);
+    renderSelectedDoctor();
 }
 
 function selectDoctor(index) {
@@ -518,6 +717,7 @@ function selectDoctor(index) {
         if (radio) radio.checked = active;
     });
     clearFieldError("ptReferral");
+    renderSelectedDoctor();
 }
 
 function openDoctorDetails(index) {
@@ -538,18 +738,96 @@ function openDoctorDetails(index) {
     openPatientModal("ptDoctorModal", "ptDocSelect");
 }
 
+function formatFileSize(bytes) {
+    return bytes < 1048576 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / 1048576).toFixed(1) + " MB";
+}
+
+function renderReferralFiles() {
+    const list = document.getElementById("ptReferFileList");
+    if (!list) return;
+    list.replaceChildren();
+    referralFiles.forEach((file, index) => {
+        const item = document.createElement("li");
+        const name = document.createElement("span");
+        name.className = "dc-upload-name";
+        name.textContent = file.name;
+        const size = document.createElement("span");
+        size.className = "dc-upload-size";
+        size.textContent = formatFileSize(file.size);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "dc-upload-remove";
+        remove.setAttribute("aria-label", "Remove " + file.name);
+        remove.textContent = "×";
+        remove.addEventListener("click", () => {
+            referralFiles.splice(index, 1);
+            renderReferralFiles();
+        });
+        item.append(name, size, remove);
+        list.appendChild(item);
+    });
+}
+
+function addReferralFiles(event) {
+    clearFieldError("ptReferFiles");
+    const allowed = ["application/pdf", "image/jpeg", "image/png"];
+    const rejected = [];
+    Array.from(event.target.files).forEach(file => {
+        const typeOk = allowed.includes(file.type) || /\.(pdf|jpe?g|png)$/i.test(file.name);
+        const duplicate = referralFiles.some(item => item.name === file.name && item.size === file.size);
+        if (!typeOk || file.size > 10485760) rejected.push(file.name);
+        else if (!duplicate) referralFiles.push(file);
+    });
+    event.target.value = "";
+    renderReferralFiles();
+    if (rejected.length) setFieldError("ptReferFiles", rejected.join(", ") + " could not be attached. Use PDF, JPG or PNG files up to 10 MB.");
+}
+
 function createReferral() {
-    clearFieldError("ptReferral");
+    ["ptReferral", "ptReferProcedure", "ptReferQuestion"].forEach(clearFieldError);
     const doctor = PATIENT_DEMO_DOCTORS[selectedDoctorIndex];
+    const procedure = document.getElementById("ptReferProcedure").value.trim();
+    const question = document.getElementById("ptReferQuestion").value.trim();
     if (!doctor) {
         setFieldError("ptReferral", "Select a doctor to refer this patient.");
         return;
     }
-    const procedure = document.getElementById("ptReferProcedure").value.trim();
-    patientReferrals.push({ patient: selectedPatient.name, receivingDoctor: doctor.name, department: doctor.specialisation, status: "Pending", procedure });
+    let valid = true;
+    if (!procedure) {
+        setFieldError("ptReferProcedure", "Enter the reason for referral.");
+        valid = false;
+    }
+    if (!question) {
+        setFieldError("ptReferQuestion", "Enter the clinical question or requested action.");
+        valid = false;
+    }
+    if (!valid) {
+        const firstInvalid = document.querySelector("#ptPanel-referrals [aria-invalid='true']");
+        if (firstInvalid) firstInvalid.focus();
+        return;
+    }
+    const urgencyField = document.querySelector('input[name="ptReferUrgency"]:checked');
+    const now = new Date();
+    const date = now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) + ", " + now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: true });
+    patientReferrals.push({
+        patient: selectedPatient.name,
+        receivingDoctor: doctor.name,
+        department: doctor.specialisation,
+        status: "Pending",
+        procedure,
+        question,
+        urgency: urgencyField ? urgencyField.value : "Routine",
+        documents: referralFiles.map(file => file.name),
+        date
+    });
     renderPatientReferrals();
     selectedDoctorIndex = -1;
+    referralFiles = [];
+    renderReferralFiles();
     document.getElementById("ptReferProcedure").value = "";
+    document.getElementById("ptReferQuestion").value = "";
+    const routine = document.querySelector('input[name="ptReferUrgency"][value="Routine"]');
+    if (routine) routine.checked = true;
     renderDoctorList();
     showNotice("Referral to " + doctor.name + " (" + doctor.specialisation + ") created with status Pending.");
 }

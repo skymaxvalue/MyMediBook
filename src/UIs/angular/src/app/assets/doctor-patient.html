@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Doctor Dashboard - Patient</title>
+
+    <link rel="preconnect"
+          href="https://fonts.googleapis.com">
+
+    <link rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;600;700&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="css/style.css">
+
+    <link rel="stylesheet"
+          href="css/navbar.css">
+
+    <link rel="stylesheet"
+          href="css/dashboard.css">
+
+    <link rel="stylesheet"
+          href="css/doctor-dashboard.css">
+
+    <link rel="stylesheet"
+          href="css/navbar-doctor.css">
+
+    <link rel="stylesheet"
+          href="css/doctor-patient.css">
+
+</head>
+
+<body class="auth-pending">
+
+    <div id="navbar-container"></div>
+
+    <main class="dashboard-container dc-container">
+
+        <section class="dashboard-card dc-panel">
+
+            <div class="card-header">
+                <h3>PATIENTS</h3>
+            </div>
+
+            <p class="dc-notice" id="dcNotice" role="status" hidden></p>
+
+            <div class="dc-pt-screen">
+
+                <div class="dc-pt-tabs" role="tablist" aria-label="Patient details">
+                    <button type="button" class="dc-pt-tab active" role="tab" id="ptTab-info" data-pt="info" aria-selected="true" aria-controls="ptPanel-info">Patient Info</button>
+                    <button type="button" class="dc-pt-tab" role="tab" id="ptTab-observation" data-pt="observation" aria-selected="false" aria-controls="ptPanel-observation">Observation and Prescription</button>
+                    <button type="button" class="dc-pt-tab" role="tab" id="ptTab-tests" data-pt="tests" aria-selected="false" aria-controls="ptPanel-tests">Tests and Scans</button>
+                    <button type="button" class="dc-pt-tab" role="tab" id="ptTab-history" data-pt="history" aria-selected="false" aria-controls="ptPanel-history">History</button>
+                    <button type="button" class="dc-pt-tab" role="tab" id="ptTab-referrals" data-pt="referrals" aria-selected="false" aria-controls="ptPanel-referrals">Referrals</button>
+                </div>
+
+                <div class="dc-pt-panel" role="tabpanel" id="ptPanel-info" aria-labelledby="ptTab-info">
+                    <section class="dc-info-card">
+                        <div class="dc-info-card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"></circle><path d="M4 21v-2a8 8 0 0 1 16 0v2z"></path></svg><h4>Patient Information</h4></div>
+                        <div class="dc-info-card-body dc-pi-body"><div class="dc-pi-grid" data-patient-locked="true"><div class="dc-pi-field dc-pi-name"><label for="ptName">Name</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptName" data-pt-bind="name" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-dob"><label for="ptDob">Date of Birth</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptDob" data-pt-bind="dob" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-age"><label for="ptAge">Age</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptAge" data-pt-bind="age" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-gender"><label for="ptGender">Gender</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptGender" data-pt-bind="gender" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-mobile"><label for="ptMobile">Mobile Number</label><div class="dc-pi-control"><span class="dc-pi-prefix" aria-hidden="true">+91</span><input type="text" class="dc-pi-input" id="ptMobile" data-pt-bind="mobile" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-email"><label for="ptEmail">Email Address</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptEmail" data-pt-bind="email" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div></div></div>
+                    </section>
+                    <section class="dc-info-card dc-vitals">
+                        <div class="dc-info-card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l3-7 5 14 3-7h5"></path><path d="M12 21s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.5-8 11-8 11z"></path></svg><h4>Vitals and Purpose</h4></div>
+                        <div class="dc-info-card-body dc-vitals-body"><div class="dc-vitals-grid">
+                            <div class="dc-field"><label for="ptWeight">Weight</label><div class="dc-unit"><input type="text" id="ptWeight" placeholder="---" autocomplete="off"><span>kg</span></div></div>
+                            <div class="dc-field"><label for="ptHeight">Height</label><div class="dc-unit"><input type="text" id="ptHeight" placeholder="---" autocomplete="off"><span>cm</span></div></div>
+                            <div class="dc-field"><label for="ptBloodPressure">Blood Pressure</label><div class="dc-unit"><input type="text" id="ptBloodPressure" placeholder="---" autocomplete="off"><span>mmHg</span></div></div>
+                            <div class="dc-field"><label for="ptBloodSugar">Blood Sugar</label><div class="dc-unit"><input type="text" id="ptBloodSugar" placeholder="---" autocomplete="off"><span>mg/dL</span></div></div>
+                        </div>
+                        <div class="dc-field dc-purpose"><label for="ptPurpose">Purpose</label><select id="ptPurpose"><option value="General consultation">General consultation</option><option value="Follow-up consultation">Follow-up consultation</option><option value="Preventive health check-up">Preventive health check-up</option><option value="Review of test results">Review of test results</option><option value="Specialist consultation">Specialist consultation</option></select></div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="dc-pt-panel dc-clinical-panel" role="tabpanel" id="ptPanel-observation" aria-labelledby="ptTab-observation" hidden>
+                    <section class="dc-clinical-patient-card">
+                        <div class="dc-clinical-patient-heading">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"></circle><path d="M4 21v-2a8 8 0 0 1 16 0v2z"></path></svg>
+                            <h4>Patient Information</h4>
+                            <div class="dc-clinical-date"><span>Consultation Date:</span> <strong id="ptConsultDate" data-pt-bind="date">—</strong></div>
+                        </div>
+                        <div class="dc-pi-body"><div class="dc-pi-grid" data-patient-locked="true"><div class="dc-pi-field dc-pi-name"><label for="ptC1Name">Name</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC1Name" data-pt-bind="name" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-dob"><label for="ptC1Dob">Date of Birth</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC1Dob" data-pt-bind="dob" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-age"><label for="ptC1Age">Age</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC1Age" data-pt-bind="age" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-gender"><label for="ptC1Gender">Gender</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC1Gender" data-pt-bind="gender" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-mobile"><label for="ptC1Mobile">Mobile Number</label><div class="dc-pi-control"><span class="dc-pi-prefix" aria-hidden="true">+91</span><input type="text" class="dc-pi-input" id="ptC1Mobile" data-pt-bind="mobile" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-email"><label for="ptC1Email">Email Address</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC1Email" data-pt-bind="email" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div></div></div>
+                    </section>
+                    <section class="dc-clinical-section">
+                        <div class="dc-consult-section-head"><span class="dc-consult-section-icon">01</span><div><h4>Clinical Assessment</h4><p>Document the presenting concern, history, examination and clinical impression.</p></div></div>
+                        <div class="dc-consult-grid">
+                            <div class="dc-consult-field"><label for="ptChiefComplaint">Chief Complaint <span class="dc-required">*</span></label><textarea id="ptChiefComplaint" rows="2" placeholder="Primary reason for today's visit"></textarea></div>
+                            <div class="dc-consult-field"><label for="ptObservation">History of Present Illness</label><textarea id="ptObservation" rows="4" placeholder="Onset, duration, progression, severity, associated symptoms and relevant positives or negatives"></textarea></div>
+                            <div class="dc-consult-field"><label for="ptExamination">Physical Examination / Findings</label><textarea id="ptExamination" rows="4" placeholder="Relevant examination findings"></textarea></div>
+                            <div class="dc-consult-field"><label for="ptAssessment">Assessment / Diagnosis</label><textarea id="ptAssessment" rows="4" placeholder="Clinical impression and diagnosis"></textarea></div>
+                            <div class="dc-consult-field full"><label for="ptTreatment">Plan / Treatment</label><textarea id="ptTreatment" rows="3" placeholder="Management plan, procedures, counselling and monitoring"></textarea></div>
+                            <div class="dc-consult-field full"><span class="dc-consult-label">Review of Systems (ROS)</span><p class="dc-consult-help">Record symptoms by relevant body system. Select only systems assessed.</p>
+                                <div class="dc-choice-grid dc-check-grid">
+                                    <label class="dc-choice-card"><input type="checkbox" name="ptReviewSystems" value="General"><span>General</span></label>
+                                    <label class="dc-choice-card"><input type="checkbox" name="ptReviewSystems" value="Cardiovascular"><span>Cardiovascular</span></label>
+                                    <label class="dc-choice-card"><input type="checkbox" name="ptReviewSystems" value="Respiratory"><span>Respiratory</span></label>
+                                    <label class="dc-choice-card"><input type="checkbox" name="ptReviewSystems" value="Gastrointestinal"><span>Gastrointestinal</span></label>
+                                    <label class="dc-choice-card"><input type="checkbox" name="ptReviewSystems" value="Neurological"><span>Neurological</span></label>
+                                    <label class="dc-choice-card"><input type="checkbox" name="ptReviewSystems" value="Musculoskeletal"><span>Musculoskeletal</span></label>
+                                    <label class="dc-choice-card"><input type="checkbox" name="ptReviewSystems" value="Skin"><span>Skin</span></label>
+                                    <label class="dc-choice-card"><input type="checkbox" name="ptReviewSystems" value="Genitourinary"><span>Genitourinary</span></label>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="dc-clinical-section">
+                        <div class="dc-consult-section-head"><span class="dc-consult-section-icon">02</span><div><h4>Allergy & Medication Safety</h4><p>Confirm allergy status and review relevant medication safety information before prescribing.</p></div></div>
+                        <div class="dc-consult-grid">
+                            <div class="dc-consult-field"><label for="ptAllergyStatus">Allergy Status</label><select id="ptAllergyStatus"><option value="">Not reviewed</option><option value="No known allergies">No known allergies (NKA)</option><option value="Allergies present">Known allergies</option><option value="Unknown">Unable to confirm</option></select></div>
+                            <div class="dc-consult-field"><label for="ptMedicationReconciliation">Medication Reconciliation</label><select id="ptMedicationReconciliation"><option value="">Select status</option><option>Completed</option><option>Partially completed</option><option>Not completed</option></select></div>
+                            <div class="dc-consult-field full"><label for="ptAllergyDetails">Allergy Details / Reactions</label><textarea id="ptAllergyDetails" rows="2" placeholder="Substance, reaction and severity; document none if applicable"></textarea></div>
+                        </div>
+                    </section>
+
+                    <section class="dc-clinical-section">
+                        <div class="dc-consult-section-head dc-prescription-head"><span class="dc-consult-section-icon">03</span><div><h4>Prescription</h4><p>Add each medication separately with complete directions. Use the appropriate dose, route, frequency and duration.</p></div><button type="button" class="dc-pt-small-button" id="ptAddMedication">Add Medication</button></div>
+                        <div class="dc-prescription-list" id="ptMedicationList" aria-live="polite"></div>
+                        <p class="dc-prescription-empty" id="ptMedicationEmpty">No medications added. Select “Add Medication” to create a prescription item.</p>
+                    </section>
+
+                    <section class="dc-clinical-section">
+                        <div class="dc-consult-section-head"><span class="dc-consult-section-icon">04</span><div><h4>Follow-up & Patient Instructions</h4><p>Record the review plan and instructions discussed with the patient.</p></div></div>
+                        <div class="dc-consult-grid">
+                            <div class="dc-consult-field"><label for="ptFollowUpDate">Follow-up Date</label><input type="date" id="ptFollowUpDate"></div>
+                            <div class="dc-consult-field"><label for="ptFollowUpType">Follow-up Plan</label><select id="ptFollowUpType"><option value="">Select follow-up plan</option><option>Routine review</option><option>Review with test results</option><option>Specialist review</option><option>As needed</option><option>No follow-up required</option></select></div>
+                            <div class="dc-consult-field full"><label for="ptSuggestion">Advice / Patient Instructions</label><textarea id="ptSuggestion" rows="3" placeholder="Lifestyle advice, self-care, warning signs and when to seek urgent care"></textarea></div>
+                            <div class="dc-consult-field full"><span class="dc-consult-label">Instructions Confirmed</span><div class="dc-choice-grid dc-check-grid dc-confirm-grid">
+                                <label class="dc-choice-card"><input type="checkbox" id="ptMedicationCounselling"><span>Medication counselling provided</span></label>
+                                <label class="dc-choice-card"><input type="checkbox" id="ptReturnPrecautions"><span>Return precautions explained</span></label>
+                                <label class="dc-choice-card"><input type="checkbox" id="ptPatientQuestions"><span>Patient questions addressed</span></label>
+                            </div></div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="dc-pt-panel dc-clinical-panel" role="tabpanel" id="ptPanel-tests" aria-labelledby="ptTab-tests" hidden>
+                    <section class="dc-clinical-patient-card">
+                        <div class="dc-clinical-patient-heading">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"></circle><path d="M4 21v-2a8 8 0 0 1 16 0v2z"></path></svg>
+                            <h4>Patient Information</h4>
+                            <div class="dc-clinical-date"><span>Consultation Date:</span> <strong data-pt-bind="date">—</strong></div>
+                        </div>
+                        <div class="dc-pi-body"><div class="dc-pi-grid" data-patient-locked="true"><div class="dc-pi-field dc-pi-name"><label for="ptC2Name">Name</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC2Name" data-pt-bind="name" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-dob"><label for="ptC2Dob">Date of Birth</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC2Dob" data-pt-bind="dob" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-age"><label for="ptC2Age">Age</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC2Age" data-pt-bind="age" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-gender"><label for="ptC2Gender">Gender</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC2Gender" data-pt-bind="gender" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-mobile"><label for="ptC2Mobile">Mobile Number</label><div class="dc-pi-control"><span class="dc-pi-prefix" aria-hidden="true">+91</span><input type="text" class="dc-pi-input" id="ptC2Mobile" data-pt-bind="mobile" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-email"><label for="ptC2Email">Email Address</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC2Email" data-pt-bind="email" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div></div></div>
+                    </section>
+                    <section class="dc-clinical-section">
+                        <div class="dc-consult-section-head dc-prescription-head"><span class="dc-consult-section-icon">01</span><div><h4>Tests and Scans</h4><p>Review investigations and add tests recommended during this consultation.</p></div><button type="button" class="dc-pt-small-button" id="ptAddTest">Add Test</button></div>
+                        <div class="dc-table-wrap dc-pt-table"><table class="dc-table dc-pt-tests-table"><colgroup><col class="c-test"><col class="c-date"><col class="c-result"><col class="c-status"></colgroup><thead><tr><th>Test / Scan</th><th>Requested Date</th><th>Result</th><th>Status</th></tr></thead><tbody id="dcPatientTestRows"></tbody></table></div>
+                    </section>
+                </div>
+
+                <div class="dc-pt-panel dc-clinical-panel" role="tabpanel" id="ptPanel-history" aria-labelledby="ptTab-history" hidden>
+                    <section class="dc-clinical-patient-card">
+                        <div class="dc-clinical-patient-heading">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"></circle><path d="M4 21v-2a8 8 0 0 1 16 0v2z"></path></svg>
+                            <h4>Patient Information</h4>
+                            <div class="dc-clinical-date"><span>Consultation Date:</span> <strong data-pt-bind="date">—</strong></div>
+                        </div>
+                        <div class="dc-pi-body"><div class="dc-pi-grid" data-patient-locked="true"><div class="dc-pi-field dc-pi-name"><label for="ptC3Name">Name</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC3Name" data-pt-bind="name" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-dob"><label for="ptC3Dob">Date of Birth</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC3Dob" data-pt-bind="dob" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-age"><label for="ptC3Age">Age</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC3Age" data-pt-bind="age" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-gender"><label for="ptC3Gender">Gender</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC3Gender" data-pt-bind="gender" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-mobile"><label for="ptC3Mobile">Mobile Number</label><div class="dc-pi-control"><span class="dc-pi-prefix" aria-hidden="true">+91</span><input type="text" class="dc-pi-input" id="ptC3Mobile" data-pt-bind="mobile" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-email"><label for="ptC3Email">Email Address</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptC3Email" data-pt-bind="email" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div></div></div>
+                    </section>
+                    <section class="dc-clinical-section">
+                        <div class="dc-consult-section-head"><span class="dc-consult-section-icon">01</span><div><h4>Consultation History</h4><p>Previous visits and clinical notes for this patient.</p></div></div>
+                        <div class="dc-table-wrap dc-pt-table"><table class="dc-table dc-pt-history-table"><colgroup><col class="c-date"><col class="c-doctor"><col class="c-purpose"><col class="c-action"></colgroup><thead><tr><th>Visited Date and Time</th><th>Doctor Name</th><th>Purpose</th><th class="dc-col-action">Action</th></tr></thead><tbody id="dcPatientHistoryRows"></tbody></table></div>
+                    </section>
+                </div>
+
+                <div class="dc-pt-panel dc-clinical-panel" role="tabpanel" id="ptPanel-referrals" aria-labelledby="ptTab-referrals" hidden>
+                    <section class="dc-clinical-patient-card">
+<div class="dc-clinical-patient-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"></circle><path d="M4 21v-2a8 8 0 0 1 16 0v2z"></path></svg><h4>Patient Information</h4></div>
+<div class="dc-pi-body"><div class="dc-pi-grid" data-patient-locked="true"><div class="dc-pi-field dc-pi-name"><label for="ptRName">Name</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptRName" data-pt-bind="name" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-dob"><label for="ptRDob">Date of Birth</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptRDob" data-pt-bind="dob" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-age"><label for="ptRAge">Age</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptRAge" data-pt-bind="age" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-gender"><label for="ptRGender">Gender</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptRGender" data-pt-bind="gender" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-mobile"><label for="ptRMobile">Mobile Number</label><div class="dc-pi-control"><span class="dc-pi-prefix" aria-hidden="true">+91</span><input type="text" class="dc-pi-input" id="ptRMobile" data-pt-bind="mobile" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div><div class="dc-pi-field dc-pi-email"><label for="ptREmail">Email Address</label><div class="dc-pi-control"><input type="text" class="dc-pi-input" id="ptREmail" data-pt-bind="email" value="" readonly aria-readonly="true" tabindex="-1" autocomplete="off" title="This information is locked and cannot be edited"><svg class="dc-pi-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></div></div></div></div>
+</section>
+                    <section class="dc-clinical-section">
+                        <div class="dc-consult-section-head"><span class="dc-consult-section-icon">01</span><div><h4>Referrals</h4><p>Choose a specialisation, select a doctor and refer this patient.</p></div></div>
+                        <div class="dc-referral-fields">
+                            <div class="dc-field dc-referral-spec"><label for="ptSpecialisation">Specialisation <span class="dc-required">*</span></label><select id="ptSpecialisation"><option value="">All Specialisations</option></select></div>
+                        </div>
+                        <div class="dc-table-wrap dc-pt-table dc-pt-doctor-table"><table class="dc-table"><colgroup><col class="c-doctor"><col class="c-dept"><col class="c-address"><col class="c-phone"><col class="c-action"></colgroup><thead><tr><th>Doctor Name</th><th>Department</th><th>Address</th><th>Phone Number(s)</th><th class="dc-col-action">Action</th></tr></thead><tbody id="dcReferralDoctorRows"></tbody></table></div>
+                        <div class="dc-selected-doctor" id="ptSelectedDoctor" aria-live="polite"><span class="dc-selected-doctor-label">Selected Doctor</span><strong id="ptSelectedDoctorName">None selected</strong><span class="dc-selected-doctor-meta" id="ptSelectedDoctorMeta"></span></div>
+                        <p class="dc-pt-error dc-pt-referral-error" id="ptReferralError" role="alert" hidden></p>
+                    </section>
+
+                    <section class="dc-clinical-section">
+                        <div class="dc-consult-section-head"><span class="dc-consult-section-icon">02</span><div><h4>Referral Details &amp; Clinical Handover</h4><p>Provide the clinical reason for referral and specify the specialist input required.</p></div></div>
+                        <div class="dc-consult-grid">
+                            <div class="dc-consult-field"><label for="ptReferProcedure">Reason for Referral <span class="dc-required">*</span></label><textarea id="ptReferProcedure" rows="3" placeholder="Describe the presenting problem, relevant clinical findings and reason specialist assessment is required."></textarea><p class="dc-pt-error" id="ptReferProcedureError" hidden></p></div>
+                            <div class="dc-consult-field"><label for="ptReferQuestion">Clinical Question / Requested Action <span class="dc-required">*</span></label><textarea id="ptReferQuestion" rows="3" placeholder="What would you like the receiving specialist to assess, advise or manage?"></textarea><p class="dc-pt-error" id="ptReferQuestionError" hidden></p></div>
+                            <div class="dc-consult-field full"><span class="dc-consult-label" id="ptReferUrgencyLabel">Referral Urgency <span class="dc-required">*</span></span>
+                                <div class="dc-urgency-grid" role="radiogroup" aria-labelledby="ptReferUrgencyLabel">
+                                    <label class="dc-urgency-option"><input type="radio" name="ptReferUrgency" value="Routine" checked><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"></rect><path d="M8 3v4"></path><path d="M16 3v4"></path><path d="M3.5 10h17"></path></svg><span class="dc-urgency-text"><strong>Routine</strong><small>Standard – next available</small></span></label>
+                                    <label class="dc-urgency-option"><input type="radio" name="ptReferUrgency" value="Urgent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"></path></svg><span class="dc-urgency-text"><strong>Urgent</strong><small>Priority – within a few days</small></span></label>
+                                    <label class="dc-urgency-option dc-urgency-immediate"><input type="radio" name="ptReferUrgency" value="Immediate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19v-6a6 6 0 0 1 12 0v6"></path><path d="M4 19h16"></path><path d="M12 3v2"></path><path d="M4.5 6.5 6 8"></path><path d="M19.5 6.5 18 8"></path><path d="M9.5 13a2.5 2.5 0 0 1 2.5-2.5"></path></svg><span class="dc-urgency-text"><strong>Immediate</strong><small>Emergency – same day</small></span></label>
+                                </div>
+                            </div>
+                            <div class="dc-consult-field full"><span class="dc-consult-label">Relevant Documents <span class="dc-optional">(Optional)</span></span>
+                                <div class="dc-upload-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"></path></svg><span class="dc-upload-text">Attach investigation reports, laboratory results or imaging reports.</span><button type="button" class="dc-pt-small-button dc-upload-button" id="ptReferUpload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"></path><path d="m7.5 8.5 4.5-4.5 4.5 4.5"></path><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"></path></svg>Upload Files</button><input type="file" id="ptReferFiles" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden></div>
+                                <p class="dc-upload-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 7.5v.01"></path></svg>Supported formats: PDF, JPG, PNG (Max 10 MB per file)</p>
+                                <ul class="dc-upload-list" id="ptReferFileList" aria-live="polite"></ul>
+                                <p class="dc-pt-error" id="ptReferFilesError" role="alert" hidden></p>
+                            </div>
+                            <div class="dc-referral-submit"><button type="button" class="dc-pt-small-button dc-pt-primary-small" id="ptReferBtn">Create Referral</button></div>
+                        </div>
+                    </section>
+
+                    <section class="dc-clinical-section">
+                        <div class="dc-consult-section-head"><span class="dc-consult-section-icon">03</span><div><h4>Referral Records</h4><p>Referrals created for this patient.</p></div></div>
+                        <div class="dc-table-wrap dc-pt-table"><table class="dc-table dc-pt-records-table"><colgroup><col class="c-doctor"><col class="c-dept"><col class="c-date"><col class="c-status"></colgroup><thead><tr><th>Receiving Doctor</th><th>Department</th><th>Referral Date</th><th>Status</th></tr></thead><tbody id="dcPatientReferralRows"></tbody></table></div>
+                    </section>
+                </div>
+
+                <div class="dc-pt-actions" aria-label="Patient page actions">
+                    <button type="button" class="dc-pt-action dc-pt-back" id="ptBackBtn">Back</button>
+                    <button type="button" class="dc-pt-action dc-pt-save" id="ptSaveBtn">Save Draft</button>
+                    <button type="button" class="dc-pt-action dc-pt-next" id="ptNextBtn">Continue <span aria-hidden="true">→</span></button>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <div id="footer-container"></div>
+
+    <div class="dc-pt-modal" id="ptTestModal" hidden>
+
+        <div class="dc-pt-dialog" role="dialog" aria-modal="true" aria-labelledby="ptTestTitle">
+
+            <button type="button" class="dc-pt-dialog-close" data-pt-close aria-label="Close">&times;</button>
+
+            <h3 id="ptTestTitle">Add Test</h3>
+            <p class="dc-pt-dialog-sub">Request a test or scan for this patient.</p>
+
+            <form id="ptTestForm" novalidate>
+
+                <div class="dc-pt-form-field">
+                    <label for="ptTestName">Test / Scan *</label>
+                    <input type="text" id="ptTestName" list="ptTestOptions" autocomplete="off" placeholder="Select or enter a test name">
+                    <datalist id="ptTestOptions">
+                        <option value="Complete Blood Count (CBC)"></option>
+                        <option value="Fasting Blood Sugar"></option>
+                        <option value="HbA1c"></option>
+                        <option value="Lipid Profile"></option>
+                        <option value="Liver Function Test"></option>
+                        <option value="Kidney Function Test"></option>
+                        <option value="Thyroid Profile"></option>
+                        <option value="Urine Routine"></option>
+                        <option value="ECG"></option>
+                        <option value="Chest X-Ray"></option>
+                        <option value="Ultrasound Abdomen"></option>
+                        <option value="MRI Brain"></option>
+                    </datalist>
+                    <p class="dc-pt-error" id="ptTestNameError" hidden></p>
+                </div>
+
+                <div class="dc-pt-form-field">
+                    <label for="ptTestDate">Requested Date *</label>
+                    <input type="date" id="ptTestDate">
+                    <p class="dc-pt-error" id="ptTestDateError" hidden></p>
+                </div>
+
+                <div class="dc-pt-form-field">
+                    <label for="ptTestNotes">Clinical Notes</label>
+                    <textarea id="ptTestNotes" rows="3" placeholder="Reason or instructions for this test"></textarea>
+                </div>
+
+                <div class="dc-pt-dialog-actions">
+                    <button type="button" class="dc-pt-dialog-btn" data-pt-close>Cancel</button>
+                    <button type="submit" class="dc-pt-dialog-btn primary">Add Test</button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <div class="dc-pt-modal" id="ptDoctorModal" hidden>
+
+        <div class="dc-pt-dialog" role="dialog" aria-modal="true" aria-labelledby="ptDoctorTitle">
+
+            <button type="button" class="dc-pt-dialog-close" data-pt-close aria-label="Close">&times;</button>
+
+            <h3 id="ptDoctorTitle">Doctor Details</h3>
+            <p class="dc-pt-dialog-sub">Profile and contact information.</p>
+
+            <dl class="dc-pt-detail-list">
+                <div><dt>Doctor Name</dt><dd id="ptDocName"></dd></div>
+                <div><dt>Specialisation</dt><dd id="ptDocSpec"></dd></div>
+                <div><dt>Address</dt><dd id="ptDocAddress"></dd></div>
+                <div><dt>Phone Number(s)</dt><dd id="ptDocPhone"></dd></div>
+                <div><dt>Email</dt><dd id="ptDocEmail"></dd></div>
+                <div><dt>Consulting Hours</dt><dd id="ptDocHours"></dd></div>
+            </dl>
+
+            <div class="dc-pt-dialog-actions">
+                <button type="button" class="dc-pt-dialog-btn" data-pt-close>Close</button>
+                <button type="button" class="dc-pt-dialog-btn primary" id="ptDocSelect">Select Doctor</button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="dc-pt-modal" id="ptCompleteModal" hidden>
+
+        <div class="dc-pt-dialog center" role="dialog" aria-modal="true" aria-labelledby="ptCompleteTitle">
+
+            <div class="dc-pt-complete-icon" aria-hidden="true">&#10003;</div>
+
+            <h3 id="ptCompleteTitle">Consultation Completed</h3>
+            <p class="dc-pt-dialog-sub" id="ptCompleteText"></p>
+
+            <div class="dc-pt-dialog-actions">
+                <button type="button" class="dc-pt-dialog-btn primary" id="ptCompleteBack">Back to Appointment List</button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="dc-pt-modal" id="ptHistoryModal" hidden>
+
+        <div class="dc-pt-dialog wide" role="dialog" aria-modal="true" aria-labelledby="ptHistoryTitle">
+
+            <button type="button" class="dc-pt-dialog-close" data-pt-close aria-label="Close">&times;</button>
+
+            <h3 id="ptHistoryTitle">Consultation Details</h3>
+            <p class="dc-pt-dialog-sub">Record of a previous visit.</p>
+
+            <div class="dc-pt-detail-meta">
+                <span><strong>Visited:</strong> <span id="ptHistDate"></span></span>
+                <span><strong>Doctor:</strong> <span id="ptHistDoctor"></span></span>
+                <span><strong>Purpose:</strong> <span id="ptHistPurpose"></span></span>
+            </div>
+
+            <dl class="dc-pt-detail-vitals">
+                <div><dt>Weight</dt><dd id="ptHistWeight"></dd></div>
+                <div><dt>Height</dt><dd id="ptHistHeight"></dd></div>
+                <div><dt>Blood Pressure</dt><dd id="ptHistBloodPressure"></dd></div>
+                <div><dt>Blood Sugar</dt><dd id="ptHistBloodSugar"></dd></div>
+            </dl>
+
+            <dl class="dc-pt-detail-list">
+                <div><dt>Observation</dt><dd id="ptHistObservation"></dd></div>
+                <div><dt>Treatment</dt><dd id="ptHistTreatment"></dd></div>
+                <div><dt>Suggestion</dt><dd id="ptHistSuggestion"></dd></div>
+                <div><dt>Prescription</dt><dd id="ptHistPrescription"></dd></div>
+            </dl>
+
+            <div class="dc-pt-dialog-actions">
+                <button type="button" class="dc-pt-dialog-btn primary" data-pt-close>Close</button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="modal-overlay" id="dcLogoutModal">
+
+        <div class="logout-modal" role="dialog" aria-modal="true" aria-labelledby="dcLogoutTitle">
+
+            <button type="button" class="modal-close" data-close="dcLogoutModal" aria-label="Close">&times;</button>
+
+            <div class="logout-icon" aria-hidden="true">&#128682;</div>
+
+            <h2 id="dcLogoutTitle">Log out?</h2>
+
+            <p>You will need to sign in again to open the Doctor Dashboard.</p>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-outline" data-close="dcLogoutModal">Stay signed in</button>
+                <button type="button" class="btn-danger" id="dcLogoutConfirm">Log out</button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="modal-overlay" id="dcProfileModal">
+
+        <div class="logout-modal" role="dialog" aria-modal="true" aria-labelledby="dcProfileTitle">
+
+            <button type="button" class="modal-close" data-close="dcProfileModal" aria-label="Close">&times;</button>
+
+            <div class="logout-icon dc-profile-icon" id="dcProfileInitials" aria-hidden="true"></div>
+
+            <h2 id="dcProfileTitle"></h2>
+
+            <p id="dcProfileMeta"></p>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-outline" data-close="dcProfileModal">Close</button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="js/auth.js"></script>
+
+    <script src="js/footer.js"></script>
+
+    <script src="js/navbar-doctor.js"></script>
+
+    <script src="js/doctor-data.js"></script>
+
+    <script src="js/doctor-common.js"></script>
+
+    <script src="js/doctor-patient.js"></script>
+
+</body>
+
+</html>
