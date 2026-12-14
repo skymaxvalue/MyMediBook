@@ -528,6 +528,109 @@ body{
 
 }
 
+@media (min-width:769px) and (max-height:980px){
+
+    .login-right{
+        padding:clamp(20px,4vh,48px) 60px clamp(16px,2.5vh,32px);
+    }
+
+    .login-card{
+        padding-bottom:0;
+    }
+
+    .brand{
+        margin-bottom:14px;
+    }
+
+    .login-card h2{
+        font-size:48px;
+    }
+
+    .login-subtitle{
+        margin-bottom:26px;
+    }
+
+    .form-group{
+        margin-bottom:20px;
+    }
+
+    .input-box{
+        height:54px;
+    }
+
+    .options{
+        margin-bottom:24px;
+    }
+
+    .login-btn{
+        height:56px;
+    }
+
+    .divider{
+        margin:16px 0 14px;
+    }
+
+    .bottom-divider{
+        margin-top:14px;
+        margin-bottom:10px;
+    }
+
+}
+
+@media (min-width:769px) and (max-height:760px){
+
+    .brand{
+        margin-bottom:10px;
+    }
+
+    .login-card h2{
+        font-size:40px;
+    }
+
+    .login-subtitle{
+        margin-bottom:18px;
+    }
+
+    .form-group{
+        margin-bottom:14px;
+    }
+
+    .form-group label{
+        margin-bottom:6px;
+    }
+
+    .input-box{
+        height:48px;
+    }
+
+    .options{
+        margin-bottom:16px;
+    }
+
+    .login-btn{
+        height:50px;
+        font-size:18px;
+    }
+
+    .secure-access{
+        margin-top:12px;
+    }
+
+    .divider{
+        margin:12px 0 10px;
+    }
+
+    .support p{
+        margin-bottom:6px;
+    }
+
+    .bottom-divider{
+        margin-top:10px;
+        margin-bottom:8px;
+    }
+
+}
+
 @media (max-width:480px){
 
     .brand-text{
