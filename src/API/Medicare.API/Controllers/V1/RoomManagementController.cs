@@ -32,7 +32,7 @@ namespace Medicare.API.Controllers.V1
 
         [HttpGet]
         [Route("GetHospitalRoomBeds")]
-        public async Task<IActionResult> GetHospitalRoomBeds(GetRoomBedsFilterModel model)
+        public async Task<IActionResult> GetHospitalRoomBeds([FromQuery] GetRoomBedsFilterModel model)
         {
             model.HospitalId = int.Parse(User.FindFirst("ActiveHospitalId")!.Value);
             HospitalRoomBedsModel response = new HospitalRoomBedsModel();
@@ -42,7 +42,7 @@ namespace Medicare.API.Controllers.V1
 
         [HttpGet]
         [Route("GetHospitalRoomAvailableBeds")]
-        public async Task<IActionResult> GetHospitalRoomAvailableBeds(GetAvailableRoomsFilterModel model)
+        public async Task<IActionResult> GetHospitalRoomAvailableBeds([FromQuery] GetAvailableRoomsFilterModel model)
         {
             model.HospitalId = int.Parse(User.FindFirst("ActiveHospitalId")!.Value);
             HospitalRoomAvailableBedsModel response = new HospitalRoomAvailableBedsModel();

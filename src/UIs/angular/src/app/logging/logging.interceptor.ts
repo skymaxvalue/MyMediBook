@@ -151,12 +151,13 @@ export class LoggingInterceptor implements HttpInterceptor {
             break;
 
           default:
+            // error.message is Angular's technical text ("Http failure response
+            // for <url>: 415 ..."), so never show it to users.
             message =
               error.error?.data?.responseMessage ||
               error.error?.responseMessage ||
               error.error?.statusMessage ||
-              error.message ||
-              'Unexpected error occurred.';
+              'Something went wrong. Please try again.';
         }
 
         this.toast.error('Error', message);

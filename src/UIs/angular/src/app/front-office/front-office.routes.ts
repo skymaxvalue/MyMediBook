@@ -133,10 +133,10 @@ export const FRONT_OFFICE_ROUTES: Routes = [
           ),
       },
       {
-        path: "room-service",
+        path: "room-reservation-service",
         loadComponent: () =>
-          import("../Pages/Front-Office-View/room-service/room-service.component").then(
-            (m) => m.RoomServiceComponent
+          import("../Pages/Front-Office-View/room-reservation/room-reservation.component").then(
+            (m) => m.RoomReservationComponent
           ),
       },
       {

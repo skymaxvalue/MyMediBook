@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import {
     AbstractControl,
@@ -41,7 +42,7 @@ export class RoomReservationComponent implements OnInit {
 
     readonly totalSteps = 5;
 
-    readonly patientsStorageKey = 'labServicePatients_v1';
+    readonly patientsStorageKey = 'roomReservationPatients_v1';
     readonly draftStorageKey = 'roomReservationDraft_v1';
     readonly submittedStorageKey = 'roomReservationSubmitted_v1';
 
@@ -205,14 +206,14 @@ export class RoomReservationComponent implements OnInit {
         {
             label: 'Mini refrigerator',
             value: 'Refrigerator',
-            image: '/assets/images/front-office/images/ic-chair.png',
-            data_Ic: 'chair'
+            image: '/assets/images/front-office/images/ic-fridge.png',
+            data_Ic: 'fridge'
         },
         {
             label: 'Recliner chair',
             value: 'Recliner',
-            image: '/assets/images/front-office/images/ic-fridge.png',
-            data_Ic: 'fridge'
+            image: '/assets/images/front-office/images/ic-chair.png',
+            data_Ic: 'chair'
         },
         {
             label: 'Telephone',
@@ -223,20 +224,20 @@ export class RoomReservationComponent implements OnInit {
         {
             label: 'Bedside lamp',
             value: 'Bedside Lamp',
-            image: '/assets/images/front-office/images/ic-sun.png',
-            data_Ic: 'sun'
+            image: '/assets/images/front-office/images/ic-lamp.png',
+            data_Ic: 'lamp'
         },
         {
             label: 'Visitor chair',
             value: 'Visitor Chair',
-            image: '/assets/images/front-office/images/ic-lamp.png',
-            data_Ic: 'lamp'
+            image: '/assets/images/front-office/images/ic-chair.png',
+            data_Ic: 'chair'
         },
         {
             label: 'Extra storage',
             value: 'Extra Storage',
             image: '/assets/images/front-office/images/ic-plug.png',
-            data_Ic: 'plus'
+            data_Ic: 'plug'
         }
     ];
 
@@ -561,15 +562,16 @@ export class RoomReservationComponent implements OnInit {
         ).toLowerCase();
         const selectedUnitId = this.roomReservationForm?.get('roomUnitId')?.value;
 
-        const matching = this.availableRooms.filter(room => {
-            const typeMatches =
-                !selectedType || room.roomTypeName.toLowerCase() === selectedType;
-            const unitMatches =
-                !selectedUnitId || room.roomUnitId === Number(selectedUnitId);
-            return typeMatches && unitMatches;
-        });
+        const sameType = this.availableRooms.filter(
+            room => !selectedType || room.roomTypeName.toLowerCase() === selectedType
+        );
+        const sameTypeAndUnit = sameType.filter(
+            room => !selectedUnitId || room.roomUnitId === Number(selectedUnitId)
+        );
 
-        return matching.length ? matching : this.availableRooms;
+        // Never fall back to rooms of another type: the selected room type
+        // drives the tariff and roomTypeId sent to the backend.
+        return sameTypeAndUnit.length ? sameTypeAndUnit : sameType;
     }
 
     get filteredBedsForSelectedRoom(): AvailableBedOption[] {
@@ -585,7 +587,7 @@ export class RoomReservationComponent implements OnInit {
             bed =>
                 bed.roomId === selectedRoomId &&
                 bed.isActive &&
-                bed.status === 'Available' &&
+                bed.status.trim().toLowerCase() === 'available' &&
                 bed.maintenanceStatus === 0 &&
                 bed.cleaningStatus === 0 &&
                 bed.reservedForAdmissionId === null
@@ -640,21 +642,12 @@ export class RoomReservationComponent implements OnInit {
     private loadRoomInventory(): void {
         const hospitalId = this.actorContext.hospitalId;
 
-        this.roomReservationService.getHospitalRoomUnits(hospitalId).subscribe(units => {
-            this.roomUnits = units;
-            const currentUnitId = this.roomReservationForm.get('roomUnitId')?.value;
-            if (!currentUnitId && units.length > 0) {
-                this.roomReservationForm.patchValue({
-                    roomUnitId: units[0].roomUnitId
-                });
-            }
-        });
-
         this.roomReservationService
             .getAvailableRoomsAndBeds(hospitalId)
             .subscribe(({ rooms, beds }) => {
                 this.availableRooms = rooms;
                 this.availableBeds = beds;
+                this.roomUnits = this.roomReservationService.buildWardUnits(rooms, hospitalId);
                 this.reconcileRoomAndBedSelection();
             });
     }
@@ -662,6 +655,10 @@ export class RoomReservationComponent implements OnInit {
     private reconcileRoomAndBedSelection(): void {
         const candidates = this.filteredRoomsForSelection;
         if (!candidates.length) {
+            this.roomReservationForm.patchValue(
+                { roomId: null, bedId: null },
+                { emitEvent: false }
+            );
             return;
         }
 
@@ -744,7 +741,11 @@ export class RoomReservationComponent implements OnInit {
             }
         ];
 
-        localStorage.setItem(this.patientsStorageKey, JSON.stringify(this.patients));
+        try {
+            localStorage.setItem(this.patientsStorageKey, JSON.stringify(this.patients));
+        } catch {
+            // Storage unavailable or full; keep the in-memory list
+        }
     }
 
     searchPatients(): void {
@@ -915,6 +916,12 @@ export class RoomReservationComponent implements OnInit {
             return false;
         }
 
+        if (!this.selectedPatient.patientId) {
+            this.validationMessage =
+                'The selected patient has no registered Patient ID. Please select a registered patient.';
+            return false;
+        }
+
         const sourceType = Number(
             this.roomReservationForm.get('sourceType')?.value ?? 4
         ) as ReservationSourceType;
@@ -946,6 +953,12 @@ export class RoomReservationComponent implements OnInit {
             roomControl?.markAsTouched();
             bedControl?.markAsTouched();
             this.validationMessage = 'Please select an active room and an available bed before continuing.';
+            return false;
+        }
+
+        const bedId = Number(bedControl.value);
+        if (!this.filteredBedsForSelectedRoom.some(bed => bed.bedId === bedId)) {
+            this.validationMessage = 'The selected bed is no longer available. Please choose another bed.';
             return false;
         }
 
@@ -1197,108 +1210,128 @@ export class RoomReservationComponent implements OnInit {
 
         this.isSubmitting = true;
 
-        this.roomReservationService.createRoomReservation(apiPayload).subscribe(apiResult => {
-            this.isSubmitting = false;
+        this.roomReservationService.createRoomReservation(apiPayload).subscribe({
+            next: apiResult => {
+                this.isSubmitting = false;
 
-            const tariffStaySegment: RoomTariffStaySegment = {
-                allocationId: null,
-                previousAllocationId: null,
-                roomId: room?.roomId ?? 0,
-                roomNumber: room?.roomNumber || '—',
-                bedId: bed?.bedId ?? 0,
-                bedLabel: bed?.bedLabel || '—',
-                roomTypeId: room?.roomTypeId ?? 1,
-                roomTypeName: room?.roomTypeName || formValue.roomType,
-                roomTypeRate: roomRate,
-                previousRoomTypeRate: null,
-                fromDateUtc,
-                toDateUtc
-            };
+                if (!apiResult.isSuccess) {
+                    this.validationMessage =
+                        apiResult.responseMessage || 'The room reservation could not be created. Please try again.';
+                    return;
+                }
 
-            const statusLabel =
-                initialStatus === 0 ? 'Manual Planning (Status 0)' : 'Reserved (Status 1)';
-
-            const submittedRecord: SubmittedRoomReservationRecord = {
-                requestId: apiResult.reservationCode || this.requestReferenceCode,
-                reservationId: apiResult.reservationId,
-                hospitalId: this.actorContext.hospitalId,
-                associateId: this.actorContext.associateId,
-                createdByUserId: this.actorContext.userId,
-                patient: this.selectedPatient!,
-                sourceType,
-                sourceLabel: this.selectedSourceOption.label,
-                sourceId: parsedSourceId,
-                status: initialStatus,
-                statusLabel,
-                room: {
-                    roomUnitId: unit?.roomUnitId ?? room?.roomUnitId ?? null,
-                    unitCode: unit?.unitCode || room?.unitCode || 'GENERAL-WARD',
-                    roomId: room?.roomId ?? null,
+                const tariffStaySegment: RoomTariffStaySegment = {
+                    allocationId: null,
+                    previousAllocationId: null,
+                    roomId: room?.roomId ?? 0,
                     roomNumber: room?.roomNumber || '—',
-                    bedId: bed?.bedId ?? null,
+                    bedId: bed?.bedId ?? 0,
                     bedLabel: bed?.bedLabel || '—',
-                    ward: room?.wardName || 'General Medicine',
-                    floor: room?.floor || 'Ground Floor',
-                    roomTypeId: room?.roomTypeId ?? null,
-                    roomType: room?.roomTypeName || formValue.roomType,
-                    roomRate,
-                    amenities: formValue.amenities || []
-                },
-                tariffStaySegment,
-                admissionDate: formValue.admissionDate,
-                expectedDischarge: formValue.expectedDischarge || '',
-                meals: {
-                    dietaryPreferences: formValue.dietaryPreferences || [],
-                    foodAllergies: formValue.foodAllergies || '',
-                    breakfast: {
-                        main: formValue.breakfastMain,
-                        side: formValue.breakfastSide,
-                        beverage: formValue.breakfastBeverage
-                    },
-                    lunch: {
-                        main: formValue.lunchMain,
-                        side: formValue.lunchSide,
-                        beverage: formValue.lunchBeverage
-                    },
-                    dinner: {
-                        main: formValue.dinnerMain,
-                        side: formValue.dinnerSide,
-                        beverage: formValue.dinnerBeverage
-                    },
-                    notes: formValue.foodNotes || ''
-                },
-                services: {
-                    clinical: formValue.clinicalServices || [],
-                    hospitality: formValue.hospitalityServices || [],
-                    priority: formValue.priorityLevel || 'Routine',
-                    careNotes: formValue.careNotes || ''
-                },
-                submittedAtUtc: apiResult.createdOn || nowUtcIso,
-                isLocalFallback: !!apiResult.isLocalFallback
-            };
+                    roomTypeId: room?.roomTypeId ?? 1,
+                    roomTypeName: room?.roomTypeName || formValue.roomType,
+                    roomTypeRate: roomRate,
+                    previousRoomTypeRate: null,
+                    fromDateUtc,
+                    toDateUtc
+                };
 
-            try {
-                const existing = localStorage.getItem(this.submittedStorageKey);
-                const submittedList: SubmittedRoomReservationRecord[] = existing
-                    ? JSON.parse(existing)
-                    : [];
-                submittedList.push(submittedRecord);
-                localStorage.setItem(
-                    this.submittedStorageKey,
-                    JSON.stringify(submittedList)
-                );
-                localStorage.removeItem(this.draftStorageKey);
-            } catch {
-                // Ignore storage quota errors
+                const statusLabel =
+                    initialStatus === 0 ? 'Manual Planning (Status 0)' : 'Reserved (Status 1)';
+
+                const submittedRecord: SubmittedRoomReservationRecord = {
+                    requestId: apiResult.reservationCode || this.requestReferenceCode,
+                    reservationId: apiResult.reservationId,
+                    hospitalId: this.actorContext.hospitalId,
+                    associateId: this.actorContext.associateId,
+                    createdByUserId: this.actorContext.userId,
+                    patient: this.selectedPatient!,
+                    sourceType,
+                    sourceLabel: this.selectedSourceOption.label,
+                    sourceId: parsedSourceId,
+                    status: initialStatus,
+                    statusLabel,
+                    room: {
+                        roomUnitId: unit?.roomUnitId ?? room?.roomUnitId ?? null,
+                        unitCode: unit?.unitCode || room?.unitCode || 'GENERAL-WARD',
+                        roomId: room?.roomId ?? null,
+                        roomNumber: room?.roomNumber || '—',
+                        bedId: bed?.bedId ?? null,
+                        bedLabel: bed?.bedLabel || '—',
+                        ward: room?.wardName || 'General Medicine',
+                        floor: room?.floor || 'Ground Floor',
+                        roomTypeId: room?.roomTypeId ?? null,
+                        roomType: room?.roomTypeName || formValue.roomType,
+                        roomRate,
+                        amenities: formValue.amenities || []
+                    },
+                    tariffStaySegment,
+                    admissionDate: formValue.admissionDate,
+                    expectedDischarge: formValue.expectedDischarge || '',
+                    meals: {
+                        dietaryPreferences: formValue.dietaryPreferences || [],
+                        foodAllergies: formValue.foodAllergies || '',
+                        breakfast: {
+                            main: formValue.breakfastMain,
+                            side: formValue.breakfastSide,
+                            beverage: formValue.breakfastBeverage
+                        },
+                        lunch: {
+                            main: formValue.lunchMain,
+                            side: formValue.lunchSide,
+                            beverage: formValue.lunchBeverage
+                        },
+                        dinner: {
+                            main: formValue.dinnerMain,
+                            side: formValue.dinnerSide,
+                            beverage: formValue.dinnerBeverage
+                        },
+                        notes: formValue.foodNotes || ''
+                    },
+                    services: {
+                        clinical: formValue.clinicalServices || [],
+                        hospitality: formValue.hospitalityServices || [],
+                        priority: formValue.priorityLevel || 'Routine',
+                        careNotes: formValue.careNotes || ''
+                    },
+                    submittedAtUtc: apiResult.createdOn || nowUtcIso,
+                    isLocalFallback: !!apiResult.isLocalFallback
+                };
+
+                try {
+                    const existing = localStorage.getItem(this.submittedStorageKey);
+                    const submittedList: SubmittedRoomReservationRecord[] = existing
+                        ? JSON.parse(existing)
+                        : [];
+                    submittedList.push(submittedRecord);
+                    localStorage.setItem(
+                        this.submittedStorageKey,
+                        JSON.stringify(submittedList)
+                    );
+                    localStorage.removeItem(this.draftStorageKey);
+                } catch {
+                    // Ignore storage quota errors
+                }
+
+                this.submittedRequestId = submittedRecord.requestId;
+                this.submittedAt = `${submittedRecord.submittedAtUtc} (UTC)`;
+                this.submittedStatusLabel = statusLabel;
+                this.submittedRoomBedSummary = `${submittedRecord.room.roomNumber} / ${submittedRecord.room.bedLabel} (${submittedRecord.room.unitCode})`;
+                this.submittedTariffSummary = `₹${roomRate.toFixed(2)} / day`;
+                this.submissionNotice = apiResult.responseMessage || '';
+                this.showSubmitModal = true;
+            },
+            error: (error: HttpErrorResponse) => {
+                this.isSubmitting = false;
+                const body = error?.error as Record<string, unknown> | null;
+                const serverMessage =
+                    body && typeof body === 'object'
+                        ? body['responseMessage'] ?? body['ResponseMessage'] ?? body['message']
+                        : null;
+                this.validationMessage =
+                    typeof serverMessage === 'string' && serverMessage.trim()
+                        ? serverMessage
+                        : 'The room reservation could not be saved. Please try again.';
             }
-
-            this.submittedRequestId = submittedRecord.requestId;
-            this.submittedAt = `${submittedRecord.submittedAtUtc} (UTC)`;
-            this.submittedStatusLabel = statusLabel;
-            this.submittedRoomBedSummary = `${submittedRecord.room.roomNumber} / ${submittedRecord.room.bedLabel} (${submittedRecord.room.unitCode})`;
-            this.submittedTariffSummary = `₹${roomRate.toFixed(2)} / day`;
-            this.submissionNotice = apiResult.responseMessage || '';
-            this.showSubmitModal = true;
         });
     }
 

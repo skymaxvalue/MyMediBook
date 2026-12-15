@@ -102,7 +102,6 @@ export const ConsultationEndPoints = {
 export const RoomManagementEndPoints = {
   GET_HOSPITAL_ROOM_BEDS: "RoomManagement/GetHospitalRoomBeds",
   GET_HOSPITAL_ROOM_AVAILABLE_BEDS: "RoomManagement/GetHospitalRoomAvailableBeds",
-  GET_HOSPITAL_ROOM_UNITS: "RoomManagement/GetHospitalRoomUnits",
   CREATE_ROOM_RESERVATION: "RoomManagement/CreateRoomReservation",
   CREATE_APPOINTMENT_ROOM_RESERVATION: "RoomManagement/CreateAppointmentRoomReservation",
   CREATE_EMERGENCY_ROOM_RESERVATION: "RoomManagement/CreateEmergencyRoomReservation",

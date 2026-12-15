@@ -584,13 +584,13 @@
             <div class="rs-field">
 
               <label for="roomUnitSelect">
-                Ward Unit *
+                Ward *
               </label>
 
               <select id="roomUnitSelect" formControlName="roomUnitId" (change)="onRoomUnitChange()">
                 @for (unit of roomUnits; track unit.roomUnitId) {
                 <option [ngValue]="unit.roomUnitId">
-                  {{ unit.unitCode }} · {{ unit.unitName }}
+                  {{ unit.unitName }}
                 </option>
                 }
               </select>
@@ -608,6 +608,8 @@
                 <option [ngValue]="rm.roomId">
                   {{ rm.roomNumber }} ({{ rm.roomTypeName }} · ₹{{ rm.roomRate.toFixed(2) }}/day)
                 </option>
+                } @empty {
+                <option [ngValue]="null" disabled>No available rooms of this type</option>
                 }
               </select>
 
@@ -628,6 +630,8 @@
                 <option [ngValue]="b.bedId">
                   {{ b.bedLabel }} (Bed #{{ b.bedId }} · {{ b.status }})
                 </option>
+                } @empty {
+                <option [ngValue]="null" disabled>No available beds</option>
                 }
               </select>
 
@@ -1294,8 +1298,8 @@
 
             <dl class="rv-list">
 
-              <dt>Ward Unit</dt>
-              <dd>{{ selectedRoomUnit?.unitCode || selectedRoom?.unitCode || 'GENERAL-WARD' }}</dd>
+              <dt>Ward</dt>
+              <dd>{{ selectedRoomUnit?.unitName || selectedRoom?.wardName || '—' }}</dd>
 
               <dt>Room</dt>
               <dd>{{ selectedRoom?.roomNumber || '—' }}</dd>
