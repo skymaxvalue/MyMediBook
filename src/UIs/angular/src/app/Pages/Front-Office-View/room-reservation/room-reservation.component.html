@@ -1,0 +1,1634 @@
+<main class="dashboard-container">
+
+  <section class="rs-page-card">
+
+    <!-- ===================================================== -->
+    <!-- HEADER -->
+    <!-- ===================================================== -->
+
+    <div class="rs-page-header">
+
+      <div class="rs-title-group">
+
+        <div class="rs-icon-circle">
+          <img src="/assets/images/front-office/images/room-service.png" alt="Room Reservation">
+        </div>
+
+        <div>
+          <h2>Room Reservation</h2>
+
+          <p>
+            Front-Office bed reservation, room tariff & hospitality setup ·
+            Complete all steps to confirm
+          </p>
+        </div>
+
+      </div>
+
+      <span class="rs-request-id">
+        {{ requestReferenceCode }}
+      </span>
+
+    </div>
+
+
+    <!-- ===================================================== -->
+    <!-- STEPPER -->
+    <!-- ===================================================== -->
+
+    <div class="rs-stepper">
+
+      @for (step of [1, 2, 3, 4, 5]; track step) {
+
+      <div class="rs-step" [class.active]="currentStep === step" [class.done]="currentStep > step">
+
+        <span>
+          {{ step < 10 ? '0' + step : step }}
+        </span>
+
+        <strong>
+
+          @switch (step) {
+            @case (1) { Patient }
+            @case (2) { Room }
+            @case (3) { Meals }
+            @case (4) { Services }
+            @case (5) { Review }
+          }
+
+        </strong>
+
+      </div>
+
+      }
+
+    </div>
+
+
+    @if (validationMessage) {
+    <div class="rs-alert-banner" role="alert">
+      {{ validationMessage }}
+    </div>
+    }
+
+
+    <!-- ===================================================== -->
+    <!-- FORM -->
+    <!-- ===================================================== -->
+
+    <form [formGroup]="roomReservationForm" (ngSubmit)="nextStep()">
+
+
+      <!-- =================================================== -->
+      <!-- STEP 1 : PATIENT & RESERVATION SOURCE -->
+      <!-- =================================================== -->
+
+      @if (currentStep === 1) {
+
+      <section class="rs-step-panel active">
+
+        <!-- ================= RESERVATION SOURCE TYPE ================= -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+
+            <img src="/assets/images/front-office/images/ic-clipboard-blue.png" alt="">
+
+            <h3>
+              Reservation Source & Scope
+            </h3>
+
+          </div>
+
+          <div class="rs-grid-3">
+
+            <div class="rs-field">
+
+              <label for="sourceTypeSelect">
+                Reservation Source Type *
+              </label>
+
+              <select id="sourceTypeSelect" formControlName="sourceType" (change)="onSourceTypeChange()">
+                @for (src of reservationSources; track src.value) {
+                <option [ngValue]="src.value">
+                  {{ src.label }}
+                </option>
+                }
+              </select>
+
+            </div>
+
+            <div class="rs-field">
+
+              <label for="sourceIdInput">
+                {{ selectedSourceOption.sourceIdLabel }}
+              </label>
+
+              <input
+                id="sourceIdInput"
+                type="number"
+                min="1"
+                step="1"
+                formControlName="sourceId"
+                [placeholder]="selectedSourceOption.requiresSourceId ? 'Enter positive ID' : 'NULL (Manual planning)'"
+              >
+
+            </div>
+
+            <div class="rs-field">
+
+              <label>
+                Initial Reservation Status
+              </label>
+
+              <input
+                type="text"
+                [value]="selectedSourceOption.initialStatus === 0 ? '0 · Manual Planning (Bed stays Available)' : '1 · Reserved (Locks Bed)'"
+                readonly
+              >
+
+            </div>
+
+          </div>
+
+          <div class="amenity-info">
+
+            <img class="ico" src="/assets/images/front-office/images/ic-info-blue.png" alt="">
+
+            <span>
+              {{ selectedSourceOption.description }}
+              @if (selectedSourceOption.value === 3) {
+              <strong>Intra-hospital only:</strong> transfers apply strictly within the same Hospital ID; cross-hospital moves must be handled as a discharge.
+              }
+            </span>
+
+          </div>
+
+          <div class="rs-field">
+
+            <label for="reservationReasonInput">
+              Reservation Notes / Clinical Reason (Optional)
+            </label>
+
+            <input
+              id="reservationReasonInput"
+              type="text"
+              maxlength="300"
+              formControlName="reservationReason"
+              placeholder="Optional reason for audit trail (e.g., Direct inpatient admission, intra-hospital upgrade)"
+            >
+
+          </div>
+
+        </section>
+
+
+        <!-- ================= PATIENT SEARCH ================= -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+
+            <img src="/assets/images/front-office/images/search-blue.png" alt="">
+
+            <h3>
+              Select Patient Profile
+            </h3>
+
+          </div>
+
+
+          @if (!selectedPatient) {
+
+          <div class="rs-search-layout" [formGroup]="patientSearchForm">
+
+            <!-- LEFT SEARCH -->
+
+            <div class="rs-search-column">
+
+              <div class="rs-field">
+
+                <label>
+                  Patient Last Name
+                </label>
+
+                <div class="rs-input-icon">
+
+                  <img src="/assets/images/front-office/images/profile-outline.png" alt="">
+
+                  <input
+                    type="text"
+                    formControlName="lastName"
+                    placeholder="Enter last name"
+                    (input)="searchPatients()"
+                  >
+
+                </div>
+
+              </div>
+
+              <div class="rs-field">
+
+                <label>
+                  Date of Birth
+                </label>
+
+                <input type="date" formControlName="dob" (change)="searchPatients()">
+
+              </div>
+
+            </div>
+
+
+            <!-- OR -->
+
+            <div class="rs-search-divider">
+              <span>OR</span>
+            </div>
+
+
+            <!-- MOBILE SEARCH -->
+
+            <div class="rs-search-column">
+
+              <div class="rs-field">
+
+                <label>
+                  Mobile Number
+                </label>
+
+                <div class="rs-input-icon">
+
+                  <img src="/assets/images/front-office/images/phone-blue.png" alt="">
+
+                  <input
+                    type="tel"
+                    formControlName="mobile"
+                    placeholder="Enter mobile number"
+                    (input)="searchPatients()"
+                  >
+
+                </div>
+
+              </div>
+
+              <div class="rs-search-actions">
+
+                <button type="button" class="btn-outline-danger" (click)="clearSearch()">
+                  Clear
+                </button>
+
+                <button type="button" class="btn-primary" (click)="searchPatients()">
+                  <img src="/assets/images/front-office/images/search-white.png" alt="">
+                  Search
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <!-- SEARCH RESULTS -->
+
+          @if (showPatientResults) {
+
+          <div class="rs-search-results show">
+
+            @if (filteredPatients.length > 0) {
+
+            @for (patient of filteredPatients; track patient.id) {
+
+            <div class="rs-result-item">
+
+              <div class="rs-result-left">
+
+                <div class="rs-result-avatar">
+                  <img src="/assets/images/front-office/images/profile-outline.png" alt="">
+                </div>
+
+                <div>
+
+                  <div class="rs-result-name">
+                    {{ patient.firstName }} {{ patient.lastName }}
+                  </div>
+
+                  <div class="rs-result-meta">
+                    {{ patient.phone }} • {{ patient.mrn }}
+                  </div>
+
+                </div>
+
+              </div>
+
+              <button type="button" class="btn-select" (click)="selectPatient(patient)">
+                Select Patient
+              </button>
+
+            </div>
+
+            }
+
+            } @else {
+
+            <div class="rs-empty-result">
+              No Matching Record Found
+            </div>
+
+            }
+
+          </div>
+
+          }
+
+          } @else {
+
+          <!-- SELECTED PATIENT BAR -->
+
+          <div class="rs-selected-bar">
+
+            <div class="rs-selected-item">
+
+              <img src="/assets/images/front-office/images/profile-solid-blue.png" alt="" class="rs-selected-icon">
+
+              <strong>
+                {{ selectedPatient.firstName }} {{ selectedPatient.lastName }}
+              </strong>
+
+            </div>
+
+            <div class="rs-selected-item">
+
+              <span class="rs-selected-phone">
+                {{ selectedPatient.phone }} · {{ selectedPatient.mrn }}
+              </span>
+
+            </div>
+
+            <button type="button" class="btn-switch" (click)="switchPatient()">
+              <img src="/assets/images/front-office/images/switch-blue.png" alt="">
+              Switch Profile
+            </button>
+
+          </div>
+
+          }
+
+        </section>
+
+
+        <!-- ================= PATIENT INFORMATION ================= -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+
+            <img src="/assets/images/front-office/images/patient-icon-blue.png" alt="">
+
+            <h3>
+              Patient Information
+            </h3>
+
+          </div>
+
+          <div class="rs-grid-2">
+
+            <div class="rs-field">
+              <label>First Name *</label>
+              <input type="text" [value]="selectedPatient?.firstName || ''" readonly>
+            </div>
+
+            <div class="rs-field">
+              <label>Last Name *</label>
+              <input type="text" [value]="selectedPatient?.lastName || ''" readonly>
+            </div>
+
+          </div>
+
+          <div class="rs-grid-3">
+
+            <div class="rs-field">
+              <label>Date of Birth *</label>
+              <input type="date" [value]="selectedPatient?.dob || ''" readonly>
+            </div>
+
+            <div class="rs-field">
+              <label>Gender *</label>
+              <select [value]="selectedPatient?.gender || ''" disabled>
+                <option value="">Select</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+
+            <div class="rs-field">
+              <label>Medical Record #</label>
+              <input type="text" [value]="selectedPatient?.mrn || ''" readonly>
+            </div>
+
+          </div>
+
+          <div class="rs-grid-2">
+
+            <div class="rs-field">
+              <label>Insurance Provider</label>
+              <input type="text" [value]="selectedPatient?.insurance || ''" readonly>
+            </div>
+
+            <div class="rs-field">
+              <label>Member ID</label>
+              <input type="text" [value]="selectedPatient?.memberId || ''" readonly>
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- ================= ADMISSION & CONTACT ================= -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+
+            <img src="/assets/images/front-office/images/phone-blue.png" alt="">
+
+            <h3>
+              Admission & Contact
+            </h3>
+
+          </div>
+
+          <div class="rs-grid-3">
+
+            <div class="rs-field">
+              <label>Admission Date *</label>
+              <input type="date" formControlName="admissionDate">
+            </div>
+
+            <div class="rs-field">
+              <label>Expected Discharge</label>
+              <input type="date" formControlName="expectedDischarge">
+            </div>
+
+            <div class="rs-field">
+              <label>Patient Contact Number</label>
+              <input type="tel" formControlName="patientContact" placeholder="(000) 000-0000">
+            </div>
+
+          </div>
+
+          <div class="rs-grid-2">
+
+            <div class="rs-field">
+              <label>Emergency Contact Name</label>
+              <input type="text" formControlName="emergencyName" placeholder="Full name">
+            </div>
+
+            <div class="rs-field">
+              <label>Emergency Contact Number</label>
+              <input type="tel" formControlName="emergencyPhone" placeholder="(000) 000-0000">
+            </div>
+
+          </div>
+
+          <div class="rs-grid-2">
+
+            <div class="rs-field">
+              <label>Attending Physician</label>
+              <input type="text" formControlName="attendingPhysician" placeholder="Dr. Name">
+            </div>
+
+            <div class="rs-field">
+              <label>Attending Physician Department</label>
+              <input type="text" formControlName="attendingPhysicianDepartment" placeholder="Department">
+            </div>
+
+          </div>
+
+        </section>
+
+      </section>
+
+      }
+
+
+      <!-- =================================================== -->
+      <!-- STEP 2 : ROOM, WARD UNIT, TARIFF & BED SELECTION -->
+      <!-- =================================================== -->
+
+      @if (currentStep === 2) {
+
+      <section class="rs-step-panel active">
+
+        <!-- ROOM TYPE -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+
+            <img src="/assets/images/front-office/images/room-service.png" alt="">
+
+            <h3>
+              Room Type Preference
+            </h3>
+
+          </div>
+
+          <div class="room-grid">
+
+            @for (room of roomTypes; track room.value) {
+
+            <label class="room-card" [class.selected]="roomReservationForm.get('roomType')?.value === room.value">
+
+              <input
+                type="radio"
+                formControlName="roomType"
+                [value]="room.value"
+                (change)="onRoomTypeChange()"
+              >
+
+              <img class="ico" [src]="room.image" [alt]="room.title">
+
+              <h4>{{ room.title }}</h4>
+
+              <p>{{ room.description }}</p>
+
+            </label>
+
+            }
+
+          </div>
+
+        </section>
+
+
+        <!-- WARD UNIT, ROOM, BED & TARIFF SELECTION -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+
+            <img src="/assets/images/front-office/images/ic-bed-blue.png" alt="">
+
+            <h3>
+              Ward Unit, Room & Available Bed Assignment
+            </h3>
+
+          </div>
+
+          <div class="rs-grid-2">
+
+            <div class="rs-field">
+
+              <label for="roomUnitSelect">
+                Ward Unit *
+              </label>
+
+              <select id="roomUnitSelect" formControlName="roomUnitId" (change)="onRoomUnitChange()">
+                @for (unit of roomUnits; track unit.roomUnitId) {
+                <option [ngValue]="unit.roomUnitId">
+                  {{ unit.unitCode }} · {{ unit.unitName }}
+                </option>
+                }
+              </select>
+
+            </div>
+
+            <div class="rs-field">
+
+              <label for="roomSelect">
+                Room Number & Tariff *
+              </label>
+
+              <select id="roomSelect" formControlName="roomId" (change)="onRoomSelectionChange()">
+                @for (rm of filteredRoomsForSelection; track rm.roomId) {
+                <option [ngValue]="rm.roomId">
+                  {{ rm.roomNumber }} ({{ rm.roomTypeName }} · ₹{{ rm.roomRate.toFixed(2) }}/day)
+                </option>
+                }
+              </select>
+
+            </div>
+
+          </div>
+
+          <div class="rs-grid-3">
+
+            <div class="rs-field">
+
+              <label for="bedSelect">
+                Available Bed *
+              </label>
+
+              <select id="bedSelect" formControlName="bedId">
+                @for (b of filteredBedsForSelectedRoom; track b.bedId) {
+                <option [ngValue]="b.bedId">
+                  {{ b.bedLabel }} (Bed #{{ b.bedId }} · {{ b.status }})
+                </option>
+                }
+              </select>
+
+            </div>
+
+            <div class="rs-field">
+
+              <label>
+                Ward / Floor
+              </label>
+
+              <input
+                type="text"
+                [value]="(selectedRoom?.wardName || 'General Medicine') + ' · ' + (selectedRoom?.floor || 'Ground Floor')"
+                readonly
+              >
+
+            </div>
+
+            <div class="rs-field">
+
+              <label>
+                Applicable Room Tariff (Per Day)
+              </label>
+
+              <input
+                type="text"
+                [value]="'₹' + effectiveRoomTariff.toFixed(2)"
+                readonly
+              >
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- AMENITIES -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+
+            <img src="/assets/images/front-office/images/settings-icon.png" alt="">
+
+            <h3>
+              Room Amenities Requested
+            </h3>
+
+          </div>
+
+          <div class="amenity-info">
+
+            <img class="ico" src="/assets/images/front-office/images/ic-info-blue.png" alt="">
+
+            <span>
+              Amenities are pre-selected based on the selected room type.
+              <strong>({{ roomReservationForm.get('roomType')?.value }})</strong>
+              You can modify them if needed.
+            </span>
+
+          </div>
+
+          <div class="amenity-grid">
+
+            @for (amenity of amenities; track amenity.value) {
+
+            <label class="amenity-chip">
+
+              <input
+                type="checkbox"
+                [checked]="isAmenitySelected(amenity.value)"
+                (change)="toggleAmenity(amenity.value)"
+              >
+              <img class="ico" [src]="amenity.image" [attr.data-ic]="amenity.data_Ic" [alt]="amenity.value">
+
+              <span>{{ amenity.label }}</span>
+
+            </label>
+
+            }
+
+            <div class="amenity-count">
+              {{ roomReservationForm.get('amenities')?.value?.length || 0 }} of {{ amenities.length }} amenities selected
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- HOUSEKEEPING -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+
+            <img src="/assets/images/front-office/images/cleaning-icon.png" alt="">
+
+            <h3>
+              Housekeeping Schedule
+            </h3>
+
+          </div>
+
+          <div class="rs-grid-2">
+
+            <div class="rs-field">
+
+              <label>Preferred Cleaning Time</label>
+
+              <select formControlName="cleaningTime">
+                <option>Early morning (6–8 AM)</option>
+                <option>Morning (8–11 AM)</option>
+                <option>Afternoon (1–4 PM)</option>
+                <option>Evening (5–7 PM)</option>
+              </select>
+
+            </div>
+
+            <div class="rs-field">
+
+              <label>Frequency</label>
+
+              <select formControlName="cleaningFrequency">
+                <option>Once daily</option>
+                <option>Twice daily</option>
+                <option>On request</option>
+              </select>
+
+            </div>
+
+          </div>
+
+          <div class="rs-field">
+
+            <label>Special Housekeeping Notes</label>
+
+            <textarea
+              formControlName="housekeepingNotes"
+              maxlength="300"
+              placeholder="Allergies to cleaning products, preferred scents, do-not-disturb windows..."
+            ></textarea>
+
+            <div class="notes-count">
+              {{ roomReservationForm.get('housekeepingNotes')?.value?.length || 0 }}/300
+            </div>
+
+          </div>
+
+        </section>
+
+      </section>
+
+      }
+
+
+      <!-- =================================================== -->
+      <!-- STEP 3 : MEALS -->
+      <!-- =================================================== -->
+
+      @if (currentStep === 3) {
+
+      <section class="rs-step-panel active">
+
+        <!-- DIETARY -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+            <img src="/assets/images/front-office/images/ic-utensils-blue.png" alt="">
+            <h3>Dietary Preferences</h3>
+          </div>
+
+          <div class="diet-grid">
+
+            @for (diet of dietaryOptions; track diet.value) {
+
+            <label class="diet-chip">
+              <input
+                type="checkbox"
+                [checked]="isDietSelected(diet.value)"
+                (change)="toggleDiet(diet.value)"
+              >
+              <img class="ico" [src]="diet.image" [attr.data-ic]="diet.data_Ic" [alt]="diet.value">
+              <span>{{ diet.label }}</span>
+            </label>
+
+            }
+
+          </div>
+
+        </section>
+
+
+        <!-- ALLERGIES -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+            <img src="/assets/images/front-office/images/ic-file-blue.png" alt="">
+            <h3>Food Allergies / Restrictions</h3>
+          </div>
+
+          <div class="rs-field">
+            <textarea
+              formControlName="foodAllergies"
+              maxlength="300"
+              placeholder="Peanuts, shellfish, lactose..."
+            ></textarea>
+
+            <div class="notes-count">
+              {{ roomReservationForm.get('foodAllergies')?.value?.length || 0 }}/300
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- MEALS -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+            <img src="/assets/images/front-office/images/ic-cloche-blue.png" alt="">
+            <h3>Meal Selections</h3>
+          </div>
+
+          <div class="meal-grid">
+
+            <!-- BREAKFAST -->
+
+            <div class="meal-card">
+
+              <div class="meal-head">
+                <img class="ico" src="/assets/images/front-office/images/ic-sun-blue.png" alt="">
+                <div>
+                  <h4>BREAKFAST</h4>
+                  <p>(6:00 AM – 9:00 AM)</p>
+                </div>
+              </div>
+
+              <div class="rs-field">
+                <label>Main course</label>
+                <select formControlName="breakfastMain">
+                  <option>Scrambled Eggs</option>
+                  <option>Oatmeal</option>
+                  <option>Pancakes</option>
+                  <option>Idli & Sambar</option>
+                  <option>Veg Omelette</option>
+                </select>
+              </div>
+
+              <div class="rs-field">
+                <label>Side</label>
+                <select formControlName="breakfastSide">
+                  <option>Hash Browns</option>
+                  <option>Fresh Fruit</option>
+                  <option>Toast</option>
+                  <option>Yogurt</option>
+                </select>
+              </div>
+
+              <div class="rs-field">
+                <label>Beverage</label>
+                <select formControlName="breakfastBeverage">
+                  <option>Orange Juice</option>
+                  <option>Tea</option>
+                  <option>Coffee</option>
+                  <option>Milk</option>
+                  <option>Water</option>
+                </select>
+              </div>
+
+            </div>
+
+
+            <!-- LUNCH -->
+
+            <div class="meal-card">
+
+              <div class="meal-head">
+                <img class="ico" src="/assets/images/front-office/images/ic-utensils-blue.png" alt="">
+                <div>
+                  <h4>LUNCH</h4>
+                  <p>(12:00 PM – 2:00 PM)</p>
+                </div>
+              </div>
+
+              <div class="rs-field">
+                <label>Main course</label>
+                <select formControlName="lunchMain">
+                  <option>Grilled Chicken</option>
+                  <option>Vegetable Pulao</option>
+                  <option>Dal & Roti</option>
+                  <option>Paneer Curry</option>
+                  <option>Fish Curry</option>
+                </select>
+              </div>
+
+              <div class="rs-field">
+                <label>Side</label>
+                <select formControlName="lunchSide">
+                  <option>Steamed Vegetables</option>
+                  <option>Green Salad</option>
+                  <option>Steamed Rice</option>
+                  <option>Raita</option>
+                </select>
+              </div>
+
+              <div class="rs-field">
+                <label>Beverage</label>
+                <select formControlName="lunchBeverage">
+                  <option>Iced Tea</option>
+                  <option>Buttermilk</option>
+                  <option>Lemonade</option>
+                  <option>Water</option>
+                </select>
+              </div>
+
+            </div>
+
+
+            <!-- DINNER -->
+
+            <div class="meal-card">
+
+              <div class="meal-head">
+                <img class="ico" src="/assets/images/front-office/images/ic-moon-blue.png" alt="">
+                <div>
+                  <h4>DINNER</h4>
+                  <p>(6:00 PM – 8:00 PM)</p>
+                </div>
+              </div>
+
+              <div class="rs-field">
+                <label>Main course</label>
+                <select formControlName="dinnerMain">
+                  <option>Baked Salmon</option>
+                  <option>Roast Chicken</option>
+                  <option>Vegetable Stew</option>
+                  <option>Dal Khichdi</option>
+                  <option>Grilled Paneer</option>
+                </select>
+              </div>
+
+              <div class="rs-field">
+                <label>Side</label>
+                <select formControlName="dinnerSide">
+                  <option>Rice Pilaf</option>
+                  <option>Mashed Potatoes</option>
+                  <option>Sauteed Greens</option>
+                  <option>Chapati</option>
+                </select>
+              </div>
+
+              <div class="rs-field">
+                <label>Beverage</label>
+                <select formControlName="dinnerBeverage">
+                  <option>Water</option>
+                  <option>Herbal Tea</option>
+                  <option>Warm Milk</option>
+                  <option>Juice</option>
+                </select>
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- MEAL NOTES -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+            <img src="/assets/images/front-office/images/ic-file-blue.png" alt="">
+            <h3>Meal Notes (Optional)</h3>
+          </div>
+
+          <div class="rs-field">
+            <textarea
+              formControlName="foodNotes"
+              maxlength="300"
+              placeholder="Please provide special meal requests, portion size, or additional instructions..."
+            ></textarea>
+
+            <div class="notes-count">
+              {{ roomReservationForm.get('foodNotes')?.value?.length || 0 }}/300
+            </div>
+          </div>
+
+        </section>
+
+      </section>
+
+      }
+
+
+      <!-- =================================================== -->
+      <!-- STEP 4 : SERVICES -->
+      <!-- =================================================== -->
+
+      @if (currentStep === 4) {
+
+      <section class="rs-step-panel active">
+
+        <!-- CLINICAL SERVICES -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+            <img src="/assets/images/front-office/images/ic-steth-blue.png" alt="">
+            <h3>Admission Services</h3>
+          </div>
+
+          <div class="svc-grid svc-grid-4">
+
+            @for (service of clinicalServices; track service.value) {
+
+            <label class="diet-chip">
+              <input
+                type="checkbox"
+                [checked]="isClinicalServiceSelected(service.value)"
+                (change)="toggleClinicalService(service.value)"
+              >
+              <img class="ico" [src]="service.image" [attr.data-ic]="service.data_Ic" [alt]="service.value">
+              <span>{{ service.label }}</span>
+            </label>
+
+            }
+
+          </div>
+
+        </section>
+
+
+        <!-- HOSPITALITY -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+            <img src="/assets/images/front-office/images/ic-cloche-blue.png" alt="">
+            <h3>Hospitality Preferences</h3>
+          </div>
+
+          <div class="svc-grid svc-grid-3">
+
+            @for (service of hospitalityServices; track service.value) {
+
+            <label class="diet-chip">
+              <input
+                type="checkbox"
+                [checked]="isHospitalityServiceSelected(service.value)"
+                (change)="toggleHospitalityService(service.value)"
+              >
+              <img class="ico" [src]="service.image" [attr.data-ic]="service.data_Ic" [alt]="service.value">
+              <span>{{ service.label }}</span>
+            </label>
+
+            }
+
+          </div>
+
+        </section>
+
+
+        <!-- PRIORITY -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+            <img src="/assets/images/front-office/images/ic-flag-blue.png" alt="">
+            <h3>Admission Priority</h3>
+          </div>
+
+          <div class="svc-grid svc-grid-3">
+
+            @for (priority of priorityLevels; track priority.value) {
+
+            <label class="diet-chip">
+              <input type="radio" formControlName="priorityLevel" [value]="priority.value">
+              <img class="ico" [src]="priority.image" [attr.data-ic]="priority.data_Ic" [alt]="priority.value">
+              <span>{{ priority.label }}</span>
+            </label>
+
+            }
+
+          </div>
+
+        </section>
+
+
+        <!-- CARE NOTES -->
+
+        <section class="rs-section">
+
+          <div class="rs-section-header">
+            <img src="/assets/images/front-office/images/ic-file-blue.png" alt="">
+            <h3>Additional Care Notes</h3>
+          </div>
+
+          <div class="rs-field">
+            <textarea
+              formControlName="careNotes"
+              maxlength="300"
+              placeholder="Any additional clinical or hospitality instructions..."
+            ></textarea>
+
+            <div class="notes-count">
+              {{ roomReservationForm.get('careNotes')?.value?.length || 0 }}/300
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- SERVICE SUMMARY -->
+
+        <section class="rs-section svc-summary">
+
+          <div class="svc-summary-title">
+            <img class="ico" src="/assets/images/front-office/images/ic-chart-blue.png" alt="">
+            <h3>Services Summary</h3>
+          </div>
+
+          <div class="svc-summary-card">
+
+            <div class="svc-summary-row">
+              <img class="ico" src="/assets/images/front-office/images/ic-steth-blue.png" alt="">
+              <span>Clinical services selected</span>
+              <strong>{{ selectedClinicalServices.length }}</strong>
+            </div>
+
+            <div class="svc-summary-row">
+              <img class="ico" src="/assets/images/front-office/images/ic-cloche-blue.png" alt="">
+              <span>Hospitality services selected</span>
+              <strong>{{ selectedHospitalityServices.length }}</strong>
+            </div>
+
+            <div class="svc-summary-row">
+              <img class="ico" src="/assets/images/front-office/images/ic-flag-blue.png" alt="">
+              <span>Priority level</span>
+              <strong>{{ roomReservationForm.get('priorityLevel')?.value || 'Routine' }}</strong>
+            </div>
+
+          </div>
+
+        </section>
+
+      </section>
+
+      }
+
+
+      <!-- =================================================== -->
+      <!-- STEP 5 : REVIEW -->
+      <!-- =================================================== -->
+
+      @if (currentStep === 5) {
+
+      <section class="rs-step-panel active">
+
+        <!-- REVIEW BANNER -->
+
+        <div class="rv-banner">
+
+          <img class="ico" src="/assets/images/front-office/images/ic-clipboard-blue.png" alt="">
+
+          <div>
+            <h3>Review & Confirm Reservation</h3>
+            <p>
+              Please review all details below before confirming.
+              You can go back to make changes if needed.
+            </p>
+          </div>
+
+        </div>
+
+
+        <div class="rv-grid">
+
+          <!-- PATIENT & SOURCE -->
+
+          <div class="rv-card">
+
+            <div class="rv-head">
+
+              <div class="rv-title">
+                <img class="ico" src="/assets/images/front-office/images/ic-user-blue.png" alt="">
+                <h3>Patient & Reservation Source</h3>
+              </div>
+
+              <button type="button" class="rv-edit" (click)="goToStep(1)">
+                <img class="ico" src="/assets/images/front-office/images/ic-edit-blue.png" alt="">
+                Edit
+              </button>
+
+            </div>
+
+            <dl class="rv-list">
+
+              <dt>Source Type</dt>
+              <dd>{{ selectedSourceOption.label }}</dd>
+
+              <dt>Source ID</dt>
+              <dd>
+                {{
+                  selectedSourceOption.requiresSourceId
+                    ? (roomReservationForm.get('sourceId')?.value || '—')
+                    : 'NULL (Manual Planning)'
+                }}
+              </dd>
+
+              <dt>Name</dt>
+              <dd>
+                {{ selectedPatient?.firstName || '—' }} {{ selectedPatient?.lastName || '' }}
+              </dd>
+
+              <dt>MRN</dt>
+              <dd>{{ selectedPatient?.mrn || '—' }}</dd>
+
+              <dt>Stay Period</dt>
+              <dd>
+                {{ roomReservationForm.get('admissionDate')?.value || '—' }}
+                @if (roomReservationForm.get('expectedDischarge')?.value) {
+                to {{ roomReservationForm.get('expectedDischarge')?.value }}
+                }
+              </dd>
+
+              <dt>Attending Physician</dt>
+              <dd>
+                {{ roomReservationForm.get('attendingPhysician')?.value || '—' }}
+                @if (roomReservationForm.get('attendingPhysicianDepartment')?.value) {
+                , {{ roomReservationForm.get('attendingPhysicianDepartment')?.value }}
+                }
+              </dd>
+
+            </dl>
+
+          </div>
+
+
+          <!-- ROOM & TARIFF -->
+
+          <div class="rv-card">
+
+            <div class="rv-head">
+
+              <div class="rv-title">
+                <img class="ico" src="/assets/images/front-office/images/ic-bed-blue.png" alt="">
+                <h3>Room, Bed & Tariff Information</h3>
+              </div>
+
+              <button type="button" class="rv-edit" (click)="goToStep(2)">
+                <img class="ico" src="/assets/images/front-office/images/ic-edit-blue.png" alt="">
+                Edit
+              </button>
+
+            </div>
+
+            <dl class="rv-list">
+
+              <dt>Ward Unit</dt>
+              <dd>{{ selectedRoomUnit?.unitCode || selectedRoom?.unitCode || 'GENERAL-WARD' }}</dd>
+
+              <dt>Room</dt>
+              <dd>{{ selectedRoom?.roomNumber || '—' }}</dd>
+
+              <dt>Bed</dt>
+              <dd>
+                @if (selectedBed) {
+                {{ selectedBed.bedLabel }} (Bed #{{ selectedBed.bedId }})
+                } @else {
+                —
+                }
+              </dd>
+
+              <dt>Ward / Floor</dt>
+              <dd>
+                {{ selectedRoom?.wardName || 'General Medicine' }} · {{ selectedRoom?.floor || 'Ground Floor' }}
+              </dd>
+
+              <dt>Type & Tariff</dt>
+              <dd>
+                {{ selectedRoom?.roomTypeName || roomReservationForm.get('roomType')?.value || '—' }}
+                · ₹{{ effectiveRoomTariff.toFixed(2) }}/day
+              </dd>
+
+              <dt>Amenities</dt>
+              <dd>
+                @if (roomReservationForm.get('amenities')?.value?.length) {
+                {{ roomReservationForm.get('amenities')?.value.join(', ') }}
+                } @else {
+                —
+                }
+              </dd>
+
+              <dt>Housekeeping</dt>
+              <dd>
+                {{ roomReservationForm.get('cleaningTime')?.value || '—' }}
+                @if (roomReservationForm.get('cleaningFrequency')?.value) {
+                , {{ roomReservationForm.get('cleaningFrequency')?.value }}
+                }
+              </dd>
+
+            </dl>
+
+          </div>
+
+
+          <!-- MEALS -->
+
+          <div class="rv-card">
+
+            <div class="rv-head">
+
+              <div class="rv-title">
+                <img class="ico" src="/assets/images/front-office/images/ic-utensils-blue.png" alt="">
+                <h3>Meals Summary</h3>
+              </div>
+
+              <button type="button" class="rv-edit" (click)="goToStep(3)">
+                <img class="ico" src="/assets/images/front-office/images/ic-edit-blue.png" alt="">
+                Edit
+              </button>
+
+            </div>
+
+            <dl class="rv-list">
+
+              <dt>Dietary Preferences</dt>
+              <dd>
+                @if (selectedDietaryPreferences.length) {
+                {{ selectedDietaryPreferences.join(', ') }}
+                } @else {
+                —
+                }
+              </dd>
+
+              <dt>Allergies / Restrictions</dt>
+              <dd>{{ roomReservationForm.get('foodAllergies')?.value || '—' }}</dd>
+
+              <dt>Breakfast</dt>
+              <dd>
+                {{ roomReservationForm.get('breakfastMain')?.value || '—' }} /
+                {{ roomReservationForm.get('breakfastSide')?.value || '—' }} /
+                {{ roomReservationForm.get('breakfastBeverage')?.value || '—' }}
+              </dd>
+
+              <dt>Lunch</dt>
+              <dd>
+                {{ roomReservationForm.get('lunchMain')?.value || '—' }} /
+                {{ roomReservationForm.get('lunchSide')?.value || '—' }} /
+                {{ roomReservationForm.get('lunchBeverage')?.value || '—' }}
+              </dd>
+
+              <dt>Dinner</dt>
+              <dd>
+                {{ roomReservationForm.get('dinnerMain')?.value || '—' }} /
+                {{ roomReservationForm.get('dinnerSide')?.value || '—' }} /
+                {{ roomReservationForm.get('dinnerBeverage')?.value || '—' }}
+              </dd>
+
+              <dt>Meal Notes</dt>
+              <dd>{{ roomReservationForm.get('foodNotes')?.value || '—' }}</dd>
+
+            </dl>
+
+          </div>
+
+
+          <!-- SERVICES -->
+
+          <div class="rv-card">
+
+            <div class="rv-head">
+
+              <div class="rv-title">
+                <img class="ico" src="/assets/images/front-office/images/ic-steth-blue.png" alt="">
+                <h3>Services Summary</h3>
+              </div>
+
+              <button type="button" class="rv-edit" (click)="goToStep(4)">
+                <img class="ico" src="/assets/images/front-office/images/ic-edit-blue.png" alt="">
+                Edit
+              </button>
+
+            </div>
+
+            <div class="rv-services">
+
+              <h4>Clinical services</h4>
+
+              @if (selectedClinicalServices.length) {
+              <ul>
+                @for (service of selectedClinicalServices; track service) {
+                <li>{{ service }}</li>
+                }
+              </ul>
+              } @else {
+              <p>None selected</p>
+              }
+
+              <h4>Hospitality services</h4>
+
+              @if (selectedHospitalityServices.length) {
+              <ul>
+                @for (service of selectedHospitalityServices; track service) {
+                <li>{{ service }}</li>
+                }
+              </ul>
+              } @else {
+              <p>None selected</p>
+              }
+
+              <dl class="rv-list rv-list-tight">
+                <dt>Priority level</dt>
+                <dd>{{ roomReservationForm.get('priorityLevel')?.value || '—' }}</dd>
+
+                <dt>Additional notes</dt>
+                <dd>{{ roomReservationForm.get('careNotes')?.value || '—' }}</dd>
+              </dl>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- CONSENT -->
+
+        <div class="rv-card rv-consent">
+
+          <div class="rv-head">
+
+            <div class="rv-title">
+              <img class="ico" src="/assets/images/front-office/images/ic-file-blue.png" alt="">
+              <h3>Consent & Authorization</h3>
+            </div>
+
+          </div>
+
+          <div class="rv-consent-body">
+
+            <label class="rv-check">
+              <input type="checkbox" formControlName="consentAccurate">
+              <span>I confirm that all information provided is accurate.</span>
+            </label>
+
+            <label class="rv-check">
+              <input type="checkbox" formControlName="consentArrangements">
+              <span>I consent to the requested room, meal, and service arrangements.</span>
+            </label>
+
+            <label class="rv-check">
+              <input type="checkbox" formControlName="consentAuthorize">
+              <span>I authorize hospital staff to process this reservation.</span>
+            </label>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      }
+
+
+      <!-- =================================================== -->
+      <!-- FOOTER -->
+      <!-- =================================================== -->
+
+      <div class="rs-form-footer">
+
+        <div class="rs-step-count">
+          Step {{ currentStep }} of {{ totalSteps }}
+        </div>
+
+        <div class="rs-footer-actions">
+
+          <button type="button" class="btn-outline" (click)="saveDraft()">
+            <img src="/assets/images/front-office/images/save.png" alt="">
+            Save Draft
+          </button>
+
+          @if (currentStep > 1) {
+          <button type="button" class="btn-outline" (click)="previousStep()">
+            <img src="/assets/images/front-office/images/arrow-left.png" alt="">
+            Back
+          </button>
+          }
+
+          <button type="button" class="btn-primary" [disabled]="isSubmitting" (click)="nextStep()">
+            @if (currentStep === totalSteps) {
+              {{ isSubmitting ? 'Confirming...' : 'Confirm Reservation' }}
+              <img src="/assets/images/front-office/images/send-white.png" alt="">
+            } @else {
+              Continue
+              <img src="/assets/images/front-office/images/arrow-right.png" alt="">
+            }
+          </button>
+
+        </div>
+
+      </div>
+
+    </form>
+
+  </section>
+
+</main>
+
+
+<!-- ========================================================= -->
+<!-- DRAFT SAVED MODAL -->
+<!-- ========================================================= -->
+
+@if (showDraftModal) {
+
+<div class="modal-overlay show">
+
+  <div class="modal-card">
+
+    <div class="modal-success-icon">
+      <img src="/assets/images/front-office/images/icon-normal.png" alt="Success">
+    </div>
+
+    <h3>Draft Saved</h3>
+
+    <p>
+      Your Room Reservation has been saved successfully.
+      You can continue later from your drafts.
+    </p>
+
+    <button type="button" class="btn-primary modal-btn" (click)="closeDraftModal()">
+      OK
+    </button>
+
+  </div>
+
+</div>
+
+}
+
+
+<!-- ========================================================= -->
+<!-- RESERVATION SUCCESS MODAL -->
+<!-- ========================================================= -->
+
+@if (showSubmitModal) {
+
+<div class="modal-overlay show">
+
+  <div class="modal-card">
+
+    <div class="modal-success-icon">
+      <img src="/assets/images/front-office/images/icon-normal.png" alt="Success">
+    </div>
+
+    <h3>Room Reserved</h3>
+
+    <p>
+      {{ submissionNotice || 'Your room has been reserved for the patient.' }}
+    </p>
+
+    <dl class="modal-details">
+
+      <dt>Reservation ID</dt>
+      <dd>{{ submittedRequestId || '—' }}</dd>
+
+      <dt>Patient</dt>
+      <dd>{{ selectedPatient?.firstName || '' }} {{ selectedPatient?.lastName || '' }}</dd>
+
+      <dt>Source Type</dt>
+      <dd>{{ selectedSourceOption.label }}</dd>
+
+      <dt>Room / Bed</dt>
+      <dd>{{ submittedRoomBedSummary || '—' }}</dd>
+
+      <dt>Room Tariff</dt>
+      <dd>{{ submittedTariffSummary || '—' }}</dd>
+
+      <dt>Reserved On</dt>
+      <dd>{{ submittedAt || '—' }}</dd>
+
+      <dt>Status</dt>
+      <dd>{{ submittedStatusLabel }}</dd>
+
+    </dl>
+
+    <button type="button" class="btn-primary modal-btn" (click)="closeSubmitModal()">
+      OK
+    </button>
+
+  </div>
+
+</div>
+
+}
