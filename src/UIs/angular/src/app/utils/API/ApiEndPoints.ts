@@ -69,6 +69,13 @@ export const LocationAPIEndPoint = {
   GET_STAETES: "Location/GetStatesByCountryList/",
   GET_CITIES: "Location/GetCitiesByStateList/",
 };
+
+export const PrescriptionRefillEndPoints = {
+  GET_REFILL_PHARMACIES: "PrescriptionRefill/GetRefillPharmacies",
+  GET_REFILL_MEDICATIONS: "PrescriptionRefill/GetRefillMedications",
+  GET_REFILL_PATIENT_PROFILE: "PrescriptionRefill/GetRefillPatientProfile/",
+  SAVE_REFILL_REQUEST: "PrescriptionRefill/SaveRefillRequest",
+};
 export const MasterEndPoints = {
   GET_SECURITY_QUESTIONS: "Master/GetSecurityQuestionList",
   GET_RELATIONSHIP_TYPE: "Master/GetRelationTypeList",

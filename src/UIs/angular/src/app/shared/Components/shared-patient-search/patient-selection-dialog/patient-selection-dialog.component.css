@@ -233,6 +233,24 @@
   font-weight: 600;
 }
 
+.patient-option-current {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e7f7ed;
+  color: #16a34a;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.patient-option-phone {
+  margin-left: auto;
+  color: #183153;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* Messages */
 .dialog-message {
   padding: 16px 8px;

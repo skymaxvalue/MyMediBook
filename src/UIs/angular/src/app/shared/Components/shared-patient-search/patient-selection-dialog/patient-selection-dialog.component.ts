@@ -1,14 +1,18 @@
 import { CommonModule } from "@angular/common";
 import { Component, inject } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { DialogRef } from "@angular/cdk/dialog";
-import {
-  ISearchPatientResponseModel,
-  ISearchPatientRequestModel,
-} from "../../../../core/Models/common/search-patient.model";
+import { DIALOG_DATA, DialogRef } from "@angular/cdk/dialog";
+import { Observable, take } from "rxjs";
+import { PatientSearchItem } from "../../../../core/Models/common/search-patient.model";
 import { LoadStatus } from "../../../../utils/enum/load-status.enum";
 import { CommonFacade } from "../../../../Store/Common/common.facade";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+
+export interface PatientSelectionDialogData {
+  /** "profiles": Patient/SearchPatientProfiles results; "patients": appointment search results. */
+  source: "profiles" | "patients";
+  /** The profile currently on the page; shown as selected when the dialog opens. */
+  selectedProfileId?: number | null;
+}
 
 @Component({
   selector: "app-patient-selection-dialog",
@@ -19,35 +23,80 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 })
 export class PatientSelectionDialogComponent {
   private readonly commonFacade = inject(CommonFacade);
-  private readonly dialogRef = inject(DialogRef<ISearchPatientResponseModel | null>);
+  private readonly dialogRef = inject(DialogRef<PatientSearchItem | null>);
+  private readonly data = inject<PatientSelectionDialogData | null>(DIALOG_DATA, { optional: true });
 
-  patients$ = this.commonFacade.searchedPatient$;
+  readonly source = this.data?.source ?? "patients";
+
+  patients$: Observable<PatientSearchItem[]> =
+    this.source === "profiles"
+      ? this.commonFacade.searchedpatientsProfiles$
+      : this.commonFacade.searchedPatient$;
   loading$ = this.commonFacade.patientSearchLoadingStatus$;
   readonly LoadStatus = LoadStatus;
 
   searchName = "";
   searchDob = "";
-  selectedPatient: ISearchPatientResponseModel | null = null;
+  selectedPatient: PatientSearchItem | null = null;
 
-  constructor() {}
+  constructor() {
+    const currentId = this.data?.selectedProfileId;
+    if (currentId == null) return;
 
-  filterPatients(list: ISearchPatientResponseModel[]): ISearchPatientResponseModel[] {
+    this.patients$.pipe(take(1)).subscribe((list) => {
+      this.selectedPatient = (list ?? []).find((p) => p.profileId === currentId) ?? null;
+    });
+  }
+
+  isCurrent(p: PatientSearchItem): boolean {
+    return p.profileId === this.data?.selectedProfileId;
+  }
+
+  filterPatients(list: PatientSearchItem[] | null | undefined): PatientSearchItem[] {
     const tokens = this.searchName.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const dob = this.searchDob; // yyyy-MM-dd from <input type="date">
 
-    return list.filter((p) => {
-      const name = (p.fullName ?? "").toLowerCase();
+    return (list ?? []).filter((p) => {
+      const name = this.displayName(p).toLowerCase();
       const nameOk = tokens.every((t) => name.includes(t));
-      const dobOk = !dob || (p.dateOfBirth ?? "").substring(0, 10) === dob;
+      const dobOk = !dob || this.toIsoDate(p.dateOfBirth) === dob;
       return nameOk && dobOk;
     });
+  }
+
+  displayName(p: PatientSearchItem): string {
+    return p.fullName || `${p.firstName ?? ""} ${p.lastName ?? ""}`.trim();
+  }
+
+  /** dd/MM/yyyy for display, whatever format the API sent. */
+  displayDob(value: string | null | undefined): string {
+    const iso = this.toIsoDate(value);
+    if (!iso) return "unavailable";
+    const [y, m, d] = iso.split("-");
+    return `${d}/${m}/${y}`;
+  }
+
+  /** Accepts "yyyy-MM-dd[...]" or the profile API's "MM/dd/yyyy HH:mm:ss". */
+  private toIsoDate(value: string | null | undefined): string {
+    if (!value) return "";
+    const s = String(value).trim();
+
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+
+    const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) {
+      const [, mm, dd, yyyy] = m;
+      return `${yyyy}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`;
+    }
+
+    return "";
   }
 
   onFilterChange(): void {
     this.selectedPatient = null; // avoid confirming a patient that is no longer visible
   }
-  
-  selectPatient(patient: ISearchPatientResponseModel): void {
+
+  selectPatient(patient: PatientSearchItem): void {
     this.selectedPatient = patient;
   }
 

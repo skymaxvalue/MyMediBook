@@ -25,13 +25,54 @@ export interface Medication {
   refillsRemaining: number;
   status: "Active" | "Inactive";
   pharmacy: string;
+  // From PrescriptionRefill/GetRefillMedications
+  prescriptionId?: number;
+  prescribedOn?: string;
+  endDate?: string;
+  statusDetail?: string;
+  prescriberName?: string;
 }
 
-export interface Pharmacy {
+/** Data row of PrescriptionRefill/GetRefillMedications. */
+export interface RefillMedicationResponse {
   id: string;
+  prescriptionId: number;
+  name: string | null;
+  drugClass: string | null;
+  strength: string | null;
+  form: string | null;
+  directions: string | null;
+  lastFilled: string | null;
+  prescribedOn: string | null;
+  endDate: string | null;
+  refillsRemaining: number;
+  status: string;
+  statusDetail: string | null;
+  pharmacy: string | null;
+  prescriberDoctorId: number | null;
+  prescriberName: string | null;
+  isControlled: boolean;
+  requiresPriorAuth: boolean;
+}
+
+/** Data of PrescriptionRefill/GetRefillPatientProfile/{profileId}. */
+export interface RefillClinicalProfile {
+  lastVisit: string | null; // yyyy-MM-dd
+  physicianId: number | null;
+  physicianName: string | null;
+  department: string | null;
+  physicianPhone: string | null;
+  diagnoses: string[];
+  monitoring: string[];
+}
+
+/** One row of PrescriptionRefill/GetRefillPharmacies. */
+export interface Pharmacy {
+  pharmacyId: number;
   name: string;
-  phone: string;
-  address: string;
+  phone: string | null;
+  address: string | null;
+  isPreferred: boolean;
 }
 
 export interface Physician {
@@ -48,11 +89,10 @@ export interface ClinicalInfo {
   monitoring: string[];
 }
 
+/** What the page loads for the selected profile. */
 export interface PatientDetails {
-  patient: Patient;
-  medications: Medication[];
-  preferredPharmacyId: string;
-  clinical: ClinicalInfo;
+  medications: Medication[]; // active and inactive
+  clinical: RefillClinicalProfile | null;
 }
 
 export interface PatientSearchCriteria {
@@ -61,33 +101,48 @@ export interface PatientSearchCriteria {
   dob: string;
 }
 
+/** Body of PrescriptionRefill/SaveRefillRequest (SaveRefillRequestModel). */
 export interface RefillRequestPayload {
-  patientId: string;
-  patientName: string;
-  phone: string;
-  email: string;
-  address: {
-    line1: string;
-    line2: string;
-    city: string;
-    state: string;
-    postal: string;
+  profileId: number;
+  physicianId: number; // AssociateId
+  physicianPhone: string | null;
+  contact: {
+    phone: string | null;
+    email: string | null;
+    address1: string | null;
+    address2: string | null;
+    city: string | null;
+    state: string | null;
+    postal: string | null;
   };
-  medicationIds: string[];
-  medicationNames: string[];
-  pharmacyId: string;
-  pharmacyName: string;
+  medications: { itemId: number }[]; // PrescriptionItem ids
+  pharmacy: {
+    pharmacyId: number | null; // null = other pharmacy, typed in
+    name: string | null;
+    phone: string | null;
+    address: string | null;
+    isPreferred: boolean;
+  };
   reason: string;
-  notes: string;
-  physicianId: string;
-  physicianName: string;
-  physicianPhone: string;
+  notes: string | null;
   signature: string; // PNG data URL
-  signDate: string;
+  signedOn: string; // yyyy-MM-dd
+}
+
+/** SaveRefillRequestResponseModel, as the API returns it in `data`. */
+export interface SaveRefillResponse {
+  isSuccess: number;
+  responseMessage: string | null;
+  refillRequestId: number | null;
+  requestNo: string | null;
+  requestStatus: string | null;
+  patientName: string | null;
+  medications: string | null; // comma separated
+  pharmacy: string | null;
 }
 
 export interface RefillResult {
-  id: string;
+  id: string; // request number, e.g. RFL-...
   status: string;
   patientName: string;
   medications: string[];

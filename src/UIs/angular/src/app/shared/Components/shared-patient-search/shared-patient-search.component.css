@@ -476,7 +476,7 @@ input:focus {
 
 /* =====================================================
    INLINE LAYOUT  (layout="inline")
-   Last name | OR | Mobile | DOB | Clear | Search
+   Last name | DOB | OR | Mobile | Clear | Search
    ===================================================== */
 
 .layout-inline .section-header {
@@ -485,7 +485,7 @@ input:focus {
 }
 
 .layout-inline .patient-search-grid {
-  grid-template-columns: minmax(0, 1.1fr) 50px minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 50px minmax(0, 1.1fr) auto;
   align-items: end;
   gap: 16px;
 }
@@ -499,15 +499,15 @@ input:focus {
   order: 1;
 }
 
-.layout-inline .search-or {
+.layout-inline .field-dob {
   order: 2;
 }
 
-.layout-inline .field-mobile {
+.layout-inline .search-or {
   order: 3;
 }
 
-.layout-inline .field-dob {
+.layout-inline .field-mobile {
   order: 4;
 }
 
@@ -516,16 +516,17 @@ input:focus {
   gap: 12px;
 }
 
-/* OR divider: centered vertical line with the circle on top */
+/* OR divider: one full-height line with the circle centred on it (mockup .pr-search-divider) */
 .layout-inline .search-or {
   position: relative;
-  align-self: center;
+  align-self: stretch;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 56px;
-  min-height: 56px;
+  height: auto;
+  min-height: 0;
   border-left: 0;
+  border-right: 0;
 }
 
 .layout-inline .search-or::before {
@@ -540,7 +541,18 @@ input:focus {
 }
 
 .layout-inline .search-or span {
+  position: relative;
   z-index: 1;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: #eef4ff;
+  border: 1px solid #d7e5ff;
+  border-radius: 50%;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 /* Buttons */
@@ -594,8 +606,8 @@ input:focus {
   }
 
   .layout-inline .search-or {
-    height: 32px;
-    min-height: 32px;
+    height: 44px;
+    min-height: 44px;
     border-top: 0;
   }
 

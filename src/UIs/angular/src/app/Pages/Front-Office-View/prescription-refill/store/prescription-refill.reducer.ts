@@ -18,6 +18,7 @@ export interface PrescriptionRefillState {
   details: PatientDetails | null;
   loadingDetails: boolean;
   physicians: Physician[];
+  loadingPhysicians: boolean;
   submitting: boolean;
   savingDraft: boolean;
   submitResult: RefillResult | null;
@@ -33,6 +34,7 @@ export const initialState: PrescriptionRefillState = {
   details: null,
   loadingDetails: false,
   physicians: [],
+  loadingPhysicians: false,
   submitting: false,
   savingDraft: false,
   submitResult: null,
@@ -56,16 +58,27 @@ export const prescriptionRefillReducer = createReducer(
   on(A.selectPatient, (s, { patientId }) => ({
     ...s,
     selectedPatientId: patientId,
+    details: null, // don't show the previous patient's medications while loading
     loadingDetails: true,
     searchResults: [],
     searched: false,
     error: null,
   })),
   on(A.loadPatientDetailsSuccess, (s, { details }) => ({ ...s, details, loadingDetails: false })),
-  on(A.loadPatientDetailsFailure, (s, { error }) => ({ ...s, loadingDetails: false, error })),
+  on(A.loadPatientDetailsFailure, (s, { error }) => ({
+    ...s,
+    details: null,
+    loadingDetails: false,
+    error,
+  })),
 
-  on(A.loadPhysiciansSuccess, (s, { physicians }) => ({ ...s, physicians })),
-  on(A.loadPhysiciansFailure, (s, { error }) => ({ ...s, error })),
+  on(A.loadPhysicians, (s) => ({ ...s, loadingPhysicians: true })),
+  on(A.loadPhysiciansSuccess, (s, { physicians }) => ({
+    ...s,
+    physicians,
+    loadingPhysicians: false,
+  })),
+  on(A.loadPhysiciansFailure, (s, { error }) => ({ ...s, loadingPhysicians: false, error })),
 
   on(A.submitRefill, (s) => ({ ...s, submitting: true, error: null })),
   on(A.submitRefillSuccess, (s, { result }) => ({ ...s, submitting: false, submitResult: result })),

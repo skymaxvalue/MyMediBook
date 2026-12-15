@@ -1,12 +1,15 @@
 <section class="consultation-section patient-profile-section" id="existingPatientSection">
-  <div class="section-header">
-    <img src="/assets/images/front-office/images/patient-icon-blue.png" alt="" />
-    <h2>{{ title }}</h2>
-  </div>
+  <!-- The inline layout draws its own single header below -->
+  @if (layout !== "inline") {
+    <div class="section-header">
+      <img src="/assets/images/front-office/images/patient-icon-blue.png" alt="" />
+      <h2>{{ title }}</h2>
+    </div>
 
-  <p class="section-helper">
-    Search for an existing patient using their last name, date of birth, or mobile number.
-  </p>
+    <p class="section-helper">
+      Search for an existing patient using their last name, date of birth, or mobile number.
+    </p>
+  }
 
   <div class="shared-patient-search" [class.layout-inline]="layout === 'inline'">
     @if (layout === "inline") {
@@ -87,9 +90,9 @@
 
     @if (!hasSelection) {
       <!-- Patient profiles -->
-      @if (patientProfiles.length > 0) {
+      @if (visibleProfiles.length > 0) {
         <div class="patient-search-results patient-profiles">
-          @for (profile of patientProfiles; track profile.profileId) {
+          @for (profile of visibleProfiles; track profile.profileId) {
             <div
               class="patient-search-result"
               role="button"
@@ -141,7 +144,7 @@
               />
             </div>
           } @empty {
-            @if (patientProfiles.length === 0) {
+            @if (visibleProfiles.length === 0) {
               <div class="patient-search-empty">
                 No matching patients found. Check the name, date of birth or mobile number, or
                 choose New Patient to register.
