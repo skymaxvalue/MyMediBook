@@ -125,7 +125,7 @@ namespace Medicare.DAL.Persistence.Repositories
                 param.Add("IsICUCapable", model.IsICUCapable);
                 param.Add("IsIsolationCapable", model.IsIsolationCapable);
 
-                await _context.QueryMultipleAsync(procName, param, async grid => new HospitalRoomAvailableBedsModel
+                returnData = await _context.QueryMultipleAsync(procName, param, async grid => new HospitalRoomAvailableBedsModel
                 {
                     Rooms = (await grid.ReadAsync<AvailableRoomModel>()).ToList(),
                     Beds = (await grid.ReadAsync<BedDetailModel>()).ToList(),

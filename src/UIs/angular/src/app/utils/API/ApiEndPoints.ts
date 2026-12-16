@@ -99,6 +99,17 @@ export const AuthEndPoints = {
 export const ConsultationEndPoints = {
   SAVE_CONSULTATION: "Consultation/CreateConsultation",
 };
+export const RoomManagementEndPoints = {
+  GET_HOSPITAL_ROOM_BEDS: "RoomManagement/GetHospitalRoomBeds",
+  GET_HOSPITAL_ROOM_AVAILABLE_BEDS: "RoomManagement/GetHospitalRoomAvailableBeds",
+  CREATE_ROOM_RESERVATION: "RoomManagement/CreateRoomReservation",
+  CREATE_APPOINTMENT_ROOM_RESERVATION: "RoomManagement/CreateAppointmentRoomReservation",
+  CREATE_EMERGENCY_ROOM_RESERVATION: "RoomManagement/CreateEmergencyRoomReservation",
+  CREATE_TRANSFER_ROOM_RESERVATION: "RoomManagement/CreateTransferRoomReservation",
+  CREATE_DIRECT_ADMISSION_ROOM_RESERVATION: "RoomManagement/CreateDirectAdmissionRoomReservation",
+  CANCEL_ROOM_RESERVATION: "RoomManagement/CancelRoomReservation",
+  GET_ROOM_RESERVATION_HISTORY_BY_ID: "RoomManagement/GetRoomReservationHistoryById",
+};
 export const cancelRules = [
   {
     type: "success",
