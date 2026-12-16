@@ -26,7 +26,7 @@ const DOCTOR_AVAILABILITY: Breadcrumb = {
 export const BREADCRUMB_MAP: Record<string, Breadcrumb[]> = {
   "lab-service": [{ label: "Lab Service" }],
   "doctor-queue": [PATIENT_CHECK_IN, { label: "Appointment Check-Ins" }],
-  "room-service": [{ label: "Room Service Request" }],
+  "room-reservation-service": [{ label: "Room Service" }],
   "follow-up-visits": [{ label: "Follow Up Visits" }],
   "physician-consultation": [{ label: "Physician Consultation" }],
   "payment-gateway": [{ label: "Payment" }],
