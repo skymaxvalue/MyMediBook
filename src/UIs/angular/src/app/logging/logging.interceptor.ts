@@ -11,7 +11,10 @@ import {
 import { Observable, throwError } from "rxjs";
 import { tap, catchError } from "rxjs/operators";
 import { Router } from "@angular/router";
-import { USE_ASSOCIATION_TOKEN } from './http-context-tokens';
+import { SUCCESS_TOAST, USE_ASSOCIATION_TOKEN } from './http-context-tokens';
+
+/** The API's generic message for read endpoints (HandleResponse / HandleListResponse). */
+const FETCH_MESSAGE = /fetched successfully/i;
 import { ToastService } from "../shared/Components/Toaster/toast.service";
 
 @Injectable()
@@ -46,8 +49,8 @@ export class LoggingInterceptor implements HttpInterceptor {
         if (event.type === HttpEventType.Response) {
 
           if (
-            event.body?.data?.isSuccess === 1 ||
-            event.body?.result === 1
+            (event.body?.data?.isSuccess === 1 || event.body?.result === 1) &&
+            this.shouldToastSuccess(request, event.body)
           ) {
 
             this.toast.success('Success',
@@ -167,6 +170,23 @@ export class LoggingInterceptor implements HttpInterceptor {
       })
 
     );
+  }
+
+  /**
+   * Success toasts are for actions the user took (save, book, update, delete),
+   * not for every lookup a page makes while loading.
+   */
+  private shouldToastSuccess(request: HttpRequest<any>, body: any): boolean {
+    const mode = request.context.get(SUCCESS_TOAST);
+    if (mode !== 'auto') return mode === 'always';
+
+    // Reads: any GET, list results, and the API's generic "Data fetched successfully".
+    if (request.method === 'GET') return false;
+    if (Array.isArray(body?.data)) return false;
+
+    const message =
+      body?.data?.responseMessage || body?.responseMessage || body?.statusMessage || '';
+    return !FETCH_MESSAGE.test(message);
   }
 }
 

@@ -18,11 +18,11 @@
       <!-- PATIENT SEARCH -->
       <app-shared-patient-search
         layout="inline"
-        [patients]="(patients$ | async) ?? []"
+        [patientProfiles]="(patientProfiles$ | async) ?? []"
         [loading]="(isSearching$ | async) ?? LoadStatus.NotLoaded"
         (searchRequested)="searchPatientRequest($event)"
         (clearRequested)="clearPatientSearch()"
-        (patientSelected)="onPatientSelected($event)"
+        (profileSelected)="onProfileSelected($event)"
         (switchProfile)="onSwitchPatientProfile()"
       ></app-shared-patient-search>
 
@@ -109,25 +109,64 @@
             <input class="pr-input" [(ngModel)]="patientForm.address2" name="address2" />
           </div>
 
-          <div class="pr-field pr-span-4">
-            <label>City *</label>
-            <input class="pr-input" [(ngModel)]="patientForm.city" name="city" />
+          <div class="pr-field pr-span-3">
+            <label for="prCountry">Country</label>
+            <select
+              class="pr-select"
+              id="prCountry"
+              [(ngModel)]="patientForm.country"
+              name="country"
+              (ngModelChange)="onCountryChange()"
+            >
+              <option value="">Select country</option>
+              <option *ngFor="let c of countryList" [ngValue]="c.countryId">
+                {{ c.countryName }}
+              </option>
+            </select>
+          </div>
+
+          <div class="pr-field pr-span-3">
+            <label for="prState">State / Province</label>
+            <select
+              class="pr-select"
+              id="prState"
+              [(ngModel)]="patientForm.state"
+              name="state"
+              [disabled]="!patientForm.country"
+              (ngModelChange)="onStateChange()"
+            >
+              <option value="">
+                {{ patientForm.country ? "Select state" : "Select country first" }}
+              </option>
+              <option *ngFor="let s of stateList" [ngValue]="s.stateId">
+                {{ s.stateName }}
+              </option>
+            </select>
+          </div>
+
+          <div class="pr-field pr-span-3">
+            <label for="prCity">City <span class="pr-req">*</span></label>
+            <select
+              class="pr-select"
+              id="prCity"
+              [(ngModel)]="patientForm.city"
+              name="city"
+              [disabled]="!patientForm.state"
+              (ngModelChange)="onCityChange()"
+            >
+              <option value="">
+                {{ patientForm.state ? "Select city" : "Select state first" }}
+              </option>
+              <option *ngFor="let c of cityList" [ngValue]="c.cityId">
+                {{ c.cityName }}
+              </option>
+            </select>
             <p class="pr-error" *ngIf="errors['city']">
               {{ errors["city"] }}
             </p>
           </div>
 
-          <div class="pr-field pr-span-4">
-            <label>State / Province</label>
-            <select class="pr-select" [(ngModel)]="patientForm.state" name="state">
-              <option value="">Select</option>
-              <option *ngFor="let s of states" [value]="s">
-                {{ s }}
-              </option>
-            </select>
-          </div>
-
-          <div class="pr-field pr-span-4">
+          <div class="pr-field pr-span-3">
             <label>Postal / Zip Code</label>
             <input class="pr-input" [(ngModel)]="patientForm.postal" name="postal" maxlength="10" />
             <p class="pr-error" *ngIf="errors['postal']">
@@ -187,61 +226,79 @@
                   Select a patient profile to view current medications.
                 </td>
               </tr>
-
-              <tr
-                *ngFor="let med of medications"
-                [class.is-selected]="selectedMedicationIds.has(med.id)"
-              >
-                <td class="pr-col-check">
-                  <input
-                    type="checkbox"
-                    class="pr-checkbox"
-                    [checked]="selectedMedicationIds.has(med.id)"
-                    (change)="toggleMedication(med.id, $any($event.target).checked)"
-                    [disabled]="!patient"
-                  />
-                </td>
-
-                <td class="pr-left">
-                  <span class="pr-med-name">{{ med.name }}</span>
-                  <span class="pr-med-class">{{ med.drugClass }}</span>
-                </td>
-
-                <td class="pr-strength">
-                  <strong>{{ med.strength }}</strong>
-                  <span>{{ med.form }}</span>
-                </td>
-
-                <td class="pr-left">{{ med.directions }}</td>
-
-                <td>{{ formatDate(med.lastFilled) }}</td>
-
-                <td>
-                  <span [class.pr-refills-zero]="med.refillsRemaining === 0">
-                    {{ med.refillsRemaining }}
-                  </span>
-                </td>
-
-                <td
-                  class="pr-pill"
-                  [class.pr-pill--active]="med.status === 'Active'"
-                  [class.pr-pill--inactive]="med.status === 'Inactive'"
-                >
-                  <span>{{ med.status }}</span>
-                </td>
-
-                <td class="pr-pharmacy-link">{{ med.pharmacy }}</td>
-
-                <td>
-                  <input
-                    type="checkbox"
-                    class="pr-checkbox"
-                    [checked]="selectedMedicationIds.has(med.id)"
-                    (change)="toggleMedication(med.id, $any($event.target).checked)"
-                    [disabled]="!patient"
-                  />
+              <ng-container *ngIf="patient && loadingDetails">
+                <tr *ngFor="let row of skeletonRows" class="pr-skeleton-row" aria-hidden="true">
+                  <td *ngFor="let col of skeletonCols">
+                    <span class="pr-skeleton" [class.pr-skeleton--sm]="col === 1"></span>
+                  </td>
+                </tr>
+                <tr class="pr-sr-only">
+                  <td colspan="9" role="status">Loading medications...</td>
+                </tr>
+              </ng-container>
+              <tr *ngIf="patient && !loadingDetails && medications.length === 0" class="pr-fade-in">
+                <td colspan="9" class="pr-table-empty">
+                  No active medications on file for this patient.
                 </td>
               </tr>
+
+              <ng-container *ngIf="!loadingDetails">
+                <tr
+                  *ngFor="let med of medications"
+                  class="pr-fade-in"
+                  [class.is-selected]="selectedMedicationIds.has(med.id)"
+                >
+                  <td class="pr-col-check">
+                    <input
+                      type="checkbox"
+                      class="pr-checkbox"
+                      [checked]="selectedMedicationIds.has(med.id)"
+                      (change)="toggleMedication(med.id, $any($event.target).checked)"
+                      [disabled]="!patient"
+                    />
+                  </td>
+
+                  <td class="pr-left">
+                    <span class="pr-med-name">{{ med.name }}</span>
+                    <span class="pr-med-class">{{ med.drugClass }}</span>
+                  </td>
+
+                  <td class="pr-strength">
+                    <strong>{{ med.strength }}</strong>
+                    <span>{{ med.form }}</span>
+                  </td>
+
+                  <td class="pr-left">{{ med.directions }}</td>
+
+                  <td>{{ formatDate(med.lastFilled) }}</td>
+
+                  <td>
+                    <span [class.pr-refills-zero]="med.refillsRemaining === 0">
+                      {{ med.refillsRemaining }}
+                    </span>
+                  </td>
+
+                  <td
+                    class="pr-pill"
+                    [class.pr-pill--active]="med.status === 'Active'"
+                    [class.pr-pill--inactive]="med.status === 'Inactive'"
+                  >
+                    <span>{{ med.status }}</span>
+                  </td>
+
+                  <td class="pr-pharmacy-link">{{ med.pharmacy }}</td>
+
+                  <td>
+                    <input
+                      type="checkbox"
+                      class="pr-checkbox"
+                      [checked]="selectedMedicationIds.has(med.id)"
+                      (change)="toggleMedication(med.id, $any($event.target).checked)"
+                      [disabled]="!patient"
+                    />
+                  </td>
+                </tr>
+              </ng-container>
             </tbody>
           </table>
         </div>
@@ -267,6 +324,7 @@
               class="pr-checkbox"
               [(ngModel)]="usePreferred"
               name="usePreferred"
+              [disabled]="!preferredPharmacy"
               (change)="onPreferredChange()"
             />
             <span>Use patient's preferred pharmacy</span>
@@ -275,16 +333,27 @@
 
         <div class="pr-grid">
           <div class="pr-field pr-span-4">
-            <label>Preferred Pharmacy *</label>
+            <label for="prPharmacy">
+              Preferred Pharmacy *
+              <span class="pr-loader" *ngIf="pharmacyLoading" role="status">
+                <span class="pr-spinner" aria-hidden="true"></span>Loading
+              </span>
+            </label>
             <select
               class="pr-select"
+              id="prPharmacy"
               [(ngModel)]="pharmacyKey"
               name="pharmacyKey"
-              [disabled]="usePreferred"
-              (change)="onPharmacyChange()"
+              [disabled]="usePreferred || pharmacyLoading"
+              (ngModelChange)="onPharmacyChange()"
             >
-              <option value="hhp">Health Haven Pharmacy</option>
-              <option value="other">Other pharmacy</option>
+              <option [ngValue]="''" disabled>
+                {{ pharmacyLoading ? "Loading pharmacies..." : "Select pharmacy" }}
+              </option>
+              <option *ngFor="let ph of pharmacies" [ngValue]="ph.pharmacyId">
+                {{ ph.name }}{{ ph.isPreferred ? " (Preferred)" : "" }}
+              </option>
+              <option [ngValue]="'other'">Other pharmacy</option>
             </select>
           </div>
 
@@ -381,13 +450,17 @@
         <div class="pr-section-header">
           <h3>Clinical / Review Information</h3>
           <span class="pr-section-hint">(for reference)</span>
+          <span class="pr-loader pr-push" *ngIf="patient && loadingDetails" role="status">
+            <span class="pr-spinner" aria-hidden="true"></span>Loading clinical details
+          </span>
         </div>
 
         <div class="pr-clin">
           <div class="pr-field pr-span-2">
             <span class="pr-label">Last Visit</span>
             <div class="pr-info">
-              <strong>
+              <span class="pr-skeleton" *ngIf="patient && loadingDetails"></span>
+              <strong *ngIf="!(patient && loadingDetails)" class="pr-fade-in">
                 {{ profile ? formatLongDate(profile.lastVisit) : "--" }}
               </strong>
             </div>
@@ -401,7 +474,7 @@
                 class="pr-input pr-input--lookup"
                 [value]="physician ? physician.name + ', ' + physician.department : ''"
                 readonly
-                placeholder="Select physician"
+                [placeholder]="patient && loadingDetails ? 'Loading...' : 'Select physician'"
               />
 
               <button type="button" class="pr-lookup-btn" (click)="openPhysicianModal()">
@@ -422,20 +495,32 @@
           <div class="pr-field pr-span-2">
             <span class="pr-label">Diagnosis / Indication</span>
             <div class="pr-info pr-info-lines">
-              <span *ngFor="let diagnosis of profile?.diagnoses">
-                {{ diagnosis }}
-              </span>
-              <span *ngIf="!profile">--</span>
+              <ng-container *ngIf="patient && loadingDetails; else diagnosisList">
+                <span class="pr-skeleton"></span>
+                <span class="pr-skeleton pr-skeleton--short"></span>
+              </ng-container>
+              <ng-template #diagnosisList>
+                <span *ngFor="let diagnosis of profile?.diagnoses" class="pr-fade-in">
+                  {{ diagnosis }}
+                </span>
+                <span *ngIf="!profile?.diagnoses?.length">--</span>
+              </ng-template>
             </div>
           </div>
 
           <div class="pr-field pr-span-3">
             <span class="pr-label">Relevant Monitoring</span>
             <div class="pr-info pr-info-lines">
-              <span *ngFor="let item of profile?.monitoring">
-                {{ item }}
-              </span>
-              <span *ngIf="!profile">--</span>
+              <ng-container *ngIf="patient && loadingDetails; else monitoringList">
+                <span class="pr-skeleton"></span>
+                <span class="pr-skeleton pr-skeleton--short"></span>
+              </ng-container>
+              <ng-template #monitoringList>
+                <span *ngFor="let item of profile?.monitoring" class="pr-fade-in">
+                  {{ item }}
+                </span>
+                <span *ngIf="!profile?.monitoring?.length">--</span>
+              </ng-template>
             </div>
           </div>
         </div>
@@ -486,6 +571,8 @@
         </div>
       </section>
 
+      <p class="pr-error pr-submit-error" *ngIf="submitError" role="alert">{{ submitError }}</p>
+
       <!-- FOOTER -->
       <div class="pr-footer">
         <button type="button" class="pr-btn pr-btn--outline" (click)="cancelRequest()">
@@ -498,9 +585,19 @@
             Save Draft
           </button>
 
-          <button type="submit" class="pr-btn pr-btn--primary" [disabled]="submitting">
-            <img src="/assets/images/front-office/images/send-white.png" alt="" />
-            Submit Refill Request
+          <button
+            type="submit"
+            class="pr-btn pr-btn--primary"
+            [disabled]="submitting"
+            [attr.aria-busy]="submitting"
+          >
+            <span class="pr-spinner pr-spinner--light" *ngIf="submitting" aria-hidden="true"></span>
+            <img
+              *ngIf="!submitting"
+              src="/assets/images/front-office/images/send-white.png"
+              alt=""
+            />
+            {{ submitting ? "Submitting..." : "Submit Refill Request" }}
           </button>
         </div>
       </div>
@@ -535,7 +632,12 @@
             <td>{{ formatDate(med.lastFilled) }}</td>
             <td>{{ med.refillsRemaining }}</td>
             <td>
-              <span class="pr-pill">{{ med.status }}</span>
+              <span
+                class="pr-pill"
+                [class.pr-pill--active]="med.status === 'Active'"
+                [class.pr-pill--inactive]="med.status === 'Inactive'"
+                >{{ med.statusDetail || med.status }}</span
+              >
             </td>
             <td>{{ med.pharmacy }}</td>
           </tr>
@@ -544,6 +646,9 @@
             <td colspan="6" class="pr-table-empty">
               Select a patient profile to view medication history.
             </td>
+          </tr>
+          <tr *ngIf="patient && historyMedications.length === 0">
+            <td colspan="6" class="pr-table-empty">No medication history for this patient.</td>
           </tr>
         </tbody>
       </table>
@@ -583,8 +688,17 @@
         <span>{{ p.department }}</span>
       </button>
 
-      <div class="pr-empty-result" *ngIf="!filteredPhysicians.length">
-        No matching physician found
+      <div class="pr-empty-result" *ngIf="physiciansLoading && !physicians.length" role="status">
+        <span class="pr-loader"
+          ><span class="pr-spinner" aria-hidden="true"></span>Loading physicians...</span
+        >
+      </div>
+
+      <div
+        class="pr-empty-result"
+        *ngIf="!filteredPhysicians.length && !(physiciansLoading && !physicians.length)"
+      >
+        {{ physicians.length ? "No matching physician found" : "No physicians available" }}
       </div>
     </div>
 

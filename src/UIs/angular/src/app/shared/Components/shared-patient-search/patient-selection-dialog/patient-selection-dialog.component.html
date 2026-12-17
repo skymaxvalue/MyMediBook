@@ -26,7 +26,7 @@
     <input
       type="text"
       name="dialogPatientName"
-      placeholder="Search by full name"
+      placeholder="Filter by name"
       [(ngModel)]="searchName"
       (ngModelChange)="onFilterChange()"
     />
@@ -53,8 +53,18 @@
       </div>
 
       <div class="patient-option-info">
-        <small> Patient · DOB {{ patient.dateOfBirth | date: "dd-MM-yyyy" }} </small>
-        <strong>{{ patient.fullName || "Unnamed patient" }}</strong>
+        <small>
+          Patient{{ patient.relationTypeName ? " · " + patient.relationTypeName : "" }} · DOB
+          {{ displayDob(patient.dateOfBirth) }}
+        </small>
+        <strong>
+          {{ displayName(patient) || "Unnamed patient" }}
+          <span class="patient-option-current" *ngIf="isCurrent(patient)">Current</span>
+        </strong>
+      </div>
+
+      <div class="patient-option-phone" *ngIf="patient.phoneNumber">
+        {{ patient.phoneNumber }}
       </div>
     </div>
 
@@ -62,7 +72,10 @@
       Searching patients...
     </div>
 
-    <div class="dialog-message" *ngIf="filtered.length === 0">
+    <div
+      class="dialog-message"
+      *ngIf="vm.loading !== LoadStatus.Loading && filtered.length === 0"
+    >
       No patients found. Try different search criteria.
     </div>
   </div>

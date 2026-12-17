@@ -73,6 +73,7 @@ export const reducer = createReducer(
   on(A.clearPatientSearch, (state) => ({
     ...state,
     patientDetails: [],
+    searchPatientProfiles: [],
     error: null,
     loading: LoadStatus.NotLoaded,
     searchByPhoneNumber: 0,

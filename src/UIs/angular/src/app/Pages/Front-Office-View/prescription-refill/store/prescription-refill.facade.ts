@@ -17,7 +17,10 @@ export class PrescriptionRefillFacade {
   readonly details$ = this.store.select(S.selectDetails);
   readonly loadingDetails$ = this.store.select(S.selectLoadingDetails);
   readonly medications$ = this.store.select(S.selectActiveMedications);
+  readonly allMedications$ = this.store.select(S.selectAllMedications);
+  readonly clinical$ = this.store.select(S.selectClinical);
   readonly physicians$ = this.store.select(S.selectPhysicians);
+  readonly loadingPhysicians$ = this.store.select(S.selectLoadingPhysicians);
   readonly submitting$ = this.store.select(S.selectSubmitting);
   readonly savingDraft$ = this.store.select(S.selectSavingDraft);
   readonly submitResult$ = this.store.select(S.selectSubmitResult);

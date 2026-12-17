@@ -1,128 +1,60 @@
 import { inject, Injectable } from "@angular/core";
-import { Observable, delay, map, of, throwError } from "rxjs";
+import { Observable, catchError, delay, forkJoin, map, of, throwError } from "rxjs";
 import {
   DraftResult,
-  Patient,
+  Medication,
   PatientDetails,
+  RefillClinicalProfile,
+  RefillMedicationResponse,
   PatientSearchCriteria,
+  Pharmacy,
   Physician,
   RefillRequestPayload,
   RefillResult,
+  SaveRefillResponse,
 } from "../model/prescription-refill.model";
+import { SUCCESS_TOAST } from "src/app/logging/http-context-tokens";
 import { ISearchPatientRequestModel, ISearchPatientResponseModel } from "src/app/core/Models/common/search-patient.model";
-import { PatientApiEndPoint } from "src/app/utils/API/ApiEndPoints";
-import { HttpClient } from "@angular/common/http";
+import {
+  DoctorEndPoints,
+  PatientApiEndPoint,
+  PrescriptionRefillEndPoints,
+} from "src/app/utils/API/ApiEndPoints";
+import { HttpClient, HttpContext, HttpParams } from "@angular/common/http";
 import { environment } from "src/environments/environment";
 
 /**
- * Mock API. Swap the bodies for HttpClient calls; the effects don't change.
+ * Save-draft is still mock (there is no draft endpoint yet).
  */
-const PATIENTS: Patient[] = [
-  {
-    id: "p1",
-    firstName: "Emily",
-    lastName: "Carter",
-    dob: "1985-04-12",
-    gender: "Female",
-    mrn: "MRN-204518",
-    mobile: "(555) 201-4432",
-    email: "emily.carter@example.com",
-    address1: "1428 Maple Avenue",
-    address2: "Suite 48",
-    city: "Austin",
-    state: "TX",
-    postal: "78701",
-  },
-  {
-    id: "p2",
-    firstName: "Daniel",
-    lastName: "Carter",
-    dob: "1972-11-03",
-    gender: "Male",
-    mrn: "MRN-118342",
-    mobile: "(555) 330-7781",
-    email: "",
-    address1: "77 Lakeview Drive",
-    address2: "",
-    city: "Dallas",
-    state: "TX",
-    postal: "75201",
-  },
-  {
-    id: "p3",
-    firstName: "Priya",
-    lastName: "Sharma",
-    dob: "1990-07-21",
-    gender: "Female",
-    mrn: "MRN-392004",
-    mobile: "(555) 908-1120",
-    email: "priya.s@example.com",
-    address1: "9 Ridge Road",
-    address2: "",
-    city: "Denver",
-    state: "CO",
-    postal: "80202",
-  },
-];
 
-const PHYSICIANS: Physician[] = [
-  { id: "d1", name: "Dr. Sarah Johnson", department: "Internal Medicine", phone: "(555) 410-2200" },
-  { id: "d2", name: "Dr. Michael Chen", department: "Cardiology", phone: "(555) 410-2301" },
-  { id: "d3", name: "Dr. Aisha Rahman", department: "Endocrinology", phone: "(555) 410-2442" },
-];
-
-const MEDS: PatientDetails["medications"] = [
-  {
-    id: "m1",
-    name: "Metformin",
-    drugClass: "Biguanide",
-    strength: "500 mg",
-    form: "Tablet",
-    directions: "Take 1 tablet twice daily with meals",
-    lastFilled: "2026-09-28",
-    refillsRemaining: 2,
-    status: "Active",
-    pharmacy: "Health Haven Pharmacy",
-  },
-  {
-    id: "m2",
-    name: "Lisinopril",
-    drugClass: "ACE inhibitor",
-    strength: "10 mg",
-    form: "Tablet",
-    directions: "Take 1 tablet once daily",
-    lastFilled: "2026-09-15",
-    refillsRemaining: 0,
-    status: "Active",
-    pharmacy: "Health Haven Pharmacy",
-  },
-  {
-    id: "m3",
-    name: "Atorvastatin",
-    drugClass: "Statin",
-    strength: "20 mg",
-    form: "Tablet",
-    directions: "Take 1 tablet at bedtime",
-    lastFilled: "2026-10-02",
-    refillsRemaining: 5,
-    status: "Active",
-    pharmacy: "Health Haven Pharmacy",
-  },
-  {
-    id: "m4",
-    name: "Ibuprofen",
-    drugClass: "NSAID",
-    strength: "400 mg",
-    form: "Tablet",
-    directions: "As needed",
-    lastFilled: "2026-03-01",
-    refillsRemaining: 0,
-    status: "Inactive",
-    pharmacy: "Health Haven Pharmacy",
-  },
-];
+/** Row of Doctor/GetDoctorSpecialityList (one per doctor and speciality). */
+interface DoctorSpecialityRow {
+  associateId: number;
+  doctorName: string | null;
+  departmentName: string | null;
+  specialityName: string | null;
+}
 
 const digits = (v: string) => v.replace(/\D/g, "");
+
+/** API row -> the page's Medication (null text fields become ""). */
+const toMedication = (r: RefillMedicationResponse): Medication => ({
+  id: r.id,
+  name: r.name ?? "",
+  drugClass: r.drugClass ?? "",
+  strength: r.strength ?? "",
+  form: r.form ?? "",
+  directions: r.directions ?? "",
+  lastFilled: r.lastFilled ?? "",
+  refillsRemaining: r.refillsRemaining ?? 0,
+  status: r.status === "Active" ? "Active" : "Inactive",
+  pharmacy: r.pharmacy ?? "",
+  prescriptionId: r.prescriptionId,
+  prescribedOn: r.prescribedOn ?? "",
+  endDate: r.endDate ?? "",
+  statusDetail: r.statusDetail ?? "",
+  prescriberName: r.prescriberName ?? "",
+});
 
 @Injectable({ providedIn: "root" })
 export class PrescriptionRefillApiService {
@@ -169,39 +101,126 @@ export class PrescriptionRefillApiService {
   //   return of(matches).pipe(delay(350));
   // }
 
-  getPatientDetails(patientId: string): Observable<PatientDetails> {
-    const patient = PATIENTS.find((p) => p.id === patientId);
-    if (!patient) return throwError(() => new Error("Patient not found"));
-    return of<PatientDetails>({
-      patient,
-      medications: MEDS,
-      preferredPharmacyId: "hhp",
-      clinical: {
-        lastVisit: "2026-09-10",
-        physicianId: "d1",
-        diagnosis: ["Type 2 diabetes mellitus", "Essential hypertension"],
-        monitoring: ["HbA1c every 3 months", "BP at each visit"],
-      },
-    }).pipe(delay(300));
+  /**
+   * Medications (active and inactive, for the history popup) and the clinical
+   * profile for a patient profile, loaded together.
+   */
+  getPatientDetails(profileId: string): Observable<PatientDetails> {
+    const id = Number(profileId);
+    if (!id) return throwError(() => new Error("Patient profile is required"));
+
+    return forkJoin({
+      medications: this.getMedications(id),
+      // The clinical panel is optional: a failure here must not hide the medications.
+      clinical: this.getClinicalProfile(id).pipe(catchError(() => of(null))),
+    });
   }
 
+  getMedications(profileId: number): Observable<Medication[]> {
+    return this.http
+      .post<{ data: RefillMedicationResponse[] }>(
+        `${this.apiUrl}${PrescriptionRefillEndPoints.GET_REFILL_MEDICATIONS}`,
+        { profileId, includeInactive: true }
+      )
+      .pipe(map((res) => (res?.data ?? []).map(toMedication)));
+  }
+
+  getClinicalProfile(profileId: number): Observable<RefillClinicalProfile | null> {
+    return this.http
+      .get<{ data: RefillClinicalProfile | null }>(
+        `${this.apiUrl}${PrescriptionRefillEndPoints.GET_REFILL_PATIENT_PROFILE}${profileId}`
+      )
+      .pipe(
+        map((res) =>
+          res?.data
+            ? {
+                ...res.data,
+                diagnoses: res.data.diagnoses ?? [],
+                monitoring: res.data.monitoring ?? [],
+              }
+            : null
+        )
+      );
+  }
+
+  /**
+   * Pharmacies for the active hospital. With a profileId, the patient's
+   * preferred pharmacy comes back with isPreferred = true.
+   */
+  getPharmacies(profileId?: number | null): Observable<Pharmacy[]> {
+    let params = new HttpParams();
+    if (profileId) params = params.set("profileId", profileId);
+
+    return this.http
+      .get<{ data: Pharmacy[] }>(
+        `${this.apiUrl}${PrescriptionRefillEndPoints.GET_REFILL_PHARMACIES}`,
+        { params }
+      )
+      .pipe(map((res) => res?.data ?? []));
+  }
+
+  /**
+   * Doctors of the active hospital. The id is the AssociateId, which
+   * SaveRefillRequest expects as PhysicianId. The API returns one row per
+   * doctor and speciality (and specialities with no doctor as associateId 0),
+   * so keep one entry per doctor. It has no phone number.
+   */
   getPhysicians(): Observable<Physician[]> {
-    return of(PHYSICIANS).pipe(delay(150));
+    return this.http
+      .get<{ data: DoctorSpecialityRow[] }>(
+        `${this.apiUrl}${DoctorEndPoints.GET_ALL_SPECIALITYLIST}`
+      )
+      .pipe(
+        map((res) => {
+          const byId = new Map<number, Physician>();
+          for (const row of res?.data ?? []) {
+            if (!row?.associateId || !row.doctorName || byId.has(row.associateId)) continue;
+            byId.set(row.associateId, {
+              id: String(row.associateId),
+              name: row.doctorName,
+              department: row.departmentName || row.specialityName || "",
+              phone: "",
+            });
+          }
+          return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+        })
+      );
   }
 
+  /**
+   * Creates the refill request. The API answers 400 with the reason
+   * (e.g. a refill already pending) when it rejects it; the global
+   * interceptor shows that as an error toast. No success toast here:
+   * the page shows its own confirmation.
+   */
   submitRefill(p: RefillRequestPayload): Observable<RefillResult> {
-    return of(p).pipe(
-      delay(600),
-      map((req) => ({
-        id: `RF-${Date.now().toString().slice(-6)}`,
-        status: "Pending Review",
-        patientName: req.patientName,
-        medications: req.medicationNames,
-        pharmacy: req.pharmacyName,
-      }))
-    );
+    return this.http
+      .post<{ data: SaveRefillResponse }>(
+        `${this.apiUrl}${PrescriptionRefillEndPoints.SAVE_REFILL_REQUEST}`,
+        p,
+        { context: new HttpContext().set(SUCCESS_TOAST, "never") }
+      )
+      .pipe(
+        map((res) => {
+          const d = res?.data;
+          if (!d || d.isSuccess !== 1) {
+            throw new Error(d?.responseMessage || "Could not submit the refill request.");
+          }
+          return {
+            id: d.requestNo ?? String(d.refillRequestId ?? ""),
+            status: d.requestStatus ?? "Pending Review",
+            patientName: d.patientName ?? "",
+            medications: (d.medications ?? "")
+              .split(",")
+              .map((m) => m.trim())
+              .filter(Boolean),
+            pharmacy: d.pharmacy ?? "",
+          };
+        })
+      );
   }
 
+  /** There is no draft endpoint yet; drafts are kept in the browser by the page. */
   saveDraft(_p: Partial<RefillRequestPayload>): Observable<DraftResult> {
     return of({ id: `DR-${Date.now().toString().slice(-6)}`, status: "Draft" }).pipe(delay(300));
   }

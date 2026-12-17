@@ -41,7 +41,13 @@ namespace Medicare.Application.Handlers.CommandHandlers
                 FullName = principal.FindFirst("FullName")?.Value ?? "",
                 RoleName = principal.FindFirst(ClaimTypes.Role)?.Value ?? "",
                 TenantId = Guid.TryParse(principal.FindFirst("TenantId")?.Value, out Guid tid)
-                           ? tid : Guid.Empty
+                           ? tid : Guid.Empty,
+                // Carry the active hospital/tenant over; without them every hospital-scoped
+                // endpoint sees HospitalId 0 after the first refresh.
+                ActiveTenantId = Guid.TryParse(principal.FindFirst("ActiveTenantId")?.Value, out Guid atid)
+                           ? atid : Guid.Empty,
+                ActiveHospitalId = int.TryParse(principal.FindFirst("ActiveHospitalId")?.Value, out int hid)
+                           ? hid : 0
             });
 
             string generatedRefreshToken = _jwtTokenRepository.GenerateRefreshToken();

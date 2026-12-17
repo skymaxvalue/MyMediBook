@@ -140,13 +140,6 @@ export const FRONT_OFFICE_ROUTES: Routes = [
           ),
       },
       {
-        path: "room-reservation",
-        loadComponent: () =>
-          import("../Pages/Front-Office-View/room-reservation/room-reservation.component").then(
-            (m) => m.RoomReservationComponent
-          ),
-      },
-      {
         path: "follow-up-visits",
         loadComponent: () =>
           import("../Pages/Front-Office-View/follow-up-visits/follow-up-visits.component").then(

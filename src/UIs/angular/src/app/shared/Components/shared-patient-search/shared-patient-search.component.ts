@@ -6,9 +6,13 @@ import {
   ISearchPatientRequestModel,
   ISearchPatientResponseModel,
   PatientProfileResult,
+  PatientSearchItem,
 } from "../../../core/Models/common/search-patient.model";
 import { LoadStatus } from "../../../utils/enum/load-status.enum";
-import { PatientSelectionDialogComponent } from "./patient-selection-dialog/patient-selection-dialog.component";
+import {
+  PatientSelectionDialogComponent,
+  PatientSelectionDialogData,
+} from "./patient-selection-dialog/patient-selection-dialog.component";
 import { CommonFacade } from "../../../Store/Common/common.facade";
 
 @Component({
@@ -53,6 +57,11 @@ export class SharedPatientSearchComponent {
 
   get visiblePatients(): ISearchPatientResponseModel[] {
     return this.patients.slice(0, this.resultLimit);
+  }
+
+  // The profile search returns one empty row (profileId 0) when it can't search; don't list it
+  get visibleProfiles(): PatientProfileResult[] {
+    return this.patientProfiles.filter((profile) => profile?.profileId > 0);
   }
 
   // A mobile number takes priority when both are filled in (same rule as the static design)
@@ -144,24 +153,41 @@ export class SharedPatientSearchComponent {
     this.profileSelected.emit(profile);
   }
 
+  /**
+   * Opens the "Select Existing Patient" dialog over the results of the last search, keeping
+   * the current selection on screen. Pages that bind [patientProfiles] get the profile list,
+   * the others the appointment search list. Cancel changes nothing; a pick clears the old
+   * selection (switchProfile) and is emitted like a normal selection.
+   */
   onSwitchProfile(): void {
-    this.selectedPatient = null;
-    this.selectedProfile = null;
-    this.switchProfile.emit();
-    this.commonFacade.openPatientSwitchDialog();
-  }
+    const useProfiles = this.patientProfiles.length > 0 || this.patients.length === 0;
+    const current = this.selectedProfile ?? this.selectedPatient;
 
-  // Not currently wired to the template
-  switchPatientProfile(): void {
+    const data: PatientSelectionDialogData = {
+      source: useProfiles ? "profiles" : "patients",
+      selectedProfileId: current?.profileId ?? null,
+    };
+
     this.dialog
-      .open<ISearchPatientResponseModel | null>(PatientSelectionDialogComponent, {
+      .open<PatientSearchItem | null>(PatientSelectionDialogComponent, {
         width: "600px",
         maxWidth: "95vw",
         height: "auto",
         maxHeight: "85vh",
+        data,
       })
-      .closed.subscribe((patient) => {
-        if (patient) this.selectPatient(patient);
+      .closed.subscribe((picked) => {
+        if (!picked || picked.profileId === current?.profileId) return;
+
+        this.selectedPatient = null;
+        this.selectedProfile = null;
+        this.switchProfile.emit();
+
+        if (useProfiles) {
+          this.selectProfile(picked as PatientProfileResult);
+        } else {
+          this.selectPatient(picked as ISearchPatientResponseModel);
+        }
       });
   }
 }
