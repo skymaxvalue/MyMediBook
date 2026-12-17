@@ -1,18 +1,27 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  OnInit,
+  inject,
+} from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
 
-interface Patient {
-  id: string;
-  mrn: string;
-  firstName: string;
-  lastName: string;
-  dob: string;
-  gender: string;
-  phone: string;
-  insurance: string;
-  memberId: string;
-}
+import { CommonFacade } from "../../../Store/Common/common.facade";
+import { SharedPatientSearchComponent } from "../../../shared/Components/shared-patient-search/shared-patient-search.component";
+import { LoadStatus } from "../../../utils/enum/load-status.enum";
+import { PatientProfileResult } from "../../../core/Models/common/search-patient.model";
+import { PatientSearchRequest } from "../../../core/Models/common/search-patient-profiles.model";
+
+import { DoctorFacade } from "../../../Store/Doctor/doctor.facade";
+import { DoctorModelDto } from "../../../core/Models/doctor/doctor-detail.model";
+import { CreateLabOrderRequest, LabTest, SpecimenType } from "./model/lab-service.model";
+import { LabServiceFacade } from "./store/lab-service.facade";
 
 interface LabDraft {
   draftId: string;
@@ -31,30 +40,10 @@ interface LabDraft {
   clinicalNotes: string;
 }
 
-interface LabRequest {
-  requestId: string;
-  status: string;
-  submittedAt: string;
-  patientId: string;
-  patientName: string;
-  mrn: string;
-  specimen: string;
-  tests: string[];
-  priority: string;
-  providerName: string;
-  npi: string;
-  collectionDateTime: string;
-  collectedBy: string;
-  department: string;
-  contactPhone: string;
-  resultDelivery: string;
-  clinicalNotes: string;
-}
-
 @Component({
   selector: "app-lab-service",
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SharedPatientSearchComponent],
   templateUrl: "./lab-services.component.html",
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ["./lab-services.component.css"],
@@ -64,25 +53,23 @@ export class LabServiceComponent implements OnInit {
      STORAGE KEYS
   ========================== */
 
-  private readonly PATIENTS_KEY = "labServicePatients_v1";
   private readonly DRAFTS_KEY = "labServiceDrafts_v1";
-  private readonly REQUESTS_KEY = "labServiceRequests_v1";
 
   /* =========================
-     PATIENT DATA
+     PATIENT SEARCH (shared component)
   ========================== */
 
-  allPatients: Patient[] = [];
+  private readonly commonFacade = inject(CommonFacade);
 
+  // Patient/SearchPatientProfiles results (one row per patient profile)
+  patientProfiles$ = this.commonFacade.searchedpatientsProfiles$;
+  isSearching$ = this.commonFacade.patientSearchLoadingStatus$;
+  readonly LoadStatus = LoadStatus;
+
+  /** Selected profile (PatientProfile.ProfileId). */
   selectedPatientId: string | null = null;
-  selectedPatientRecord: Patient | null = null;
-
-  patientLastNameSearch = "";
-  patientDobSearch = "";
-  patientMobileSearch = "";
-
-  patientSearchResults: Patient[] = [];
-  showPatientResults = false;
+  /** Account that owns the selected profile (PatientProfile.PatientId). */
+  selectedPatientAccountId: number | null = null;
 
   /* =========================
      PATIENT INFORMATION
@@ -100,38 +87,12 @@ export class LabServiceComponent implements OnInit {
      SPECIMEN
   ========================== */
 
-  specimenTypes = [
-    {
-      value: "whole-blood",
-      label: "Whole blood",
-    },
-    {
-      value: "serum",
-      label: "Serum",
-    },
-    {
-      value: "plasma",
-      label: "Plasma",
-    },
-    {
-      value: "urine",
-      label: "Urine",
-    },
-    {
-      value: "sputum",
-      label: "Sputum",
-    },
-    {
-      value: "csf",
-      label: "CSF",
-    },
-    {
-      value: "other",
-      label: "Other",
-    },
-  ];
+  /** Specimen types from Lab/GetSpecimenTypes (value = Specimen_Type_ID). */
+  specimenTypes: SpecimenType[] = [];
+  specimenTypesLoading = false;
+  specimenTypesError = "";
 
-  selectedSpecimen = "";
+  selectedSpecimen: number | null = null;
 
   /* =========================
      SPECIMEN DETAILS
@@ -144,56 +105,15 @@ export class LabServiceComponent implements OnInit {
      TESTS
   ========================== */
 
-  tests = [
-    {
-      value: "cbc",
-      name: "CBC w/ diff",
-      code: "85025",
-      selected: false,
-    },
-    {
-      value: "cmp",
-      name: "CMP",
-      code: "80053",
-      selected: false,
-    },
-    {
-      value: "lipid",
-      name: "Lipid panel",
-      code: "80061",
-      selected: false,
-    },
-    {
-      value: "hba1c",
-      name: "HbA1c",
-      code: "83036",
-      selected: false,
-    },
-    {
-      value: "tsh",
-      name: "TSH",
-      code: "84443",
-      selected: false,
-    },
-    {
-      value: "urinalysis",
-      name: "Urinalysis",
-      code: "81003",
-      selected: false,
-    },
-    {
-      value: "pt-inr",
-      name: "PT / INR",
-      code: "85610",
-      selected: false,
-    },
-    {
-      value: "culture",
-      name: "Culture & sens.",
-      code: "87077",
-      selected: false,
-    },
-  ];
+  private readonly labFacade = inject(LabServiceFacade);
+  // The app runs without zone.js: values set from a plain subscription need markForCheck().
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Tests from Lab/GetLabTestComponents. */
+  tests: LabTest[] = [];
+  testsLoading = false;
+  testsError = "";
 
   customTests = "";
 
@@ -229,8 +149,25 @@ export class LabServiceComponent implements OnInit {
   ========================== */
 
   providerName = "";
+
+  /* =========================
+     PHYSICIAN SEARCH DROPDOWN
+     Doctors from Doctor/GetDoctorSpecialityList (DoctorFacade, as on Next in Queue).
+  ========================== */
+
+  private readonly doctorFacade = inject(DoctorFacade);
+  private readonly elementRef = inject(ElementRef);
+
+  /** Doctors matching the search, one entry per doctor. */
+  doctorOptions: DoctorModelDto[] = [];
+  selectedDoctorId: number | null = null;
+  doctorSearchText = "";
+  isDoctorDropdownOpen = false;
   providerLocation = "";
   department = "";
+
+  /** Departments of the hospital's doctors (Doctor/GetDoctorList). */
+  departments: string[] = [];
   contactPhone = "";
   resultDelivery = "Print / Pickup";
   clinicalNotes = "";
@@ -239,7 +176,6 @@ export class LabServiceComponent implements OnInit {
      MODALS
   ========================== */
 
-  showSelectPatientModal = false;
   showDraftModal = false;
   showReviewModal = false;
   showSuccessModal = false;
@@ -247,219 +183,249 @@ export class LabServiceComponent implements OnInit {
   draftId = "";
   requestId = "";
 
-  /* =========================
-     MODAL PATIENT SEARCH
-  ========================== */
-
-  modalPatientSearch = "";
-  modalPatientDob = "";
-
-  modalPatientResults: Patient[] = [];
-  modalSelectedPatient: Patient | null = null;
+  /** Lab/CreateLabOrder in progress, and why the last attempt failed. */
+  submitting = false;
+  submitError = "";
 
   /* =========================
      INIT
   ========================== */
 
   ngOnInit(): void {
-    this.allPatients = this.loadPatients();
-
-    this.setTodayMaxDate();
+    this.bindLabStore();
+    this.loadLabTests();
+    this.loadSpecimenTypes();
+    this.loadDoctors();
   }
 
   /* =========================
-     SEED PATIENTS
+     LAB STORE (LabServiceFacade)
   ========================== */
 
-  private seedPatients(): Patient[] {
-    return [
-      {
-        id: "p1",
-        mrn: "MRN-000001",
-        firstName: "Rajesh",
-        lastName: "Sharma",
-        dob: "1990-05-12",
-        gender: "Male",
-        phone: "9998887770",
-        insurance: "Star Health",
-        memberId: "SH-778215",
-      },
+  private bindLabStore(): void {
+    // Clear any outcome left from an earlier visit to the page.
+    this.labFacade.reset();
 
-      {
-        id: "p2",
-        mrn: "MRN-000002",
-        firstName: "Harshit",
-        lastName: "Bhardwaj",
-        dob: "1997-02-10",
-        gender: "Male",
-        phone: "9123456780",
-        insurance: "",
-        memberId: "",
-      },
-
-      {
-        id: "p3",
-        mrn: "MRN-000003",
-        firstName: "Kavya",
-        lastName: "Bhardwaj",
-        dob: "2000-07-21",
-        gender: "Female",
-        phone: "9123456781",
-        insurance: "",
-        memberId: "",
-      },
-
-      {
-        id: "p4",
-        mrn: "MRN-000004",
-        firstName: "Meera",
-        lastName: "Sharma",
-        dob: "2016-11-04",
-        gender: "Female",
-        phone: "9876543210",
-        insurance: "",
-        memberId: "",
-      },
-
-      {
-        id: "p5",
-        mrn: "MRN-000005",
-        firstName: "Kabir",
-        lastName: "Sharma",
-        dob: "2012-01-19",
-        gender: "Male",
-        phone: "9876543210",
-        insurance: "",
-        memberId: "",
-      },
-
-      {
-        id: "p6",
-        mrn: "MRN-000006",
-        firstName: "Priya",
-        lastName: "Sharma",
-        dob: "1985-03-22",
-        gender: "Female",
-        phone: "9876543210",
-        insurance: "Care Plus",
-        memberId: "CP-552310",
-      },
-    ];
-  }
-
-  /* =========================
-     LOAD PATIENTS
-  ========================== */
-
-  private loadPatients(): Patient[] {
-    const raw = localStorage.getItem(this.PATIENTS_KEY);
-
-    if (!raw) {
-      const seeded = this.seedPatients();
-
-      localStorage.setItem(this.PATIENTS_KEY, JSON.stringify(seeded));
-
-      return seeded;
-    }
-
-    try {
-      const parsed = JSON.parse(raw);
-
-      return Array.isArray(parsed) ? parsed : this.seedPatients();
-    } catch {
-      return this.seedPatients();
-    }
-  }
-
-  /* =========================
-     TODAY
-  ========================== */
-
-  private setTodayMaxDate(): void {
-    const today = new Date();
-
-    const year = today.getFullYear();
-
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-
-    const day = String(today.getDate()).padStart(2, "0");
-
-    this.patientDobMax = `${year}-${month}-${day}`;
-  }
-
-  patientDobMax = "";
-
-  /* =========================
-     PHONE NORMALIZE
-  ========================== */
-
-  private normalizePhone(value: string): string {
-    return String(value || "").replace(/\D/g, "");
-  }
-
-  /* =========================
-     PATIENT SEARCH
-  ========================== */
-
-  searchPatients(): void {
-    const ln = this.patientLastNameSearch.trim().toLowerCase();
-
-    const dob = this.patientDobSearch;
-
-    const phone = this.normalizePhone(this.patientMobileSearch);
-
-    if (!ln && !dob && !phone) {
-      this.patientSearchResults = [];
-
-      this.showPatientResults = false;
-
-      return;
-    }
-
-    this.patientSearchResults = this.allPatients.filter((patient) => {
-      const lastDobMatch =
-        ln !== "" &&
-        patient.lastName.toLowerCase().includes(ln) &&
-        (dob === "" || patient.dob === dob);
-
-      const phoneMatch = phone !== "" && this.normalizePhone(patient.phone).includes(phone);
-
-      return lastDobMatch || phoneMatch;
+    // Tile selection is form state: each test gets its own copy with selected = false.
+    this.labFacade.labTests$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((tests) => {
+      this.tests = (tests ?? []).map((test) => ({ ...test, selected: false }));
+      this.cdr.markForCheck();
+    });
+    this.labFacade.isLoadingLabTests$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((loading) => {
+      this.testsLoading = loading;
+      this.cdr.markForCheck();
+    });
+    this.labFacade.labTestsError$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((error) => {
+      this.testsError = error ?? "";
+      this.cdr.markForCheck();
     });
 
-    this.showPatientResults = true;
+    this.labFacade.specimenTypes$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((types) => {
+      this.specimenTypes = types ?? [];
+      this.cdr.markForCheck();
+    });
+    this.labFacade.isLoadingSpecimenTypes$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((loading) => {
+        this.specimenTypesLoading = loading;
+        this.cdr.markForCheck();
+      });
+    this.labFacade.specimenTypesError$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((error) => {
+        this.specimenTypesError = error ?? "";
+        this.cdr.markForCheck();
+      });
+
+    this.labFacade.isSubmitting$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((submitting) => {
+      this.submitting = submitting;
+      this.cdr.markForCheck();
+    });
+    this.labFacade.createdOrderId$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((orderId) => {
+      if (orderId === null) return;
+      // LAB_ORDER.Order_ID from the database, shown as LAB-000123.
+      this.requestId = orderId ? `LAB-${String(orderId).padStart(6, "0")}` : "—";
+      this.showReviewModal = false;
+      this.showSuccessModal = true;
+      this.labFacade.clearLabOrderResult();
+      this.cdr.markForCheck();
+    });
+    this.labFacade.error$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((error) => {
+      // The interceptor already toasts API errors; keep the reason in the popup too.
+      if (error) {
+        this.submitError = error;
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   /* =========================
-     SELECT PATIENT
+     PHYSICIAN SEARCH DROPDOWN
   ========================== */
 
-  selectPatient(patient: Patient): void {
-    this.selectedPatientId = patient.id;
+  private loadDoctors(): void {
+    // The search term lives in the shared doctor store: start from the full list.
+    this.doctorFacade.filterDoctors("");
+    this.doctorFacade.getDoctorList();
 
-    this.selectedPatientRecord = patient;
+    // Department options: every department that has a doctor, whatever the search.
+    this.doctorFacade.getDoctorList$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((specialities) => {
+        const names = new Set<string>();
+        for (const speciality of specialities ?? []) {
+          for (const doctor of speciality?.doctors ?? []) {
+            const name = doctor?.department?.trim();
+            if (name) names.add(name);
+          }
+        }
+        this.departments = [...names].sort((a, b) => a.localeCompare(b));
+        this.cdr.markForCheck();
+      });
 
-    this.patientLastNameSearch = patient.lastName;
+    this.doctorFacade.filteredDoctors$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((doctors) => {
+        // The API returns one row per doctor and speciality; list each doctor once.
+        const byId = new Map<number, DoctorModelDto>();
+        for (const doctor of doctors ?? []) {
+          if (doctor?.associateId && doctor.name && !byId.has(doctor.associateId)) {
+            byId.set(doctor.associateId, doctor);
+          }
+        }
+        this.doctorOptions = [...byId.values()];
+        this.cdr.markForCheck();
+      });
+  }
 
-    this.patientDobSearch = patient.dob;
+  onDoctorSearch(value: string): void {
+    this.doctorSearchText = value;
+    this.isDoctorDropdownOpen = true;
 
-    this.patientMobileSearch = patient.phone;
+    // Typing over a chosen doctor clears the choice until one is picked again.
+    if (this.selectedDoctorId !== null) {
+      this.selectedDoctorId = null;
+      this.providerName = "";
+      this.department = "";
+    }
 
-    this.patientFirstName = patient.firstName;
+    this.doctorFacade.filterDoctors(value);
+  }
 
-    this.patientLastName = patient.lastName;
+  openDoctorDropdown(): void {
+    this.isDoctorDropdownOpen = true;
+    this.doctorFacade.filterDoctors(this.selectedDoctorId !== null ? "" : this.doctorSearchText);
+  }
 
-    this.patientDob = patient.dob;
+  toggleDoctorDropdown(): void {
+    if (this.isDoctorDropdownOpen) {
+      this.isDoctorDropdownOpen = false;
+    } else {
+      this.openDoctorDropdown();
+    }
+  }
 
-    this.patientGender = patient.gender;
+  selectDoctor(doctor: DoctorModelDto): void {
+    this.selectedDoctorId = doctor.associateId;
+    this.providerName = doctor.name;
+    this.doctorSearchText = doctor.name;
+    this.isDoctorDropdownOpen = false;
 
-    this.patientMrn = patient.mrn;
+    // Department follows the chosen physician.
+    const department = doctor.department?.trim() ?? "";
+    if (department && !this.departments.includes(department)) {
+      this.departments = [...this.departments, department];
+    }
+    this.department = department;
 
-    this.patientInsurance = patient.insurance || "";
+    this.doctorFacade.filterDoctors("");
+  }
 
-    this.patientMemberId = patient.memberId || "";
+  clearDoctor(): void {
+    this.selectedDoctorId = null;
+    this.providerName = "";
+    this.department = "";
+    this.doctorSearchText = "";
+    this.isDoctorDropdownOpen = false;
+    this.doctorFacade.filterDoctors("");
+  }
 
-    this.showPatientResults = false;
+  @HostListener("document:click", ["$event"])
+  onDocumentClick(event: MouseEvent): void {
+    const wrapper = this.elementRef.nativeElement.querySelector(".ls-doctor-select");
+    if (this.isDoctorDropdownOpen && wrapper && !wrapper.contains(event.target as Node)) {
+      this.isDoctorDropdownOpen = false;
+    }
+  }
+
+  /* =========================
+     SPECIMEN TYPES (API)
+  ========================== */
+
+  loadSpecimenTypes(): void {
+    this.labFacade.loadSpecimenTypes();
+  }
+
+  /* =========================
+     LAB TESTS (API)
+  ========================== */
+
+  loadLabTests(): void {
+    this.labFacade.loadLabTests();
+  }
+
+  /* =========================
+     PATIENT SEARCH HANDLERS
+  ========================== */
+
+  // Uses Patient/SearchPatientProfiles (same as prescription refill): { name, dob, mobileNo }
+  searchPatientRequest(payload: PatientSearchRequest): void {
+    this.commonFacade.searchPatientProfiles({
+      name: payload.name ?? null,
+      dob: payload.dob ?? null,
+      mobileNo: payload.mobileNo || null,
+    });
+  }
+
+  clearPatientSearch(): void {
+    this.commonFacade.clearPatientSearch();
+  }
+
+  onProfileSelected(patient: PatientProfileResult): void {
+    if (!patient) return;
+
+    this.selectedPatientId = String(patient.profileId);
+    this.selectedPatientAccountId = patient.patientId ?? null;
+
+    this.patientFirstName = patient.firstName ?? "";
+    this.patientLastName = patient.lastName ?? "";
+    this.patientDob = this.toIsoDate(patient.dateOfBirth);
+    this.patientGender = patient.gender ?? "";
+    this.patientMrn = patient.patientRefNo ?? "";
+
+    // The profile search doesn't return insurance details yet.
+    this.patientInsurance = "";
+    this.patientMemberId = "";
+  }
+
+  onSwitchPatientProfile(): void {
+    this.clearPatient();
+  }
+
+  /** Profile search returns "MM/dd/yyyy HH:mm:ss"; date inputs need "yyyy-MM-dd". */
+  private toIsoDate(value: string | null | undefined): string {
+    if (!value) return "";
+    const s = String(value).trim();
+
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+
+    const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) {
+      const [, mm, dd, yyyy] = m;
+      return `${yyyy}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`;
+    }
+
+    return "";
   }
 
   /* =========================
@@ -467,12 +433,8 @@ export class LabServiceComponent implements OnInit {
   ========================== */
 
   clearPatient(): void {
-    this.patientLastNameSearch = "";
-    this.patientDobSearch = "";
-    this.patientMobileSearch = "";
-
     this.selectedPatientId = null;
-    this.selectedPatientRecord = null;
+    this.selectedPatientAccountId = null;
 
     this.patientFirstName = "";
     this.patientLastName = "";
@@ -481,13 +443,9 @@ export class LabServiceComponent implements OnInit {
     this.patientMrn = "";
     this.patientInsurance = "";
     this.patientMemberId = "";
-
-    this.patientSearchResults = [];
-
-    this.showPatientResults = false;
   }
 
-  selectSpecimen(value: string): void {
+  selectSpecimen(value: number): void {
     this.selectedSpecimen = value;
   }
 
@@ -495,7 +453,7 @@ export class LabServiceComponent implements OnInit {
      TEST
   ========================== */
 
-  toggleTest(test: any): void {
+  toggleTest(test: LabTest): void {
     test.selected = !test.selected;
   }
 
@@ -521,56 +479,6 @@ export class LabServiceComponent implements OnInit {
     const specimen = this.specimenTypes.find((s) => s.value === this.selectedSpecimen);
 
     return specimen ? specimen.label : "";
-  }
-
-  /* =========================
-     MODAL PATIENT SEARCH
-  ========================== */
-
-  openSelectPatientModal(): void {
-    this.showSelectPatientModal = true;
-
-    this.modalPatientSearch = "";
-
-    this.modalPatientDob = "";
-
-    this.modalPatientResults = [...this.allPatients];
-
-    this.modalSelectedPatient = null;
-  }
-
-  closeSelectPatientModal(): void {
-    this.showSelectPatientModal = false;
-  }
-
-  searchModalPatients(): void {
-    const search = this.modalPatientSearch.trim().toLowerCase();
-
-    const dob = this.modalPatientDob;
-
-    this.modalPatientResults = this.allPatients.filter((patient) => {
-      const fullName = `${patient.firstName} ${patient.lastName}`.toLowerCase();
-
-      const nameMatch = !search || fullName.includes(search);
-
-      const dobMatch = !dob || patient.dob === dob;
-
-      return nameMatch && dobMatch;
-    });
-  }
-
-  selectModalPatient(patient: Patient): void {
-    this.modalSelectedPatient = patient;
-  }
-
-  confirmModalPatient(): void {
-    if (!this.modalSelectedPatient) {
-      return;
-    }
-
-    this.selectPatient(this.modalSelectedPatient);
-
-    this.closeSelectPatientModal();
   }
 
   /* =========================
@@ -658,8 +566,20 @@ export class LabServiceComponent implements OnInit {
       return;
     }
 
-    if (!this.providerName) {
-      alert("Please enter physician name.");
+    if (this.getSelectedTestIds().length === 0 && !this.customTests.trim()) {
+      alert("Please select at least one test or enter a custom test.");
+
+      return;
+    }
+
+    if (!this.selectedPriority) {
+      alert("Please select priority.");
+
+      return;
+    }
+
+    if (!this.providerName || this.selectedDoctorId === null) {
+      alert("Please select a physician.");
 
       return;
     }
@@ -670,7 +590,45 @@ export class LabServiceComponent implements OnInit {
       return;
     }
 
+    this.submitError = "";
     this.showReviewModal = true;
+  }
+
+  private getSelectedTestIds(): number[] {
+    return this.tests.filter((test) => test.selected).map((test) => test.id);
+  }
+
+  /** datetime-local value (the user's local time) -> UTC ISO string, as lab order times are stored in UTC. */
+  private toUtcIso(localDateTime: string): string | null {
+    if (!localDateTime) return null;
+    const date = new Date(localDateTime);
+    return isNaN(date.getTime()) ? null : date.toISOString();
+  }
+
+  /** Text field -> trimmed value, or null when empty. */
+  private textOrNull(value: string): string | null {
+    const trimmed = (value ?? "").trim();
+    return trimmed ? trimmed : null;
+  }
+
+  private buildLabOrderPayload(): CreateLabOrderRequest {
+    return {
+      patientId: this.selectedPatientAccountId ?? 0,
+      profileId: Number(this.selectedPatientId) || 0,
+      doctorId: this.selectedDoctorId ?? 0,
+      // Saved as the label shown on the form: Routine / Urgent / STAT.
+      priority: this.getSelectedPriorityLabel(),
+      notes: this.textOrNull(this.clinicalNotes),
+      testList: this.getSelectedTestIds().join(","),
+      specimenTypeId: this.selectedSpecimen,
+      collectionDate: this.toUtcIso(this.collectionDateTime),
+      collectedBy: this.textOrNull(this.collectedBy),
+      customTests: this.textOrNull(this.customTests),
+      facilityLocation: this.textOrNull(this.providerLocation),
+      department: this.textOrNull(this.department),
+      contactPhone: this.textOrNull(this.contactPhone),
+      resultDelivery: this.textOrNull(this.resultDelivery),
+    };
   }
 
   /* =========================
@@ -678,49 +636,17 @@ export class LabServiceComponent implements OnInit {
   ========================== */
 
   confirmRequest(): void {
-    this.requestId = this.generateSequentialId("LAB", "labServiceRequestCounter_v1");
+    if (this.submitting) return;
 
-    const request: LabRequest = {
-      requestId: this.requestId,
+    const payload = this.buildLabOrderPayload();
+    if (!payload.patientId || !payload.profileId || !payload.doctorId) {
+      this.submitError = "Select the patient and physician again.";
+      return;
+    }
 
-      status: "Pending Collection",
-
-      submittedAt: new Date().toISOString(),
-
-      patientId: this.selectedPatientId!,
-
-      patientName: `${this.patientFirstName} ${this.patientLastName}`,
-
-      mrn: this.patientMrn,
-
-      specimen: this.getSelectedSpecimenLabel(),
-
-      tests: this.getSelectedTests(),
-
-      priority: this.getSelectedPriorityLabel(),
-
-      providerName: this.providerName,
-
-      npi: this.providerLocation,
-
-      collectionDateTime: this.collectionDateTime,
-
-      collectedBy: this.collectedBy,
-
-      department: this.department,
-
-      contactPhone: this.contactPhone,
-
-      resultDelivery: this.resultDelivery,
-
-      clinicalNotes: this.clinicalNotes,
-    };
-
-    this.appendToStoredList(this.REQUESTS_KEY, request);
-
-    this.showReviewModal = false;
-
-    this.showSuccessModal = true;
+    this.submitError = "";
+    // The result comes back through createdOrderId$ / error$ (see bindLabStore).
+    this.labFacade.createLabOrder(payload);
   }
 
   /* =========================
@@ -730,7 +656,9 @@ export class LabServiceComponent implements OnInit {
   resetForm(): void {
     this.clearPatient();
 
-    this.selectedSpecimen = "";
+    this.commonFacade.clearPatientSearch();
+
+    this.selectedSpecimen = null;
 
     this.collectionDateTime = "";
 
@@ -742,7 +670,7 @@ export class LabServiceComponent implements OnInit {
 
     this.selectedPriority = "";
 
-    this.providerName = "";
+    this.clearDoctor();
 
     this.providerLocation = "";
 
@@ -798,7 +726,9 @@ export class LabServiceComponent implements OnInit {
   }
 
   closeReviewModal(): void {
+    if (this.submitting) return;
     this.showReviewModal = false;
+    this.submitError = "";
   }
 
   closeSuccessModal(): void {

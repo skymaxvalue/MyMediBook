@@ -36,14 +36,17 @@ body { background: var(--ls-grey-bg); }
 .ls-page-card * { box-sizing: border-box; }
 
 
-.ls-page-header { text-align: center; margin-bottom: 22px; }
+.ls-page-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 26px;
+}
 
 .ls-icon-circle {
-  width: 38px;
-  height: 38px;
+  width: 50px;
+  height: 50px;
   display: inline-flex;
-  vertical-align: middle;
-  margin: 0 10px 0 0;
   border-radius: 50%;
   background: var(--ls-blue-bg);
   align-items: center;
@@ -63,11 +66,9 @@ body { background: var(--ls-grey-bg); }
   font-weight: 700;
   color: var(--ls-blue);
   margin: 0;
-  display: inline-block;
-  vertical-align: middle;
 }
 .ls-page-header p {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   font-size: 13.5px;
   color: var(--ls-text-400);
 }
@@ -85,7 +86,14 @@ body { background: var(--ls-grey-bg); }
 
 
 
-.ls-section { margin-top: 26px; }
+/* Bordered card per section, matching the shared patient search box */
+.ls-section {
+  margin-top: 18px;
+  padding: 10px 10px 16px;
+  background: var(--ls-white);
+  border: 1px solid #d6e2f3;
+  border-radius: 8px;
+}
 
 .ls-section__header {
   display: flex;
@@ -240,6 +248,23 @@ body { background: var(--ls-grey-bg); }
 .ls-chip:not(.is-selected):hover { border-color: var(--ls-blue-light); color: var(--ls-blue); }
 
 
+
+.ls-tests-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 22px;
+  font-size: 13.5px;
+  color: var(--ls-text-400);
+}
+.ls-tests-state--error { color: var(--ls-danger); }
+
+.ls-submit-error {
+  margin: 12px 0 0;
+  color: var(--ls-danger);
+  font-size: 14px;
+  text-align: center;
+}
 
 .ls-check-tile {
   display: flex;
@@ -891,3 +916,65 @@ body { background: var(--ls-grey-bg); }
     color:#64748B;
     margin:0;
 }
+
+/* ================= PHYSICIAN SEARCH DROPDOWN ================= */
+
+.ls-doctor-select { position: relative; }
+
+.ls-doctor-select .ls-search-input input { padding-right: 72px; }
+
+.ls-doctor-toggle,
+.ls-doctor-clear {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4b5768;
+  padding: 0;
+}
+.ls-doctor-toggle { right: 10px; width: 26px; height: 26px; }
+.ls-doctor-toggle svg { width: 12px; height: 8px; }
+.ls-doctor-clear { right: 38px; width: 24px; height: 24px; font-size: 18px; line-height: 1; }
+.ls-doctor-clear:hover { color: var(--ls-danger); }
+
+.ls-doctor-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 260px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #D7DEE8;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, .08);
+  padding: 4px;
+}
+
+.ls-doctor-option {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+.ls-doctor-option strong { font-size: 14px; font-weight: 700; color: #1E293B; }
+.ls-doctor-option span { font-size: 12px; color: #64748B; }
+.ls-doctor-option:hover { background: #F8FAFC; }
+.ls-doctor-option.is-selected { background: #E8F0FE; }
+.ls-doctor-option.is-selected strong { color: var(--ls-blue); }
+
+.ls-doctor-empty { padding: 14px 12px; font-size: 13px; color: #64748B; text-align: center; }

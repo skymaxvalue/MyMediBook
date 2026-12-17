@@ -51,6 +51,15 @@ namespace Medicare.API.Controllers.V1
         }
 
         [HttpGet]
+        [Route("GetSpecimenTypes")]
+        public async Task<IActionResult> GetSpecimenTypes()
+        {
+            List<SpecimenTypeModel> response = new List<SpecimenTypeModel>();
+            response = await _mediator.Send(new GetSpecimenTypesQuery());
+            return HandleListResponse(response);
+        }
+
+        [HttpGet]
         [Route("GetLabResultDetailById/{id}")]
         public async Task<IActionResult> GetLabResultDetailById(int id)
         {
