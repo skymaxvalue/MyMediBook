@@ -50,14 +50,23 @@ namespace Medicare.DAL.Persistence.Repositories
             try
             {
                 var param = new DynamicParameters();
-                param.Add("DoctorId", model.DoctorId);
+                // Names must match USP_CreateLabOrder's parameters.
+                param.Add("Doctor_ID", model.DoctorId);
                 param.Add("HospitalId", model.HospitalId);
-                param.Add("PatientId", model.PatientId);
-                param.Add("ProfileId", model.ProfileId); 
+                param.Add("Patient_ID", model.PatientId);
+                param.Add("ProfileId", model.ProfileId);
                 param.Add("TestList", model.TestList);
                 param.Add("Priority", model.Priority);
                 param.Add("Notes", model.Notes);
-                param.Add("CreatedBy", model.CreatedBy);
+                param.Add("Created_By", model.CreatedBy);
+                param.Add("Specimen_Type_ID", model.SpecimenTypeId);
+                param.Add("Collection_Date", model.CollectionDate);
+                param.Add("Collected_By", model.CollectedBy);
+                param.Add("Custom_Tests", model.CustomTests);
+                param.Add("Facility_Location", model.FacilityLocation);
+                param.Add("Department", model.Department);
+                param.Add("Contact_Phone", model.ContactPhone);
+                param.Add("Result_Delivery", model.ResultDelivery);
 
                 returnData = await _context.QuerySingleStoredProcAsync<ResponseModel>(procName, param);
             }
@@ -153,6 +162,27 @@ namespace Medicare.DAL.Persistence.Repositories
             try
             {
                 returnData = await _context.QueryStoredProcListAsync<LabTestComponentsModelDto>(procName);
+            }
+            catch (Exception ex)
+            {
+                await _errorLog.InsertErrorLog(new ErrorLogModel()
+                {
+                    IsDBError = false,
+                    Error_Message = ex.Message,
+                    Error_Procedure = procName,
+                    Error_Trace = ex.StackTrace
+                });
+            }
+            return returnData;
+        }
+
+        public async Task<List<SpecimenTypeModel>> GetSpecimenTypesAsync()
+        {
+            string procName = "USP_GetSpecimenTypes";
+            List<SpecimenTypeModel> returnData = new List<SpecimenTypeModel>();
+            try
+            {
+                returnData = await _context.QueryStoredProcListAsync<SpecimenTypeModel>(procName);
             }
             catch (Exception ex)
             {

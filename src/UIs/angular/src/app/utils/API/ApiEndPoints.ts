@@ -59,6 +59,11 @@ export const LabResultEndPoints = {
   GET_LAB_RESULT_BY_PATIENT_ID: "Lab/GetLabResultsByPatientId/",
   GET_LCB_RESULT_BY_PROFILE_ID: "Lab/GetLabResultsByProfileId/",
 };
+export const LabServiceEndPoints = {
+  GET_LAB_TEST_COMPONENTS: "Lab/GetLabTestComponents",
+  GET_SPECIMEN_TYPES: "Lab/GetSpecimenTypes",
+  CREATE_LAB_ORDER: "Lab/CreateLabOrder",
+};
 export const BillingAPiEndPoints = {
   GET_ALL_BILSS_BY_BILL_ID: "Billing/GetBillsById{id}",
   GET_ALL_BILL_BY_PATIENT_ID: "Billing/GetBillingListByPatientId/",

@@ -54,6 +54,8 @@ import { FrontOfficeEffects } from "./app/Store/Front-Office/front-office.effect
 import { PrescriptionRefillEffects } from "./app/Pages/Front-Office-View/prescription-refill/store/prescription-refill.effects";
 import { FrontOfficeReducer } from "./app/Store/Front-Office/front-office.reducer";
 import { prescriptionRefillReducer } from "./app/Pages/Front-Office-View/prescription-refill/store/prescription-refill.reducer";
+import { LabServiceEffects } from "./app/Pages/Front-Office-View/lab-services/store/lab-service.effects";
+import { labServiceReducer } from "./app/Pages/Front-Office-View/lab-services/store/lab-service.reducer";
 import { OtpPasswordEffects } from "./app/Store/Otp-passwords/otp-passwords.effects";
 import { otpPasswordReducer } from "./app/Store/Otp-passwords/otp-passwords.reducer";
 
@@ -110,6 +112,7 @@ bootstrapApplication(AppComponent, {
       payment: paymentReducer,
       frontoffice: FrontOfficeReducer,
       prescriptionRefill: prescriptionRefillReducer,
+      labService: labServiceReducer,
       otpPasswords: otpPasswordReducer,
     }),
     provideEffects([
@@ -128,6 +131,7 @@ bootstrapApplication(AppComponent, {
       PaymentEffects,
       FrontOfficeEffects,
       PrescriptionRefillEffects,
+      LabServiceEffects,
       OtpPasswordEffects,
     ]),
     provideStoreDevtools({ maxAge: 25, logOnly: !isDevMode() }),
