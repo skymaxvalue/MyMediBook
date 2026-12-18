@@ -7,16 +7,24 @@ import {
   ViewEncapsulation,
   OnInit
 } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { Subject, takeUntil } from 'rxjs';
-import { ISearchPatientRequestModel, ISearchPatientResponseModel } from 'src/app/core/Models/common/search-patient.model';
+import { ISavePaymentRequest } from 'src/app/core/Models/payment/payment.model';
+import { PatientProfileResult } from 'src/app/core/Models/common/search-patient.model';
+import { PatientSearchRequest } from 'src/app/core/Models/common/search-patient-profiles.model';
+import { SharedPatientSearchComponent } from 'src/app/shared/Components/shared-patient-search/shared-patient-search.component';
+import { CommonFacade } from 'src/app/Store/Common/common.facade';
+import { LoadStatus } from 'src/app/utils/enum/load-status.enum';
 
 import * as PaymentActions from 'src/app/Store/Payment/payment.actions';
 import * as PaymentSelectors from 'src/app/Store/Payment/payment.selectors';
 
 interface Patient {
+  /** Account that owns the profile (PatientProfile.PatientId); payment records are keyed on it. */
   id: string;
+  profileId: string;
   mrn: string;
   firstName: string;
   lastName: string;
@@ -29,57 +37,87 @@ interface Patient {
   address?: string;
 }
 
+/** One row of Payment/GetPaymentRecordsByPatientId (an appointment and what is still owed on it). */
+interface PaymentRecordResponse {
+  paymentRecordId: number;
+  patientName: string;
+  dob: string | null;
+  address: string | null;
+  phoneNumber: string | null;
+  mrn: string | null;
+  doctorId: number | null;
+  doctorName: string | null;
+  feeType: string | null;
+  fee: number;
+  amountPaid: number;
+  balanceDue: number;
+  status: string;
+}
+
+type PaymentStatus = 'Paid' | 'PartiallyPaid' | 'Unpaid';
+
 interface PaymentRecord {
   id: string;
   patientId: string;
+  /** The person the appointment was booked for (can be any profile on the account). */
+  patientName: string;
+  dob: string;
+  phone: string;
+  address: string;
+  /** That person's own MRN. */
+  mrn: string;
   doctor: string;
   feeType: string;
   description: string;
+  /** Full fee for the visit. */
   amount: number;
-  status: 'Paid' | 'Unpaid';
-  demo?: boolean;
-  transactionRef?: string;
-  paymentMethod?: string;
-  paidAt?: string;
+  amountPaid: number;
+  /** What is still owed; this is what gets paid. */
+  balanceDue: number;
+  status: PaymentStatus;
 }
 
-interface CardDetails {
-  brand: string;
-  last4: string;
-  decline: boolean;
+type PayMethod = 'upi' | 'card' | 'cash';
+
+/** What the front desk records for a UPI or card payment (never the card number itself). */
+interface PaymentDetails {
+  utr?: string;
+  payerUpiId?: string;
+  cardType?: string;
+  last4?: string;
+  approvalCode?: string;
 }
 
 interface PaymentResult {
   ok: boolean;
+  /** Receipt number from the database. */
   ref?: string;
   reason?: string;
   method: string;
-}
-
-interface ZipRule {
-  label: string;
-  placeholder: string;
-  re: RegExp;
-  msg: string;
+  amountPaid?: number;
+  balanceDue?: number;
 }
 
 @Component({
   selector: 'app-payment',
   standalone: true,
-  imports: [],
+  imports: [AsyncPipe, SharedPatientSearchComponent],
   templateUrl: './payment.component.html',
   styleUrl: './payment.component.css',
   encapsulation: ViewEncapsulation.None
 })
 export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
 
-  private readonly PATIENTS_KEY = 'labServicePatients_v1';
-  private readonly RECORDS_KEY = 'paymentRecords_v1';
-  private readonly COUNTER_KEY = 'paymentTransactionCounter_v1';
-  readonly patients$ = this.store.select(PaymentSelectors.selectPatients);
+  // Shared patient search (Patient/SearchPatientProfiles, one row per profile)
+  readonly patientProfiles$ = this.commonFacade.searchedpatientsProfiles$;
+  readonly isSearching$ = this.commonFacade.patientSearchLoadingStatus$;
+  readonly LoadStatus = LoadStatus;
+
   readonly loading$ = this.store.select(PaymentSelectors.selectPaymentLoading);
   readonly error$ = this.store.select(PaymentSelectors.selectPaymentError);
   readonly paymentList$ = this.store.select(PaymentSelectors.selectPaymentList);
+  readonly savePaymentResult$ = this.store.select(PaymentSelectors.selectSavePaymentResult);
+  readonly savePaymentError$ = this.store.select(PaymentSelectors.selectSavePaymentError);
   private destroy$ = new Subject<void>();
   private readonly STEP_LABELS = [
     'Select Patient',
@@ -95,120 +133,91 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
     'Payment outcome'
   ];
 
-  private readonly PROVIDERS: Record<string, string> = {
-    card: 'Card',
-    paypal: 'PayPal',
-    venmo: 'Venmo',
-    gpay: 'Google Pay'
-  };
-
-  private readonly ZIP_RULES: Record<string, ZipRule> = {
-    US: {
-      label: 'ZIP Code',
-      placeholder: 'ZIP Code',
-      re: /^\d{5}(-\d{4})?$/,
-      msg: 'Enter a valid ZIP code (12345 or 12345-6789).'
-    },
-    IN: {
-      label: 'PIN Code',
-      placeholder: 'PIN Code',
-      re: /^\d{6}$/,
-      msg: 'Enter a valid 6-digit PIN code.'
-    },
-    GB: {
-      label: 'Postcode',
-      placeholder: 'Postcode',
-      re: /^[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$/i,
-      msg: 'Enter a valid UK postcode.'
-    },
-    CA: {
-      label: 'Postal Code',
-      placeholder: 'Postal Code',
-      re: /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i,
-      msg: 'Enter a valid postal code (A1A 1A1).'
-    },
-    AU: {
-      label: 'Postcode',
-      placeholder: 'Postcode',
-      re: /^\d{4}$/,
-      msg: 'Enter a valid 4-digit postcode.'
-    },
-    SG: {
-      label: 'Postal Code',
-      placeholder: 'Postal Code',
-      re: /^\d{6}$/,
-      msg: 'Enter a valid 6-digit postal code.'
-    },
-    AE: {
-      label: 'Postal Code',
-      placeholder: 'Postal Code',
-      re: /^[A-Za-z0-9 -]{3,10}$/,
-      msg: 'Enter a valid postal code.'
-    }
-  };
-
   private state = {
     step: 1,
     patient: null as Patient | null,
     record: null as PaymentRecord | null,
-    method: 'card',
-    provider: 'card',
-    card: null as CardDetails | null,
+    method: 'upi' as PayMethod,
+    details: null as PaymentDetails | null,
     cashConfirmed: false,
     processing: false,
     result: null as PaymentResult | null
   };
 
-  private memoryRecords: PaymentRecord[] | null = null;
-  private activeIndex = -1;
-  private debounceTimer: ReturnType<typeof setTimeout> | null = null;
-  private processingTimer: ReturnType<typeof setTimeout> | null = null;
   private modalReturnFocus: HTMLElement | null = null;
   private listeners: Array<() => void> = [];
   private modalKeyHandler?: (event: KeyboardEvent) => void;
-  private hasSearched = false;
-  searchResults: Patient[] = [];
   paymentRecords: PaymentRecord[] = [];
+  private recordsLoading = false;
+  private recordsError = false;
 
   constructor(
     private readonly elementRef: ElementRef<HTMLElement>,
     private readonly router: Router,
-    private readonly store: Store
+    private readonly store: Store,
+    private readonly commonFacade: CommonFacade
   ) { }
 
   ngOnInit(): void {
-    this.patients$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((patients: ISearchPatientResponseModel[]) => {
-
-        this.searchResults = (patients || []).map(patient => ({
-          id: String(patient.patientId),
-          name: patient.fullName || '',
-          firstName: patient.fullName || '',
-          lastName: patient.lastName || '',
-          dob: patient.dateOfBirth || '',
-          gender: patient.gender || '',
-          phone: patient.phoneNumber || '',
-          mrn: '',
-          address: ''
-        }));
-        console.log(this.searchResults, "searchResults")
-
-        if (this.hasSearched) {
-          this.renderResults(this.searchResults);
-        }
-      });
+    // Start with no results left over from another page's search.
+    this.commonFacade.clearPatientSearch();
 
     this.paymentList$
       .pipe(takeUntil(this.destroy$))
-      .subscribe((paymentList: PaymentRecord[]) => {
-        console.log('Payment list updated:', paymentList);
-
-        this.paymentRecords = paymentList || [];
+      .subscribe((paymentList: PaymentRecordResponse[]) => {
+        this.paymentRecords = (paymentList || []).map(row => this.toPaymentRecord(row));
 
         if (this.state.patient) {
           this.renderRecords();
         }
+      });
+
+    this.loading$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(loading => {
+        this.recordsLoading = !!loading;
+
+        if (this.state.patient) {
+          this.renderRecords();
+        }
+      });
+
+    this.error$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(error => {
+        this.recordsError = !!error;
+
+        if (this.state.patient) {
+          this.renderRecords();
+        }
+      });
+
+    this.savePaymentResult$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(result => {
+        if (!result || !this.state.processing) return;
+
+        this.finishPayment({
+          ok: true,
+          ref: result.receiptNo,
+          amountPaid: result.amountPaid,
+          balanceDue: result.balanceDue
+        });
+
+        // Reload the records so the list shows what the database now holds.
+        if (this.state.patient) {
+          this.store.dispatch(
+            PaymentActions.getPaymentListByPatientId({ patientId: this.state.patient.id })
+          );
+        }
+      });
+
+    this.savePaymentError$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(error => {
+        if (!error || !this.state.processing) return;
+
+        this.finishPayment({ ok: false, reason: error });
       });
   }
 
@@ -217,7 +226,9 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
   }
 
   ngOnDestroy(): void {
-    this.clearTimers();
+    this.destroy$.next();
+    this.destroy$.complete();
+    this.store.dispatch(PaymentActions.clearSavePaymentResult());
     this.clearSensitive();
 
     this.listeners.forEach(remove => remove());
@@ -267,30 +278,12 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
   }
 
   private initializePayment(): void {
-    this.input('patientDobSearch').max = new Date()
-      .toISOString()
-      .slice(0, 10);
-
-    this.initializeSearch();
     this.initializeRecords();
-    this.initializeCardInputs();
+    this.initializeMethodInputs();
     this.initializeNavigation();
 
-    this.updateZipField();
     this.renderRecords();
     this.updateStepper();
-  }
-
-  private clearTimers(): void {
-    if (this.debounceTimer) {
-      clearTimeout(this.debounceTimer);
-      this.debounceTimer = null;
-    }
-
-    if (this.processingTimer) {
-      clearTimeout(this.processingTimer);
-      this.processingTimer = null;
-    }
   }
 
   // -------------------------------------------------------
@@ -333,10 +326,6 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
     return String(value || '').replace(/\D/g, '');
   }
 
-  private normalizePhone(value: string): string {
-    return String(value || '').replace(/\D/g, '');
-  }
-
   private announce(message: string): void {
     const live = this.optional('payLive');
 
@@ -352,217 +341,49 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
   }
 
   // -------------------------------------------------------
-  // PATIENT DATA
-  // -------------------------------------------------------
-
-  private seedPatients(): Patient[] {
-    return [
-      {
-        id: 'p1',
-        mrn: 'MRN-000001',
-        firstName: 'Rajesh',
-        lastName: 'Sharma',
-        dob: '1990-05-12',
-        gender: 'Male',
-        phone: '9998887770',
-        insurance: 'Star Health',
-        memberId: 'SH-778215'
-      },
-      {
-        id: 'p2',
-        mrn: 'MRN-000002',
-        firstName: 'Harshit',
-        lastName: 'Bhardwaj',
-        dob: '1997-02-10',
-        gender: 'Male',
-        phone: '9123456780'
-      },
-      {
-        id: 'p3',
-        mrn: 'MRN-000003',
-        firstName: 'Kavya',
-        lastName: 'Bhardwaj',
-        dob: '2000-07-21',
-        gender: 'Female',
-        phone: '9123456781'
-      },
-      {
-        id: 'p4',
-        mrn: 'MRN-000004',
-        firstName: 'Meera',
-        lastName: 'Sharma',
-        dob: '2016-11-04',
-        gender: 'Female',
-        phone: '9876543210'
-      },
-      {
-        id: 'p5',
-        mrn: 'MRN-000005',
-        firstName: 'Kabir',
-        lastName: 'Sharma',
-        dob: '2012-01-19',
-        gender: 'Male',
-        phone: '9876543210'
-      },
-      {
-        id: 'p6',
-        mrn: 'MRN-000006',
-        firstName: 'Priya',
-        lastName: 'Sharma',
-        dob: '1985-03-22',
-        gender: 'Female',
-        phone: '9876543210',
-        insurance: 'Care Plus',
-        memberId: 'CP-552310'
-      }
-    ];
-  }
-
-  private loadPatients(): Patient[] {
-    try {
-      const raw = localStorage.getItem(this.PATIENTS_KEY);
-
-      if (raw) {
-        const parsed = JSON.parse(raw);
-
-        if (Array.isArray(parsed)) {
-          return parsed as Patient[];
-        }
-      }
-    } catch {
-      return this.seedPatients();
-    }
-
-    return this.seedPatients();
-  }
-
-  // -------------------------------------------------------
   // PAYMENT RECORD DATA
   // -------------------------------------------------------
 
-  private seedRecords(): PaymentRecord[] {
-    const create = (
-      id: string,
-      patientId: string,
-      doctor: string,
-      feeType: string,
-      description: string,
-      amount: number,
-      status: 'Paid' | 'Unpaid'
-    ): PaymentRecord => ({
-      id,
-      patientId,
-      doctor,
+  private toPaymentRecord(row: PaymentRecordResponse): PaymentRecord {
+    const feeType = row.feeType?.trim() || '';
+    const status: PaymentStatus =
+      row.status === 'Paid' || row.status === 'PartiallyPaid' ? row.status : 'Unpaid';
+
+    return {
+      id: String(row.paymentRecordId),
+      patientId: this.state.patient?.id || '',
+      patientName: row.patientName?.trim() || '—',
+      dob: (row.dob || '').substring(0, 10),
+      phone: row.phoneNumber || '',
+      address: row.address || '',
+      mrn: row.mrn?.trim() || '',
+      doctor: row.doctorName || '—',
       feeType,
-      description,
-      amount,
-      status,
-      demo: true,
-      transactionRef: '',
-      paymentMethod: '',
-      paidAt: ''
-    });
-
-    return [
-      create('PR-1001', 'p1', 'Dr Arunkumar', 'Consultation', 'Outpatient consultation', 900, 'Unpaid'),
-      create('PR-1002', 'p1', 'Dr Sanjay', 'Consultation', 'Follow-up consultation', 500, 'Paid'),
-      create('PR-1003', 'p2', 'Dr Sanjay', 'Consultation', 'Outpatient consultation', 500, 'Unpaid'),
-      create('PR-1004', 'p3', 'Dr Arunkumar', 'Consultation', 'Outpatient consultation', 900, 'Unpaid'),
-      create('PR-1005', 'p4', 'Dr Meena', 'Consultation', 'Paediatric consultation', 600, 'Unpaid'),
-      create('PR-1006', 'p5', 'Dr Meena', 'Consultation', 'Paediatric consultation', 600, 'Paid'),
-      create('PR-1007', 'p6', 'Dr Arunkumar', 'Consultation', 'Outpatient consultation', 900, 'Unpaid')
-    ];
+      description: feeType ? `${feeType} visit` : 'Visit',
+      amount: Number(row.fee) || 0,
+      amountPaid: Number(row.amountPaid) || 0,
+      balanceDue: Number(row.balanceDue) || 0,
+      status
+    };
   }
 
-  private getRecords(): PaymentRecord[] {
-    try {
-      const raw = localStorage.getItem(this.RECORDS_KEY);
-
-      if (raw) {
-        const parsed = JSON.parse(raw);
-
-        if (Array.isArray(parsed)) {
-          return parsed as PaymentRecord[];
-        }
-      }
-
-      const seeded = this.seedRecords();
-
-      localStorage.setItem(
-        this.RECORDS_KEY,
-        JSON.stringify(seeded)
-      );
-
-      return seeded;
-    } catch {
-      if (!this.memoryRecords) {
-        this.memoryRecords = this.seedRecords();
-      }
-
-      return this.memoryRecords;
-    }
+  /** A record can be paid while something is still owed on it. */
+  /** "<Fee type> Fee", or just "Fee" when the appointment has no visit type. */
+  private feeLabel(record: PaymentRecord): string {
+    return record.feeType ? `${record.feeType} Fee` : 'Fee';
   }
 
-  private saveRecords(records: PaymentRecord[]): void {
-    this.memoryRecords = records;
+  private isPayable(record: PaymentRecord): boolean {
+    return record.status !== 'Paid' && record.balanceDue > 0;
+  }
 
-    try {
-      localStorage.setItem(
-        this.RECORDS_KEY,
-        JSON.stringify(records)
-      );
-    } catch {
-      throw new Error('storage');
-    }
+  private statusLabel(status: PaymentStatus): string {
+    return status === 'PartiallyPaid' ? 'Partially Paid' : status;
   }
 
   private findRecord(id: string): PaymentRecord | null {
-    return this.getRecords().find(record => record.id === id) || null;
+    return this.paymentRecords.find(record => record.id === id) || null;
   }
-
-  private markRecordPaid(
-    id: string,
-    patch: Partial<PaymentRecord>
-  ): PaymentRecord {
-    const records = this.getRecords();
-
-    const record = records.find(item => item.id === id);
-
-    if (!record) {
-      throw new Error('missing');
-    }
-
-    if (record.status === 'Paid') {
-      throw new Error('duplicate');
-    }
-
-    Object.assign(record, patch, {
-      status: 'Paid'
-    });
-
-    this.saveRecords(records);
-
-    return record;
-  }
-
-  private nextReference(): string {
-    let next = 1;
-
-    try {
-      next =
-        parseInt(localStorage.getItem(this.COUNTER_KEY) || '0', 10) + 1;
-
-      localStorage.setItem(
-        this.COUNTER_KEY,
-        String(next)
-      );
-    } catch {
-      next = Date.now() % 1000000;
-    }
-
-    return 'PAY-' + String(next).padStart(6, '0');
-  }
-
 
   private setError(id: string, message: string): void {
     const input = this.optional(id) as HTMLInputElement | null;
@@ -584,344 +405,92 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
 
   private clearErrors(): void {
     [
-      'cardNumber',
-      'cardExpiry',
-      'cardCvv',
-      'cardName',
-      'cardCountry',
-      'cardZip',
+      'upiUtr',
+      'upiPayer',
+      'posCardType',
+      'posLast4',
+      'posApproval',
       'cashConfirm'
     ].forEach(id => this.setError(id, ''));
   }
 
+  /** Empties the UPI / card reference fields. */
   private clearSensitive(): void {
-    ['cardNumber', 'cardExpiry', 'cardCvv'].forEach(id => {
-      const element = this.optional(id) as HTMLInputElement | null;
+    ['upiUtr', 'upiPayer', 'posLast4', 'posApproval', 'posCardType'].forEach(id => {
+      const element = this.optional(id) as HTMLInputElement | HTMLSelectElement | null;
 
       if (element) {
         element.value = '';
       }
     });
-
-    const brand = this.optional('cardBrand');
-
-    if (brand) {
-      brand.innerHTML = '<svg><use href="#i-card"></use></svg>';
-    }
-
-    const cvvHint = this.optional('cardCvvHint');
-
-    if (cvvHint) {
-      cvvHint.textContent = '3 digits (4 for American Express)';
-    }
   }
 
   // -------------------------------------------------------
-  // PATIENT SEARCH
+  // PATIENT SEARCH (shared component)
   // -------------------------------------------------------
 
-  private runSearch(): void {
-    const lastName = this.input('patientLastNameSearch')
-      .value.trim();
+  searchPatientRequest(payload: PatientSearchRequest): void {
+    this.commonFacade.searchPatientProfiles({
+      name: payload.name ?? null,
+      dob: payload.dob ?? null,
+      mobileNo: payload.mobileNo || null,
+    });
+  }
 
-    const dob = this.input('patientDobSearch').value;
+  clearPatientSearch(): void {
+    this.commonFacade.clearPatientSearch();
+    this.clearPatient();
+  }
 
-    const phone = this.normalizePhone(
-      this.input('patientMobileSearch').value
-    );
+  onSwitchPatientProfile(): void {
+    this.clearPatient();
+  }
 
-    const hasNameDob = !!lastName && !!dob;
-    const hasMobile = !!phone;
+  onProfileSelected(profile: PatientProfileResult): void {
+    if (!profile) return;
 
-    if ((!hasNameDob && !hasMobile) || (hasNameDob && hasMobile)) {
-      this.searchResults = [];
-      this.renderResults([]);
-
-      this.announce(
-        'Enter Last Name and Date of Birth, or Mobile Number.'
-      );
-      return;
-    }
-
-    const payload: ISearchPatientRequestModel = {
-      name: hasNameDob ? lastName : null,
-      dob: hasNameDob ? dob : null,
-      mobileNo: hasMobile ? phone : null,
-      fromDate: null,
-      toDate: null
+    const patient: Patient = {
+      id: String(profile.patientId),
+      profileId: String(profile.profileId),
+      mrn: profile.patientRefNo || '',
+      firstName: profile.firstName || '',
+      lastName: profile.lastName || '',
+      dob: this.toDateInputFormat(profile.dateOfBirth || ''),
+      gender: profile.gender || '',
+      phone: profile.phoneNumber || '',
+      address: ''
     };
 
-    this.hasSearched = true;
-    this.searchResults = [];
-    this.renderResults([]);
-
-    this.store.dispatch(
-      PaymentActions.searchPatients({ payload })
-    );
-  }
-
-  private setExpanded(open: boolean): void {
-    ['patientLastNameSearch', 'patientMobileSearch'].forEach(id => {
-      this.input(id).setAttribute(
-        'aria-expanded',
-        open ? 'true' : 'false'
-      );
-    });
-  }
-
-  private closeResults(): void {
-    const results = this.$('patientSearchResults');
-
-    results.classList.remove('show');
-    results.innerHTML = '';
-    results.removeAttribute('aria-activedescendant');
-
-    this.activeIndex = -1;
-    this.setExpanded(false);
-  }
-
-  private optionElements(): HTMLElement[] {
-    return Array.from(
-      this.$('patientSearchResults')
-        .querySelectorAll<HTMLElement>('[role="option"]')
-    );
-  }
-
-  private setActiveOption(index: number): void {
-    const options = this.optionElements();
-
-    if (!options.length) return;
-
-    this.activeIndex =
-      (index + options.length) % options.length;
-
-    options.forEach((option, i) => {
-      const active = i === this.activeIndex;
-
-      option.classList.toggle('is-active', active);
-
-      option.setAttribute(
-        'aria-selected',
-        active ? 'true' : 'false'
-      );
-    });
-
-    const activeOption = options[this.activeIndex];
-
-    this.$('patientSearchResults').setAttribute(
-      'aria-activedescendant',
-      activeOption.id
-    );
-
-    activeOption.scrollIntoView({
-      block: 'nearest'
-    });
-  }
-
-  private renderResults(patients: Patient[]): void {
-    const results = this.$('patientSearchResults');
-
-    this.activeIndex = -1;
-    results.classList.add('show');
-    this.setExpanded(true);
-
-    if (!patients.length) {
-      results.innerHTML =
-        '<div class="pay-empty-result" role="status">No Matching Record Found</div>';
-
-      results.removeAttribute('aria-activedescendant');
-      return;
+    if (!this.state.patient || this.state.patient.profileId !== patient.profileId) {
+      this.resetTransaction();
     }
 
-    results.innerHTML = patients.map(patient => {
-      const name = this.escape(this.fullName(patient));
-      console.log(name, "name")
-      const id = this.escape(patient.id);
+    this.state.patient = patient;
 
-      return `
-        <div
-          class="pay-result-item"
-          id="patient-option-${id}"
-          role="option"
-          aria-selected="false"
-          data-id="${id}">
+    // Payment records are keyed on the account (PatientId), not the profile.
+    this.store.dispatch(
+      PaymentActions.getPaymentListByPatientId({ patientId: patient.id })
+    );
 
-          <div class="pay-result-avatar" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="8" r="4"
-                stroke="currentColor" stroke-width="1.7"/>
-              <path d="M4 20c1.8-3.5 5-5 8-5s6.2 1.5 8 5"
-                stroke="currentColor"
-                stroke-width="1.7"
-                stroke-linecap="round"/>
-            </svg>
-          </div>
-
-          <div class="pay-result-info">
-            <div class="pay-result-name">${name}</div>
-            <div class="pay-result-meta">
-              ${this.escape(patient.phone)} • MRN ${this.escape(patient.mrn)}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            class="pay-btn pay-btn--secondary pay-btn--sm pay-result-select"
-            data-id="${id}"
-            aria-label="Select ${name} as patient">
-            Select Patient
-          </button>
-        </div>
-      `;
-    }).join('');
+    this.renderRecords();
   }
 
-
+  /** Profile search returns "MM/dd/yyyy HH:mm:ss"; keep dates as "yyyy-MM-dd". */
   private toDateInputFormat(value: string): string {
     if (!value) return '';
 
-    // API format: MM/DD/YYYY HH:mm:ss
-    const match = value.match(
-      /^(\d{1,2})\/(\d{1,2})\/(\d{4})/
-    );
+    const match = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
 
     if (match) {
       const [, month, day, year] = match;
-
       return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
     }
 
-    // ISO format: YYYY-MM-DD or YYYY-MM-DDTHH:mm:ss
     if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
       return value.substring(0, 10);
     }
 
     return '';
-  }
-
-  private initializeSearch(): void {
-    const lastName = this.input('patientLastNameSearch');
-    const dob = this.input('patientDobSearch');
-    const mobile = this.input('patientMobileSearch');
-    const results = this.$('patientSearchResults');
-
-    // Search button click
-    this.listen(
-      this.$('patientSearchBtn'),
-      'click',
-      ((event: Event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        this.runSearch();
-      }) as EventListener
-    );
-
-    // Clear button
-    this.listen(
-      this.$('patientClearBtn'),
-      'click',
-      (() => this.clearPatient()) as EventListener
-    );
-
-    // Handle keyboard events from all three search fields
-    this.listen(
-      this.root,
-      'keydown',
-      ((event: Event) => {
-        const keyboardEvent = event as KeyboardEvent;
-        const target = keyboardEvent.target as HTMLElement;
-
-        const isSearchInput = [
-          'patientLastNameSearch',
-          'patientDobSearch',
-          'patientMobileSearch'
-        ].includes(target.id);
-
-        if (!isSearchInput) return;
-
-        if (keyboardEvent.key === 'Enter') {
-          keyboardEvent.preventDefault();
-          keyboardEvent.stopPropagation();
-
-          console.log('Enter key detected');
-
-          const options = this.optionElements();
-
-          if (this.activeIndex >= 0 && options[this.activeIndex]) {
-            this.selectPatientById(
-              options[this.activeIndex].dataset['id'] || ''
-            );
-          } else {
-            this.runSearch();
-          }
-        } else if (keyboardEvent.key === 'Escape') {
-          this.closeResults();
-        } else if (
-          keyboardEvent.key === 'ArrowDown' &&
-          results.classList.contains('show')
-        ) {
-          keyboardEvent.preventDefault();
-          this.setActiveOption(this.activeIndex + 1);
-        } else if (
-          keyboardEvent.key === 'ArrowUp' &&
-          results.classList.contains('show')
-        ) {
-          keyboardEvent.preventDefault();
-          this.setActiveOption(this.activeIndex - 1);
-        }
-      }) as EventListener
-    );
-
-    // Select patient from results
-    this.listen(
-      results,
-      'click',
-      ((event: Event) => {
-        const target = event.target as HTMLElement;
-
-        const button = target.closest<HTMLButtonElement>(
-          '.pay-result-select'
-        );
-
-        if (!button) return;
-
-        const patientId = button.dataset['id'];
-
-        if (!patientId) return;
-
-        // API call
-        this.store.dispatch(
-          PaymentActions.getPaymentListByPatientId({
-            patientId
-          })
-        );
-
-        // Select patient
-        this.selectPatientById(patientId);
-
-      }) as EventListener
-    );
-
-    // Close results when clicking outside
-    this.listen(
-      this.root,
-      'click',
-      ((event: Event) => {
-        const target = event.target as Node;
-
-        const inside =
-          results.contains(target) ||
-          lastName.contains(target) ||
-          dob.contains(target) ||
-          mobile.contains(target) ||
-          this.$('patientSearchBtn').contains(target) ||
-          this.$('patientClearBtn').contains(target);
-
-        if (!inside) {
-          this.closeResults();
-        }
-      }) as EventListener
-    );
   }
 
   // -------------------------------------------------------
@@ -930,7 +499,7 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
 
   private resetTransaction(): void {
     this.state.record = null;
-    this.state.card = null;
+    this.state.details = null;
     this.state.cashConfirmed = false;
     this.state.result = null;
 
@@ -940,51 +509,11 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
     this.clearSensitive();
   }
 
-  private selectPatientById(id: string): void {
-    const patient = this.searchResults.find(
-      item => item.id === id
-    );
-
-    if (!patient) return;
-
-    if (
-      !this.state.patient ||
-      this.state.patient.id !== patient.id
-    ) {
-      this.resetTransaction();
-    }
-
-    this.state.patient = patient;
-
-    this.input('patientLastNameSearch').value = patient.lastName;
-    this.input('patientDobSearch').value =
-      this.toDateInputFormat(patient.dob);
-    this.input('patientMobileSearch').value = patient.phone;
-
-    this.closeResults();
-
-    this.$('paySelectedName').textContent = this.fullName(patient);
-
-    this.$('paySelectedMeta').textContent =
-      `MRN ${patient.mrn} • ${patient.phone} • DOB ${this.formatDob(patient.dob)}`;
-
-    this.$('paySelectedPatient').hidden = false;
-
-    this.renderRecords();
-  }
-
   private clearPatient(): void {
-    this.input('patientLastNameSearch').value = '';
-    this.input('patientDobSearch').value = '';
-    this.input('patientMobileSearch').value = '';
-
     this.state.patient = null;
+    this.paymentRecords = [];
 
     this.resetTransaction();
-
-    this.$('paySelectedPatient').hidden = true;
-
-    this.closeResults();
     this.renderRecords();
   }
 
@@ -1008,7 +537,7 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
       this.state.record &&
       !records.some(record =>
         record.id === this.state.record!.id &&
-        record.status === 'Unpaid'
+        this.isPayable(record)
       )
     ) {
       this.state.record = null;
@@ -1023,6 +552,27 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
           <td colspan="8" class="pay-table-empty">
             <strong>No patient selected.</strong><br>
             Search for a patient above and choose Select Patient to see their payment records.
+          </td>
+        </tr>
+      `;
+    } else if (this.recordsLoading) {
+      hint.textContent = 'Loading payment records…';
+
+      body.innerHTML = `
+        <tr>
+          <td colspan="8" class="pay-table-empty">
+            <span class="spinner-border spinner-border-sm text-primary me-2" aria-hidden="true"></span>Loading payment records…
+          </td>
+        </tr>
+      `;
+    } else if (this.recordsError) {
+      hint.textContent = 'Payment records could not be loaded.';
+
+      body.innerHTML = `
+        <tr>
+          <td colspan="8" class="pay-table-empty">
+            <strong>Payment records could not be loaded.</strong><br>
+            Select the patient again to retry.
           </td>
         </tr>
       `;
@@ -1042,10 +592,8 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
       hint.textContent =
         'Select an unpaid record to process payment.';
 
-      const patient = this.state.patient;
-
       body.innerHTML = records.map(record => {
-        const unpaid = record.status === 'Unpaid';
+        const unpaid = this.isPayable(record);
 
         const selected =
           this.state.record?.id === record.id;
@@ -1063,19 +611,19 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
                 value="${this.escape(record.id)}"
                 ${selected ? 'checked' : ''}
                 ${unpaid ? '' : 'disabled'}
-                aria-label="Select payment record ${this.escape(record.id)} for ${this.escape(this.fullName(patient))}, ${this.escape(this.money(record.amount))}, ${this.escape(record.status)}">
+                aria-label="Select payment record ${this.escape(record.id)} for ${this.escape(record.patientName)}, ${this.escape(this.money(record.balanceDue))} due, ${this.escape(this.statusLabel(record.status))}">
             </td>
 
-            <td>${this.escape(this.fullName(patient))}</td>
-            <td>${this.escape(this.formatDob(patient.dob))}</td>
-            <td>${this.escape(patient.address || '—')}</td>
-            <td>${this.escape(patient.phone)}</td>
+            <td>${this.escape(record.patientName)}</td>
+            <td>${this.escape(this.formatDob(record.dob))}</td>
+            <td>${this.escape(record.address || '—')}</td>
+            <td>${this.escape(record.phone || '—')}</td>
             <td>${this.escape(record.doctor)}</td>
             <td>${this.escape(this.money(record.amount))}</td>
 
             <td>
               <span class="pay-pill pay-pill--${unpaid ? 'unpaid' : 'paid'}">
-                ${this.escape(record.status)}
+                ${this.escape(this.statusLabel(record.status))}
               </span>
             </td>
           </tr>
@@ -1126,10 +674,10 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
   private selectRecord(id: string): void {
     const record = this.findRecord(id);
 
-    if (!record || record.status !== 'Unpaid') return;
+    if (!record || !this.isPayable(record)) return;
 
     this.state.record = record;
-    this.state.card = null;
+    this.state.details = null;
     this.state.cashConfirmed = false;
 
     this.input('cashConfirm').checked = false;
@@ -1153,7 +701,7 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
 
     const fresh = this.findRecord(this.state.record.id);
 
-    if (!fresh || fresh.status !== 'Unpaid') {
+    if (!fresh || !this.isPayable(fresh)) {
       const error = this.$('payRecordError');
 
       error.textContent =
@@ -1169,240 +717,72 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
 
     this.state.record = fresh;
 
-    this.enterStep2(false);
+    this.enterStep2();
   }
 
   // -------------------------------------------------------
-  // CARD BRAND AND FORMATTING
+  // PAYMENT DETAILS: VALIDATION
   // -------------------------------------------------------
 
-  private detectBrand(digits: string): string {
-    if (/^4/.test(digits)) return 'Visa';
-
-    if (/^(5[1-5]|2(2[2-9]|[3-6]\d|7[01]|720))/.test(digits)) {
-      return 'Mastercard';
-    }
-
-    if (/^3[47]/.test(digits)) {
-      return 'American Express';
-    }
-
-    return '';
-  }
-
-  private luhn(digits: string): boolean {
-    let sum = 0;
-    let alternate = false;
-
-    for (let i = digits.length - 1; i >= 0; i--) {
-      let number = parseInt(digits.charAt(i), 10);
-
-      if (alternate) {
-        number *= 2;
-
-        if (number > 9) {
-          number -= 9;
-        }
-      }
-
-      sum += number;
-      alternate = !alternate;
-    }
-
-    return sum % 10 === 0;
-  }
-
-  private updateBrand(digits: string): void {
-    const brand = this.detectBrand(digits);
-    const element = this.$('cardBrand');
-
-    element.textContent = brand
-      ? (brand === 'American Express' ? 'AMEX' : brand.toUpperCase())
-      : '';
-
-    if (!brand) {
-      element.innerHTML = '<svg><use href="#i-card"></use></svg>';
-    }
-  }
-
-  private updateCvvHint(digits: string): void {
-    const amex = this.detectBrand(digits) === 'American Express';
-
-    this.$('cardCvvHint').textContent = amex
-      ? '4 digits for American Express'
-      : '3 digits (4 for American Express)';
-  }
-
-  private formatCardNumber(raw: string): string {
-    let digits = this.digitsOf(raw);
-
-    const amex =
-      this.detectBrand(digits) === 'American Express';
-
-    digits = digits.slice(0, amex ? 15 : 16);
-
-    if (amex) {
-      return [
-        digits.slice(0, 4),
-        digits.slice(4, 10),
-        digits.slice(10)
-      ].filter(Boolean).join(' ');
-    }
-
-    return digits.replace(/(.{4})/g, '$1 ').trim();
-  }
-
-  private formatExpiry(raw: string): string {
-    let digits = this.digitsOf(raw).slice(0, 4);
-
-    if (digits.length === 1 && parseInt(digits, 10) > 1) {
-      digits = '0' + digits;
-    }
-
-    if (digits.length > 2) {
-      return digits.slice(0, 2) + ' / ' + digits.slice(2);
-    }
-
-    return digits;
-  }
-
-  // -------------------------------------------------------
-  // CARD VALIDATIONS
-  // -------------------------------------------------------
-
-  private validateNumber(): boolean {
-    const digits = this.digitsOf(
-      this.input('cardNumber').value
-    );
-
-    const amex =
-      this.detectBrand(digits) === 'American Express';
-
-    let message = '';
-
-    if (!digits) {
-      message = 'Enter the card number.';
-    } else if (digits.length !== (amex ? 15 : 16)) {
-      message =
-        `Card number must have ${amex ? 15 : 16} digits.`;
-    } else if (!this.luhn(digits)) {
-      message =
-        'This card number is not valid. Check it and try again.';
-    }
-
-    this.setError('cardNumber', message);
-
-    return !message;
-  }
-
-  private validateExpiry(): boolean {
-    const digits = this.digitsOf(
-      this.input('cardExpiry').value
-    );
-
-    let message = '';
-
-    if (!digits) {
-      message = 'Enter the expiry date.';
-    } else if (digits.length < 4) {
-      message = 'Enter the expiry date as MM / YY.';
-    } else {
-      const month = parseInt(digits.slice(0, 2), 10);
-      const year = 2000 + parseInt(digits.slice(2), 10);
-
-      const now = new Date();
-
-      if (month < 1 || month > 12) {
-        message = 'Month must be between 01 and 12.';
-      } else if (
-        year < now.getFullYear() ||
-        (
-          year === now.getFullYear() &&
-          month < now.getMonth() + 1
-        )
-      ) {
-        message = 'This card has expired.';
-      } else if (year > now.getFullYear() + 20) {
-        message = 'Enter a valid expiry year.';
-      }
-    }
-
-    this.setError('cardExpiry', message);
-
-    return !message;
-  }
-
-  private validateCvv(): boolean {
-    const digits = this.digitsOf(
-      this.input('cardCvv').value
-    );
-
-    const amex =
-      this.detectBrand(
-        this.digitsOf(this.input('cardNumber').value)
-      ) === 'American Express';
-
-    const required = amex ? 4 : 3;
-
-    let message = '';
-
-    if (!digits) {
-      message = 'Enter the CVV.';
-    } else if (digits.length !== required) {
-      message = `CVV must have ${required} digits.`;
-    }
-
-    this.setError('cardCvv', message);
-
-    return !message;
-  }
-
-  private validateName(): boolean {
-    const value = this.input('cardName').value.trim();
+  private validateUtr(): boolean {
+    const value = this.digitsOf(this.input('upiUtr').value);
 
     let message = '';
 
     if (!value) {
-      message = 'Enter the cardholder name.';
-    } else if (
-      value.length < 2 ||
-      !/^[A-Za-z\u00C0-\u024F][A-Za-z\u00C0-\u024F .'-]*$/.test(value)
-    ) {
-      message =
-        'Enter the name exactly as it appears on the card.';
+      message = 'Enter the UPI transaction ID (UTR).';
+    } else if (value.length !== 12) {
+      message = 'The UTR has 12 digits. Check the payment confirmation on the patient\'s phone.';
     }
 
-    this.setError('cardName', message);
+    this.setError('upiUtr', message);
 
     return !message;
   }
 
-  private validateCountry(): boolean {
-    const message = this.select('cardCountry').value
+  private validatePayer(): boolean {
+    const value = this.input('upiPayer').value.trim();
+
+    const message =
+      value && !/^[A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9.-]+$/.test(value)
+        ? 'Enter a valid UPI ID, for example name@bank.'
+        : '';
+
+    this.setError('upiPayer', message);
+
+    return !message;
+  }
+
+  private validateCardType(): boolean {
+    const message = this.select('posCardType').value
       ? ''
-      : 'Select a country.';
+      : 'Select the card type.';
 
-    this.setError('cardCountry', message);
+    this.setError('posCardType', message);
 
     return !message;
   }
 
-  private validateZip(): boolean {
-    const rule =
-      this.ZIP_RULES[this.select('cardCountry').value];
+  private validateLast4(): boolean {
+    const value = this.digitsOf(this.input('posLast4').value);
 
-    const value = this.input('cardZip').value.trim();
+    const message = value.length === 4
+      ? ''
+      : 'Enter the last 4 digits of the card from the charge slip.';
 
-    let message = '';
+    this.setError('posLast4', message);
 
-    if (!value) {
-      message =
-        `Enter the ${rule ? rule.label : 'postal code'}.`;
-    } else if (rule && !rule.re.test(value)) {
-      message = rule.msg;
-    }
+    return !message;
+  }
 
-    this.setError('cardZip', message);
+  private validateApproval(): boolean {
+    const value = this.input('posApproval').value.trim();
+
+    const message = /^[A-Za-z0-9]{6}$/.test(value)
+      ? ''
+      : 'Enter the 6-character approval code from the charge slip.';
+
+    this.setError('posApproval', message);
 
     return !message;
   }
@@ -1420,146 +800,49 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
     return confirmed;
   }
 
-  private updateZipField(): void {
-    const rule =
-      this.ZIP_RULES[this.select('cardCountry').value] || {
-        label: 'Postal Code',
-        placeholder: 'Postal Code'
-      };
-
-    this.$('cardZipLabel').textContent = rule.label;
-    this.input('cardZip').placeholder = rule.placeholder;
-  }
-
   // -------------------------------------------------------
-  // CARD INPUT EVENTS
+  // PAYMENT DETAILS: INPUT EVENTS
   // -------------------------------------------------------
 
-  private initializeCardInputs(): void {
-    const number = this.input('cardNumber');
-    const expiry = this.input('cardExpiry');
-    const cvv = this.input('cardCvv');
-    const name = this.input('cardName');
-    const zip = this.input('cardZip');
-    const country = this.select('cardCountry');
+  private initializeMethodInputs(): void {
+    const utr = this.input('upiUtr');
+    const payer = this.input('upiPayer');
+    const last4 = this.input('posLast4');
+    const approval = this.input('posApproval');
+    const cardType = this.select('posCardType');
 
-    this.listen(
-      number,
-      'input',
-      (() => {
-        number.value = this.formatCardNumber(number.value);
-
-        const digits = this.digitsOf(number.value);
-
-        this.updateBrand(digits);
-        this.updateCvvHint(digits);
-
-        cvv.maxLength =
-          this.detectBrand(digits) === 'American Express' ? 4 : 3;
-
-        cvv.value = this.digitsOf(cvv.value).slice(0, cvv.maxLength);
-
-        if (number.getAttribute('aria-invalid')) {
-          this.validateNumber();
-        }
-      }) as EventListener
-    );
-
-    this.listen(
-      expiry,
-      'input',
-      (() => {
-        expiry.value = this.formatExpiry(expiry.value);
-
-        if (expiry.getAttribute('aria-invalid')) {
-          this.validateExpiry();
-        }
-      }) as EventListener
-    );
-
-    this.listen(
-      cvv,
-      'input',
-      (() => {
-        cvv.value = this.digitsOf(cvv.value)
-          .slice(0, cvv.maxLength || 3);
-
-        if (cvv.getAttribute('aria-invalid')) {
-          this.validateCvv();
-        }
-      }) as EventListener
-    );
-
-    this.listen(
-      name,
-      'input',
-      (() => {
-        if (name.getAttribute('aria-invalid')) {
-          this.validateName();
-        }
-      }) as EventListener
-    );
-
-    this.listen(
-      zip,
-      'input',
-      (() => {
-        zip.value = zip.value.toUpperCase();
-
-        if (zip.getAttribute('aria-invalid')) {
-          this.validateZip();
-        }
-      }) as EventListener
-    );
-
-    this.listen(
-      country,
-      'change',
-      (() => {
-        this.updateZipField();
-        this.validateCountry();
-
-        if (zip.value) {
-          this.validateZip();
-        }
-      }) as EventListener
-    );
-
-    const blurValidations: Array<[HTMLElement, () => boolean]> = [
-      [number, () => this.validateNumber()],
-      [expiry, () => this.validateExpiry()],
-      [cvv, () => this.validateCvv()],
-      [name, () => this.validateName()],
-      [zip, () => this.validateZip()]
+    // Keep each field to the characters it can hold; re-check a field once it has shown an error.
+    const fields: Array<[HTMLInputElement, (value: string) => string, () => boolean]> = [
+      [utr, value => this.digitsOf(value).slice(0, 12), () => this.validateUtr()],
+      [payer, value => value.trim(), () => this.validatePayer()],
+      [last4, value => this.digitsOf(value).slice(0, 4), () => this.validateLast4()],
+      [approval, value => value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6), () => this.validateApproval()]
     ];
 
-    blurValidations.forEach(([element, validate]) => {
-      this.listen(
-        element,
-        'blur',
-        (() => {
-          if ((element as HTMLInputElement).value) {
-            validate();
-          }
-        }) as EventListener
-      );
-    });
+    fields.forEach(([element, clean, validate]) => {
+      this.listen(element, 'input', (() => {
+        element.value = clean(element.value);
 
-    this.listen(
-      this.$('payCardForm'),
-      'keydown',
-      ((event: KeyboardEvent) => {
-        const target = event.target as HTMLElement;
+        if (element.getAttribute('aria-invalid')) {
+          validate();
+        }
+      }) as EventListener);
 
-        if (
-          event.key === 'Enter' &&
-          target.tagName === 'INPUT'
-        ) {
+      this.listen(element, 'blur', (() => {
+        if (element.value) {
+          validate();
+        }
+      }) as EventListener);
+
+      this.listen(element, 'keydown', ((event: KeyboardEvent) => {
+        if (event.key === 'Enter') {
           event.preventDefault();
           this.continueFromStep2();
         }
-      }) as EventListener
-    );
+      }) as EventListener);
+    });
+
+    this.listen(cardType, 'change', (() => this.validateCardType()) as EventListener);
 
     this.root.querySelectorAll<HTMLInputElement>(
       'input[name="payMethod"]'
@@ -1570,24 +853,7 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
         (() => {
           if (!radio.checked) return;
 
-          this.state.method = radio.value;
-
-          this.clearErrors();
-          this.applyMethodUI();
-        }) as EventListener
-      );
-    });
-
-    this.root.querySelectorAll<HTMLInputElement>(
-      'input[name="payProvider"]'
-    ).forEach(radio => {
-      this.listen(
-        radio,
-        'change',
-        (() => {
-          if (!radio.checked) return;
-
-          this.state.provider = radio.value;
+          this.state.method = radio.value as PayMethod;
 
           this.clearErrors();
           this.applyMethodUI();
@@ -1611,29 +877,30 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
   // -------------------------------------------------------
 
   private methodLabel(): string {
+    const details = this.state.details;
+
     if (this.state.method === 'cash') {
-      return 'Cash Payment (front desk)';
+      return 'Cash (front desk)';
     }
 
-    if (this.state.provider === 'card') {
-      return this.state.card
-        ? `Card Payment — ${this.state.card.brand || 'Card'} ending ${this.state.card.last4}`
-        : 'Card Payment';
+    if (this.state.method === 'upi') {
+      return details?.utr ? `UPI — UTR ${details.utr}` : 'UPI';
     }
 
-    return `Card Payment — ${this.PROVIDERS[this.state.provider]} (prototype wallet)`;
+    return details?.last4
+      ? `Card (POS) — ${details.cardType} card ending ${details.last4}, approval ${details.approvalCode}`
+      : 'Card (POS terminal)';
   }
 
   private renderStep2Summary(): void {
-    const patient = this.state.patient!;
     const record = this.state.record!;
 
-    this.$('sumName').textContent = this.fullName(patient);
-    this.$('sumDob').textContent = this.formatDob(patient.dob);
-    this.$('sumPhone').textContent = patient.phone || '—';
-    this.$('sumAddress').textContent = patient.address || 'Not on file';
+    this.$('sumName').textContent = record.patientName;
+    this.$('sumDob').textContent = this.formatDob(record.dob);
+    this.$('sumPhone').textContent = record.phone || '—';
+    this.$('sumAddress').textContent = record.address || 'Not on file';
     this.$('sumDoctor').textContent = record.doctor;
-    this.$('sumFeeType').textContent = record.feeType;
+    this.$('sumFeeType').textContent = record.feeType || '—';
     this.$('sumFee').textContent = this.money(record.amount);
 
     const feeLabel = this.root.querySelector(
@@ -1641,74 +908,35 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
     );
 
     if (feeLabel) {
-      feeLabel.textContent = record.feeType + ' Fee';
+      feeLabel.textContent = this.feeLabel(record);
     }
 
-    this.$('cashAmount').textContent = this.money(record.amount);
+    this.$('cashAmount').textContent = this.money(record.balanceDue);
+    this.$('upiAmount').textContent = this.money(record.balanceDue);
+    this.$('posAmount').textContent = this.money(record.balanceDue);
 
     this.$('cashConfirmText').textContent =
-      `I confirm the front desk has received ${this.money(record.amount)} in cash from ${this.fullName(patient)}.`;
+      `I confirm the front desk has received ${this.money(record.balanceDue)} in cash from ${record.patientName}.`;
   }
 
   private applyMethodUI(): void {
-    const isCard = this.state.method === 'card';
+    const method = this.state.method;
 
-    const wallet =
-      isCard && this.state.provider !== 'card';
+    this.$('payUpiSection').hidden = method !== 'upi';
+    this.$('payCardSection').hidden = method !== 'card';
+    this.$('payCashSection').hidden = method !== 'cash';
 
-    this.$('payCardSection').hidden = !isCard;
-    this.$('payCashSection').hidden = isCard;
-
-    this.$('payCardForm').hidden = wallet;
-    this.$('payWalletNote').hidden = !wallet;
-
-    this.$('payMethodCardLabel').classList.toggle(
-      'is-selected',
-      isCard
-    );
-
-    this.$('payMethodCashLabel').classList.toggle(
-      'is-selected',
-      !isCard
-    );
-
-    this.root.querySelectorAll<HTMLElement>(
-      '.pay-provider'
-    ).forEach(label => {
-      const radio = label.querySelector<HTMLInputElement>('input');
-
-      label.classList.toggle(
-        'is-selected',
-        !!radio?.checked
-      );
-    });
-
-    if (wallet) {
-      const name = this.PROVIDERS[this.state.provider];
-
-      this.$('payWalletText').textContent =
-        `${name} is not connected in this prototype. Continuing simulates a ${name} payment; no real account is contacted and no real charge is made.`;
-    }
-
-    this.$('payProviderTitle').textContent = wallet
-      ? this.PROVIDERS[this.state.provider] + ' Payment'
-      : 'Card Payment Details';
+    this.$('payMethodUpiLabel').classList.toggle('is-selected', method === 'upi');
+    this.$('payMethodCardLabel').classList.toggle('is-selected', method === 'card');
+    this.$('payMethodCashLabel').classList.toggle('is-selected', method === 'cash');
   }
 
-  private enterStep2(showClearedNote: boolean): void {
-    this.state.card = null;
+  private enterStep2(): void {
+    this.state.details = null;
 
     this.renderStep2Summary();
 
     this.clearErrors();
-    this.clearSensitive();
-
-    this.$('payCardClearedNote').hidden = !(
-      showClearedNote &&
-      this.state.method === 'card' &&
-      this.state.provider === 'card'
-    );
-
     this.applyMethodUI();
 
     this.goTo(2);
@@ -1725,41 +953,42 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
       }
     };
 
-    if (
-      this.state.method === 'card' &&
-      this.state.provider === 'card'
-    ) {
-      check(this.validateNumber(), 'cardNumber');
-      check(this.validateExpiry(), 'cardExpiry');
-      check(this.validateCvv(), 'cardCvv');
-      check(this.validateName(), 'cardName');
-      check(this.validateCountry(), 'cardCountry');
-      check(this.validateZip(), 'cardZip');
+    if (this.state.method === 'upi') {
+      check(this.validateUtr(), 'upiUtr');
+      check(this.validatePayer(), 'upiPayer');
 
       if (firstInvalid) {
         this.input(firstInvalid).focus();
         return;
       }
 
-      const digits = this.digitsOf(
-        this.input('cardNumber').value
-      );
-
-      this.state.card = {
-        brand: this.detectBrand(digits),
-        last4: digits.slice(-4),
-        decline: digits === '4000000000000002'
+      this.state.details = {
+        utr: this.digitsOf(this.input('upiUtr').value),
+        payerUpiId: this.input('upiPayer').value.trim() || undefined
       };
-    } else if (this.state.method === 'cash') {
+    } else if (this.state.method === 'card') {
+      check(this.validateCardType(), 'posCardType');
+      check(this.validateLast4(), 'posLast4');
+      check(this.validateApproval(), 'posApproval');
+
+      if (firstInvalid) {
+        this.$(firstInvalid).focus();
+        return;
+      }
+
+      this.state.details = {
+        cardType: this.select('posCardType').value,
+        last4: this.digitsOf(this.input('posLast4').value),
+        approvalCode: this.input('posApproval').value.trim().toUpperCase()
+      };
+    } else {
       if (!this.validateCash()) {
         this.input('cashConfirm').focus();
         return;
       }
 
       this.state.cashConfirmed = true;
-      this.state.card = null;
-    } else {
-      this.state.card = null;
+      this.state.details = null;
     }
 
     this.renderInvoice();
@@ -1780,27 +1009,29 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
   }
 
   private renderInvoice(): void {
-    const patient = this.state.patient!;
     const record = this.state.record!;
 
     this.$('invoiceRows').innerHTML =
       this.row('Invoice Reference', 'Assigned after successful payment') +
-      this.row('Patient Name', this.fullName(patient)) +
-      this.row('MRN', patient.mrn || '—') +
+      this.row('Patient Name', record.patientName) +
+      this.row('MRN', record.mrn || '—') +
       this.row('Consulting Doctor', record.doctor) +
       this.row('Visit / Service', record.description) +
-      this.row('Fee Type', record.feeType) +
+      this.row('Fee Type', record.feeType || '—') +
       this.row('Original Fee', this.money(record.amount)) +
-      this.row('Amount Due', this.money(record.amount)) +
+      (record.amountPaid > 0 ? this.row('Already Paid', this.money(record.amountPaid)) : '') +
+      this.row('Amount Due', this.money(record.balanceDue)) +
       this.row('Payment Method', this.methodLabel());
 
     this.$('invoiceTotal').textContent =
-      this.money(record.amount);
+      this.money(record.balanceDue);
 
     this.$('invoiceNote').textContent =
       this.state.method === 'cash'
-        ? 'Prototype: the cash hand-over was confirmed on the previous step. The record is marked Paid only after you choose Confirm Payment. No payment gateway is connected.'
-        : 'Prototype: this payment is simulated in your browser. No payment gateway is connected and no real charge is made. The record is marked Paid only after you choose Confirm Payment.';
+        ? 'The cash hand-over was confirmed on the previous step. The record is marked Paid only after you choose Confirm Payment.'
+        : this.state.method === 'upi'
+          ? 'Check that the UPI payment for the amount due has been received before confirming. The record is marked Paid only after you choose Confirm Payment.'
+          : 'Check that the POS terminal approved the charge for the amount due before confirming. The record is marked Paid only after you choose Confirm Payment.';
 
     const error = this.$('invoiceError');
 
@@ -1880,10 +1111,6 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
   }
 
   private goTo(step: number): void {
-    if (this.state.step === 2 && step !== 2) {
-      this.clearSensitive();
-    }
-
     this.state.step = step;
 
     this.root.querySelectorAll<HTMLElement>(
@@ -1957,9 +1184,9 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
 
     error.hidden = true;
 
-    const fresh = this.findRecord(this.state.record!.id);
+    const record = this.findRecord(this.state.record!.id);
 
-    if (!fresh || fresh.status !== 'Unpaid') {
+    if (!record || !this.isPayable(record)) {
       error.textContent =
         'This record is already marked Paid, so it cannot be charged again.';
 
@@ -1970,82 +1197,37 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
     this.setProcessing(true);
     this.announce('Processing payment');
 
-    this.processingTimer = setTimeout(() => {
-      this.finishPayment();
-    }, 1200);
+    this.store.dispatch(
+      PaymentActions.savePayment({ payload: this.buildSavePayload(record) })
+    );
   }
 
-  private simulateOutcome(): {
-    ok: boolean;
-    reason?: string;
-  } {
-    if (
-      this.state.method === 'card' &&
-      this.state.provider === 'card' &&
-      this.state.card?.decline
-    ) {
-      return {
-        ok: false,
-        reason: 'The simulated payment processor declined this card (prototype test decline). Wrong card number, expiry date, CVV, or name entered.'
-      };
-    }
+  /** The SavePayment body: the balance due, paid by the chosen method. */
+  private buildSavePayload(record: PaymentRecord): ISavePaymentRequest {
+    const details = this.state.details;
+    const method = this.state.method;
 
-    return { ok: true };
+    return {
+      paymentRecordId: Number(record.id),
+      amountPaid: record.balanceDue,
+      paymentMethod: method === 'upi' ? 'UPI' : method === 'card' ? 'Card' : 'Cash',
+      referenceNo:
+        method === 'upi' ? details?.utr ?? null
+          : method === 'card' ? details?.approvalCode ?? null
+            : null,
+      cardType: method === 'card' ? (details?.cardType as 'Debit' | 'Credit') ?? null : null,
+      cardLast4: method === 'card' ? details?.last4 ?? null : null,
+      payerUpiId: method === 'upi' ? details?.payerUpiId ?? null : null
+    };
   }
 
-  private finishPayment(): void {
-    const outcome = this.simulateOutcome();
-
-    const record = this.state.record!;
-    const method = this.methodLabel();
-
-    let finalOutcome: {
-      ok: boolean;
-      ref?: string;
-      reason?: string;
-    } = outcome;
-
-    if (outcome.ok) {
-      try {
-        const reference = this.nextReference();
-
-        const storedMethod =
-          this.state.method === 'card' &&
-            this.state.provider === 'card'
-            ? `Card Payment — ${this.state.card?.brand || 'Card'}`
-            : method;
-
-        const saved = this.markRecordPaid(record.id, {
-          transactionRef: reference,
-          paymentMethod: storedMethod,
-          paidAt: new Date().toISOString()
-        });
-
-        finalOutcome = {
-          ok: true,
-          ref: saved.transactionRef
-        };
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : '';
-
-        finalOutcome = {
-          ok: false,
-          reason: message === 'duplicate'
-            ? 'This record was already paid, so a second payment was not created.'
-            : 'The payment result could not be saved in this browser, so the record was not marked Paid.'
-        };
-      }
-    }
-
+  private finishPayment(outcome: Omit<PaymentResult, 'method'>): void {
     this.state.result = {
-      ok: finalOutcome.ok,
-      ref: finalOutcome.ref || '',
-      reason: finalOutcome.reason || '',
-      method
+      ...outcome,
+      method: this.methodLabel()
     };
 
-    this.state.card = null;
+    this.state.details = null;
     this.clearSensitive();
 
     this.state.processing = false;
@@ -2059,6 +1241,8 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
       '.pay-panel[data-panel="3"]'
     )?.setAttribute('aria-busy', 'false');
 
+    this.store.dispatch(PaymentActions.clearSavePaymentResult());
+
     this.showOutcome();
   }
 
@@ -2068,7 +1252,6 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
 
   private showOutcome(): void {
     const result = this.state.result!;
-    const patient = this.state.patient!;
     const record = this.state.record!;
 
     this.$('payResultSuccess').hidden = !result.ok;
@@ -2076,22 +1259,24 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
 
     if (result.ok) {
       this.$('successRows').innerHTML =
-        this.row('Transaction Reference #', result.ref || '') +
-        this.row('Patient Name', this.fullName(patient)) +
+        this.row('Receipt Number', result.ref || '') +
+        this.row('Patient Name', record.patientName) +
         this.row('Doctor Name', record.doctor) +
-        this.row(record.feeType + ' Fee', this.money(record.amount)) +
+        this.row(this.feeLabel(record), this.money(record.amount)) +
+        this.row('Amount Paid', this.money(result.amountPaid ?? record.balanceDue)) +
+        (result.balanceDue ? this.row('Balance Due', this.money(result.balanceDue)) : '') +
         this.row('Payment Method', result.method);
 
       this.$('successProto').textContent =
-        'Prototype: this reference was generated locally for demonstration. No real charge was made.';
+        'The payment is saved. Give the patient this receipt number.';
     } else {
       this.$('failReason').textContent =
         result.reason || 'Payment failed.';
 
       this.$('failRows').innerHTML =
-        this.row('Patient Name', this.fullName(patient)) +
+        this.row('Patient Name', record.patientName) +
         this.row('Doctor Name', record.doctor) +
-        this.row(record.feeType + ' Fee', this.money(record.amount)) +
+        this.row(this.feeLabel(record), this.money(record.amount)) +
         this.row('Payment Method', result.method);
     }
 
@@ -2099,7 +1284,7 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
 
     this.announce(
       result.ok
-        ? `Payment successful. Reference ${result.ref}`
+        ? `Payment successful. Receipt ${result.ref}`
         : `Payment failed. ${result.reason}`
     );
   }
@@ -2109,12 +1294,7 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
   // -------------------------------------------------------
 
   private hasWork(): boolean {
-    return !!(
-      this.state.patient ||
-      this.input('patientLastNameSearch').value.trim() ||
-      this.input('patientDobSearch').value ||
-      this.input('patientMobileSearch').value.trim()
-    );
+    return !!this.state.patient;
   }
 
   private openModal(): void {
@@ -2205,7 +1385,8 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
   private closeAfterSuccess(): void {
     this.state.record = null;
     this.state.result = null;
-    this.state.card = null;
+    this.state.details = null;
+    this.clearSensitive();
     this.state.cashConfirmed = false;
 
     this.input('cashConfirm').checked = false;
@@ -2215,7 +1396,7 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
 
   private closeAfterFailure(): void {
     this.state.result = null;
-    this.state.card = null;
+    this.state.details = null;
 
     this.goTo(1);
   }
@@ -2226,7 +1407,7 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
 
     this.input('cashConfirm').checked = false;
 
-    this.enterStep2(true);
+    this.enterStep2();
   }
 
   // -------------------------------------------------------
@@ -2269,7 +1450,7 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
       'click',
       (() => {
         if (!this.state.processing) {
-          this.enterStep2(true);
+          this.enterStep2();
         }
       }) as EventListener
     );
@@ -2361,7 +1542,7 @@ export class PaymentComponent implements AfterViewInit, OnDestroy, OnInit {
         }
 
         if (step === 2) {
-          this.enterStep2(true);
+          this.enterStep2();
         } else {
           this.goTo(step);
         }

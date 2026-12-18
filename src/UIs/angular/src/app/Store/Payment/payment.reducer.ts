@@ -47,5 +47,33 @@ export const paymentReducer = createReducer(
         paymentList: [],
         loading: false,
         error
+    })),
+
+    on(PaymentActions.savePayment, (state) => ({
+        ...state,
+        saving: true,
+        saveResult: null,
+        saveError: null
+    })),
+
+    on(PaymentActions.savePaymentSuccess, (state, { result }) => ({
+        ...state,
+        saving: false,
+        saveResult: result,
+        saveError: null
+    })),
+
+    on(PaymentActions.savePaymentFailure, (state, { error }) => ({
+        ...state,
+        saving: false,
+        saveResult: null,
+        saveError: error
+    })),
+
+    on(PaymentActions.clearSavePaymentResult, (state) => ({
+        ...state,
+        saving: false,
+        saveResult: null,
+        saveError: null
     }))
 );

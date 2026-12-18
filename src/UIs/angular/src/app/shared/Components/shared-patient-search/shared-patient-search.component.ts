@@ -106,6 +106,9 @@ export class SharedPatientSearchComponent {
       return;
     }
 
+    // A new search starts over: drop the current pick so the new results are listed.
+    this.clearSelection();
+
     this.searchRequested.emit(this.searchPayload);
   }
 
@@ -114,7 +117,17 @@ export class SharedPatientSearchComponent {
     this.dob = "";
     this.mobileNo = "";
     this.searchError = "";
+    this.clearSelection();
     this.clearRequested.emit();
+  }
+
+  /** Forgets the selected patient/profile and tells the page (switchProfile) so it clears its copy. */
+  private clearSelection(): void {
+    if (!this.hasSelection) return;
+
+    this.selectedPatient = null;
+    this.selectedProfile = null;
+    this.switchProfile.emit();
   }
 
   private todayIso(): string {

@@ -3,6 +3,7 @@ import { Actions, createEffect, ofType } from '@ngrx/effects';
 
 import {
     catchError,
+    exhaustMap,
     map,
     of,
     switchMap
@@ -64,6 +65,30 @@ export class PaymentEffects {
                                     error?.error?.message ||
                                     error?.message ||
                                     'Unable to get payment list.'
+                            })
+                        )
+                    )
+                )
+            )
+        )
+    );
+
+    // exhaustMap: a second click on Confirm Payment while saving is ignored.
+    savePayment$ = createEffect(() =>
+        this.actions$.pipe(
+            ofType(PaymentActions.savePayment),
+            exhaustMap(({ payload }) =>
+                this.paymentService.savePayment(payload).pipe(
+                    map((result) =>
+                        PaymentActions.savePaymentSuccess({ result })
+                    ),
+                    catchError((error) =>
+                        of(
+                            PaymentActions.savePaymentFailure({
+                                error:
+                                    error?.error?.statusMessage ||
+                                    error?.error?.message ||
+                                    'The payment could not be saved. Please try again.'
                             })
                         )
                     )

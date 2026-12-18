@@ -8,6 +8,7 @@ export const DoctorEndPoints = {
 export const PaymentEndPoints = {
   GET_PAYMENT_LIST_BY_PATIENT_ID: "Payment/GetPaymentRecordsByPatientId/{patientId}",
   GET_PAYMENT_GATEWAY_BY_ID: "Payment/GetPaymentRecordById/{paymentRecordId}",
+  SAVE_PAYMENT: "Payment/SavePayment",
 };
 
 export const DashboardEndPoints = {
