@@ -50,7 +50,6 @@ namespace Medicare.DAL.Persistence.Repositories
             try
             {
                 var param = new DynamicParameters();
-                // Names must match USP_CreateLabOrder's parameters.
                 param.Add("Doctor_ID", model.DoctorId);
                 param.Add("HospitalId", model.HospitalId);
                 param.Add("Patient_ID", model.PatientId);

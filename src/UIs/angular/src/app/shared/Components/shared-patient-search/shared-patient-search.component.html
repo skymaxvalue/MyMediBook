@@ -121,6 +121,11 @@
 
       <!-- Search results (always rendered; :empty hides it, aria-live announces changes) -->
       <div class="patient-search-results" aria-live="polite">
+        @if (loading === LoadStatus.Loading) {
+          <div class="patient-search-empty">
+            <span class="spinner-border spinner-border-sm text-primary me-2" aria-hidden="true"></span>Searching patients…
+          </div>
+        }
         @if (loading === LoadStatus.Loaded) {
           @for (patient of visiblePatients; track $index) {
             <div

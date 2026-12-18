@@ -5,6 +5,7 @@ import { map, Observable } from "rxjs";
 import { environment } from "../../../../environments/environment";
 import { PatientApiEndPoint, PaymentEndPoints } from "../../../utils/API/ApiEndPoints";
 import { ISearchPatientRequestModel, ISearchPatientResponseModel } from "../../Models/common/search-patient.model";
+import { ISavePaymentRequest, ISavePaymentResponse } from "../../Models/payment/payment.model";
 
 @Injectable({
     providedIn: "root"
@@ -38,6 +39,19 @@ export class PaymentService {
             )
             .pipe(
                 map((res) => res.data || [])
+            );
+    }
+
+    savePayment(
+        payload: ISavePaymentRequest
+    ): Observable<ISavePaymentResponse> {
+        return this.http
+            .post<{ data: ISavePaymentResponse }>(
+                `${this.apiUrl}${PaymentEndPoints.SAVE_PAYMENT}`,
+                payload
+            )
+            .pipe(
+                map((res) => res.data)
             );
     }
 }

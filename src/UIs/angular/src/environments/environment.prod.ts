@@ -3,7 +3,7 @@ export const environment = {
   OpenIdConnect: {
     Authority: "http://host.docker.internal:9000",
 
-    apiUrl: 'http://skymedibook.runasp.net/api/v1/',
+    apiUrl: 'https://skymedibook.runasp.net/api/v1/',
 
     localBaseURL: "https://localhost:44313/api/v1/",
     ClientId: "ClassifiedAds.Angular",

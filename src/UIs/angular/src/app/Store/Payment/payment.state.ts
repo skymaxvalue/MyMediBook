@@ -2,6 +2,7 @@ import {
     ISearchPatientRequestModel,
     ISearchPatientResponseModel
 } from 'src/app/core/Models/common/search-patient.model';
+import { ISavePaymentResponse } from 'src/app/core/Models/payment/payment.model';
 
 export interface PaymentState {
     patients: ISearchPatientResponseModel[];
@@ -9,6 +10,9 @@ export interface PaymentState {
     error: string | null;
     searchRequest: ISearchPatientRequestModel | null;
     paymentList: any[];
+    saving: boolean;
+    saveResult: ISavePaymentResponse | null;
+    saveError: string | null;
 }
 
 export const initialPaymentState: PaymentState = {
@@ -16,5 +20,8 @@ export const initialPaymentState: PaymentState = {
     loading: false,
     error: null,
     searchRequest: null,
-    paymentList: []
+    paymentList: [],
+    saving: false,
+    saveResult: null,
+    saveError: null
 };

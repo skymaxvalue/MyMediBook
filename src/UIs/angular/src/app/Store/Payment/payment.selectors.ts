@@ -27,3 +27,18 @@ export const selectPaymentList = createSelector(
     selectPaymentState,
     state => state.paymentList
 );
+
+export const selectPaymentSaving = createSelector(
+    selectPaymentState,
+    state => state.saving
+);
+
+export const selectSavePaymentResult = createSelector(
+    selectPaymentState,
+    state => state.saveResult
+);
+
+export const selectSavePaymentError = createSelector(
+    selectPaymentState,
+    state => state.saveError
+);
