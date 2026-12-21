@@ -18,7 +18,8 @@
     const read = (key, fallback) => {
         try {
             const value = JSON.parse(localStorage.getItem(key));
-            return Array.isArray(value) ? value : fallback;
+            const valid = Array.isArray(value) ? value.filter(x => x && x.id && x.name && (key !== USERS_KEY || (x.status && x.role))) : [];
+            return valid.length ? valid : fallback;
         } catch (error) { return fallback; }
     };
     const roles = () => read(ROLES_KEY, defaultRoles);

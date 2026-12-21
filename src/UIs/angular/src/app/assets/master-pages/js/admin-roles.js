@@ -2,7 +2,8 @@
     const directory = window.HHRolesDirectory;
     if (!directory) return;
     const adminRoles = window.HHAdminData ? window.HHAdminData.roles() : [];
-    const roles = directory.roles.map(role => ({ ...role, description: describe(role) }));
+    const customRoles = (() => { try { const value = JSON.parse(localStorage.getItem('hh.roles.access.custom.v1')); return Array.isArray(value) ? value : []; } catch (error) { return []; } })();
+    const roles = [...directory.roles, ...customRoles].map(role => ({ ...role, description: role.description || describe(role) }));
     const state = { query: '', category: 'All', selectedId: null };
     const drawerQuery = window.matchMedia('(max-width: 1279px)');
 
@@ -109,7 +110,7 @@
             <td data-label="Access Scope" class="col-scope">${escapeHtml(role.scope)}</td>
             <td data-label="Restrictions" class="col-restr">${escapeHtml(role.restrictions)}</td>
             <td data-label="Status">${statusBadge(role.status)}</td>
-            <td data-label="Actions" class="col-actions"><button class="row-action" type="button" data-view="${role.id}" aria-label="View ${escapeHtml(role.name)} role details">${icon('eye')}<span>View</span></button></td>
+            <td data-label="Actions" class="col-actions"><a class="row-action" href="admin-role-create.html?edit=${encodeURIComponent(role.id)}" aria-label="Edit ${escapeHtml(role.name)} role">${icon('settings')}<span>Edit</span></a></td>
         </tr>`).join('');
         countNode.textContent = `Showing ${visible.length} of ${roles.length} roles`;
         emptyState.hidden = visible.length > 0;
@@ -127,7 +128,7 @@
         <section class="rp-section">${icon('target')}<div><h4>Access Scope</h4><p>${escapeHtml(role.scope)}</p></div></section>
         <section class="rp-section rp-permitted">${icon('check-circle')}<div><h4>Permitted Activities</h4>${list(role.permitted, 'No permitted activities are defined in the source data.')}</div></section>
         <section class="rp-section rp-restricted">${icon('ban')}<div><h4>Restricted Activities</h4>${list(role.restricted, 'No restricted activities are defined in the source data.')}</div></section>
-        <section class="rp-section">${icon('scale')}<div><h4>Separation of Duties</h4><p>${role.separation ? escapeHtml(role.separation) : 'Not defined in the source data for this role.'}</p></div></section>`;
+        <section class="rp-section">${icon('scale')}<div><h4>Separation of Duties</h4><p>${role.separation ? escapeHtml(role.separation) : 'Not defined in the source data for this role.'}</p></div></section><div class="rp-edit-action"><a class="button-primary" href="admin-role-create.html?edit=${encodeURIComponent(role.id)}">Edit Role</a></div>`;
     }
 
     function openPanel(id) {
