@@ -32,9 +32,12 @@
         message.textContent = '';
         document.getElementById('editingUserId').value = user?.id || '';
         document.getElementById('userModalTitle').textContent = user ? 'Edit staff user' : 'Create staff user';
+<<<<<<< HEAD
         roleSelect.disabled = !!user;
         roleSelect.title = user ? 'Change roles in Roles & Access > Assign Access' : '';
         if (user && ![...roleSelect.options].some(o => o.value === user.role)) roleSelect.add(new Option(user.role, user.role));
+=======
+>>>>>>> 5ba21a24e38ed5e4ea175574a7f47744b54123be
         if (user) {
             document.getElementById('fullName').value = user.name;
             document.getElementById('employeeId').value = user.employeeId;
@@ -94,9 +97,12 @@
         };
         const duplicate = users.find(user => user.id !== editingId && (user.employeeId.toLowerCase() === record.employeeId.toLowerCase() || user.email.toLowerCase() === record.email.toLowerCase()));
         if (duplicate) { message.textContent = 'An account already uses this Employee ID or email address.'; return; }
+<<<<<<< HEAD
         const chosen = window.HHRbac.roles().find(r => r.name === record.role);
         if (!editingId && chosen?.licence && !window.confirm(`Have you verified this user's professional licence for the ${record.role} role?`)) { message.textContent = 'Not created. Licence verification is required for this role.'; return; }
         if (!editingId) window.HHRbac.log({ at: new Date().toISOString(), actor: 'Administrator', user: record.name, role: record.role, replaces: 'None', licenceAttested: !!chosen?.licence });
+=======
+>>>>>>> 5ba21a24e38ed5e4ea175574a7f47744b54123be
         if (editingId) {
             const index = users.findIndex(user => user.id === editingId);
             if (index >= 0) users[index] = record;
