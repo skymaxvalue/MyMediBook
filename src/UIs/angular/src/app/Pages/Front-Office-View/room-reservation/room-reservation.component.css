@@ -145,14 +145,6 @@
 
 .rs-section {
   margin-bottom: 26px;
-  padding: 18px 20px 20px;
-  background: #fff;
-  border: 1px solid #E0EAFB;
-  border-radius: 12px;
-}
-
-.rs-section > :last-child {
-  margin-bottom: 0;
 }
 
 .rs-section-header {
@@ -746,37 +738,70 @@
   color: #1E3A8A;
 }
 
-.amenity-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
+.included-amenity-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.amenity-chip {
+.included-amenity-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  background: #EEF4FF;
+  border: 1px solid #C9DAFA;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1E3A8A;
+}
+
+.notes-count {
+  text-align: right;
+  font-size: 13px;
+  color: #64748B;
+}
+
+/* Hospital-scoped additional room services list */
+.addl-svc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.addl-svc-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 46px;
-  padding: 0 14px;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
   background: #fff;
   border: 1px solid #D9E3F4;
   border-radius: 10px;
-  font-size: 14px;
-  color: #1E293B;
-  cursor: pointer;
   transition: .18s;
 }
 
-.amenity-chip:hover {
-  border-color: #9DB9F3;
+.addl-svc-row.selected {
+  background: #EEF4FF;
+  border-color: #2F6FED;
 }
 
-.amenity-chip input[type="checkbox"] {
+.addl-svc-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+}
+
+.addl-svc-check input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;
   width: 18px;
   height: 18px;
-  margin: 0;
+  margin: 2px 0 0;
   border: 1.5px solid #94A3B8;
   border-radius: 4px;
   background: #fff center / 12px no-repeat;
@@ -784,31 +809,82 @@
   flex-shrink: 0;
 }
 
-.amenity-chip input[type="checkbox"]:checked {
+.addl-svc-check input[type="checkbox"]:checked {
   background-color: #2F6FED;
   border-color: #2F6FED;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 }
 
-.amenity-chip:has(input:checked) {
-  background: #EEF4FF;
-  border-color: #C9DAFA;
-  color: #2F6FED;
-}
-
-.amenity-count {
-  grid-column: 4 / -1;
-  align-self: center;
-  text-align: right;
+.addl-svc-check strong {
+  display: block;
   font-size: 14px;
-  font-weight: 600;
-  color: #2F6FED;
+  font-weight: 700;
+  color: #183153;
 }
 
-.notes-count {
+.addl-svc-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2563EB;
+}
+
+.addl-svc-desc {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #64748B;
+}
+
+.addl-svc-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.addl-qty-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #344054;
+}
+
+.addl-qty-input {
+  width: 68px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid #BFD2F2;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  color: #183153;
+}
+
+.addl-line-total {
+  min-width: 78px;
   text-align: right;
   font-size: 13px;
-  color: #64748B;
+  font-weight: 700;
+  color: #183153;
+}
+
+.addl-remove-btn {
+  height: 32px;
+  padding: 0 12px;
+  background: #fff;
+  border: 1px solid #FCA5A5;
+  border-radius: 8px;
+  color: #DC2626;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.addl-remove-btn:hover {
+  background: #FEF2F2;
 }
 
 .diet-grid {
@@ -1216,8 +1292,7 @@
   .svc-grid-4,
   .svc-grid-3,
   .diet-grid,
-  .room-grid,
-  .amenity-grid {
+  .room-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 
@@ -1229,13 +1304,13 @@
     grid-template-columns: 1fr;
   }
 
-  .rv-list {
-    grid-template-columns: 120px 1fr;
+  .addl-svc-row {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
-  .amenity-count {
-    grid-column: 1 / -1;
-    text-align: left;
+  .rv-list {
+    grid-template-columns: 120px 1fr;
   }
 
   .rs-search-divider {
@@ -1258,10 +1333,6 @@
 
   .rs-stepper {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  .rs-section {
-    padding: 14px;
   }
 
   .rs-form-footer {
@@ -1290,4 +1361,32 @@
     opacity: 1;
     transform: translateY(0) scale(1);
   }
+}
+
+/* Keep all existing rules from room-reservation.component.css and add/update these blocks */
+.hk-dual-times {
+  margin-bottom: 0;
+  gap: 16px;
+}
+
+.hk-inline-error {
+  margin: -10px 0 16px;
+  padding: 10px 14px;
+  background: #FEF2F2;
+  border: 1px solid #FCA5A5;
+  border-radius: 8px;
+  color: #B91C1C;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rs-field select option[disabled] {
+  color: #94A3B8;
+}
+
+.included-amenity-badge {
+  background: #1e3a8a;
+  color: #ffffff;
+  border: 1px solid #1e3a8a;
+  font-weight: 600;
 }

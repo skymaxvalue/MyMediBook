@@ -1,5 +1,4 @@
 import { CommonModule } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import {
     AbstractControl,
@@ -9,21 +8,26 @@ import {
     ValidationErrors,
     Validators
 } from '@angular/forms';
-
 import {
     AuthenticatedActorContext,
     AvailableBedOption,
     AvailableRoomOption,
+    BillingItemizationSummary,
+    BillingUnitType,
+    CleaningFrequencyOption,
     CreateRoomReservationApiPayload,
+    HospitalAdditionalService,
     ReservationSelectableChip,
     ReservationSourceOption,
     ReservationSourceType,
     ReservationStatus,
+    RoomReservationAdditionalServiceLineItem,
     RoomReservationDraft,
     RoomReservationPatient,
     RoomTariffStaySegment,
     RoomTypeCardOption,
     RoomUnitOption,
+    ServiceCategory,
     SubmittedRoomReservationRecord
 } from '../../../core/Models/room-reservation/room-reservation.model';
 import { RoomReservationService } from '../../../core/Services/room-reservation/room-reservation.service';
@@ -36,23 +40,29 @@ import { RoomReservationService } from '../../../core/Services/room-reservation/
     styleUrl: './room-reservation.component.css'
 })
 export class RoomReservationComponent implements OnInit {
-    // =========================================================
-    // CONSTANTS
-    // =========================================================
-
     readonly totalSteps = 5;
 
-    readonly patientsStorageKey = 'roomReservationPatients_v1';
+    readonly patientsStorageKey = 'labServicePatients_v1';
     readonly draftStorageKey = 'roomReservationDraft_v1';
     readonly submittedStorageKey = 'roomReservationSubmitted_v1';
 
-    // =========================================================
-    // STATE
-    // =========================================================
+    readonly cleaningTimeSlots: string[] = [
+        'Early morning (6–8 AM)',
+        'Morning (8–11 AM)',
+        'Afternoon (1–4 PM)',
+        'Evening (5–7 PM)'
+    ];
+
+    readonly cleaningFrequencyOptions: CleaningFrequencyOption[] = [
+        'Once daily',
+        'Twice daily',
+        'On request'
+    ];
 
     currentStep = 1;
     isSubmitting = false;
     validationMessage = '';
+    housekeepingValidationMessage = '';
     submissionNotice = '';
 
     actorContext: AuthenticatedActorContext = {
@@ -63,26 +73,15 @@ export class RoomReservationComponent implements OnInit {
 
     requestReferenceCode = '';
 
-    // =========================================================
-    // PATIENT
-    // =========================================================
-
     selectedPatient: RoomReservationPatient | null = null;
     patients: RoomReservationPatient[] = [];
     filteredPatients: RoomReservationPatient[] = [];
     showPatientResults = false;
 
-    // =========================================================
-    // ROOMS, UNITS & BEDS
-    // =========================================================
-
     roomUnits: RoomUnitOption[] = [];
     availableRooms: AvailableRoomOption[] = [];
     availableBeds: AvailableBedOption[] = [];
-
-    // =========================================================
-    // MODALS
-    // =========================================================
+    hospitalAdditionalServices: HospitalAdditionalService[] = [];
 
     showDraftModal = false;
     showSubmitModal = false;
@@ -92,17 +91,10 @@ export class RoomReservationComponent implements OnInit {
     submittedStatusLabel = 'Reserved';
     submittedRoomBedSummary = '';
     submittedTariffSummary = '';
-
-    // =========================================================
-    // FORMS
-    // =========================================================
+    submittedAdditionalServicesCount = 0;
 
     patientSearchForm!: FormGroup;
     roomReservationForm!: FormGroup;
-
-    // =========================================================
-    // SOURCE TYPES (ALIGNED WITH CK_RoomReservation_SourceType 1..5)
-    // =========================================================
 
     readonly reservationSources: ReservationSourceOption[] = [
         {
@@ -127,7 +119,8 @@ export class RoomReservationComponent implements OnInit {
             sourceIdLabel: 'Intra-Hospital Admission ID *',
             requiresSourceId: true,
             initialStatus: 1,
-            description: 'Same-hospital ward/room transfer only. Cross-hospital transfers must be processed as a discharge.'
+            description:
+                'Same-hospital ward/room transfer only. Cross-hospital transfers must be processed as a discharge.'
         },
         {
             value: 4,
@@ -143,13 +136,10 @@ export class RoomReservationComponent implements OnInit {
             sourceIdLabel: 'Source ID (Not Applicable)',
             requiresSourceId: false,
             initialStatus: 0,
-            description: 'Manual planning hold (SourceId = NULL, initial Status = 0) without locking physical bed availability.'
+            description:
+                'Manual planning hold (SourceId = NULL, initial Status = 0) without locking physical bed availability.'
         }
     ];
-
-    // =========================================================
-    // ROOM TYPES (ALIGNED WITH APPROVED 2000 / 3000 / 4000 TIERS)
-    // =========================================================
 
     readonly roomTypes: RoomTypeCardOption[] = [
         {
@@ -186,61 +176,6 @@ export class RoomReservationComponent implements OnInit {
         }
     ];
 
-    // =========================================================
-    // AMENITIES
-    // =========================================================
-
-    readonly amenities: ReservationSelectableChip[] = [
-        {
-            label: 'Wi-Fi access',
-            value: 'Wi-Fi',
-            image: '/assets/images/front-office/images/ic-wifi.png',
-            data_Ic: 'wifi'
-        },
-        {
-            label: 'Television',
-            value: 'TV',
-            image: '/assets/images/front-office/images/ic-tv.png',
-            data_Ic: 'tv'
-        },
-        {
-            label: 'Mini refrigerator',
-            value: 'Refrigerator',
-            image: '/assets/images/front-office/images/ic-fridge.png',
-            data_Ic: 'fridge'
-        },
-        {
-            label: 'Recliner chair',
-            value: 'Recliner',
-            image: '/assets/images/front-office/images/ic-chair.png',
-            data_Ic: 'chair'
-        },
-        {
-            label: 'Telephone',
-            value: 'Telephone',
-            image: '/assets/images/front-office/images/ic-phone.png',
-            data_Ic: 'phone'
-        },
-        {
-            label: 'Bedside lamp',
-            value: 'Bedside Lamp',
-            image: '/assets/images/front-office/images/ic-lamp.png',
-            data_Ic: 'lamp'
-        },
-        {
-            label: 'Visitor chair',
-            value: 'Visitor Chair',
-            image: '/assets/images/front-office/images/ic-chair.png',
-            data_Ic: 'chair'
-        },
-        {
-            label: 'Extra storage',
-            value: 'Extra Storage',
-            image: '/assets/images/front-office/images/ic-plug.png',
-            data_Ic: 'plug'
-        }
-    ];
-
     private readonly roomAmenityMap: Record<string, string[]> = {
         'General Ward': ['Wi-Fi', 'TV'],
         'Semi-Private': ['Wi-Fi', 'TV', 'Recliner'],
@@ -248,173 +183,47 @@ export class RoomReservationComponent implements OnInit {
         Suite: ['Wi-Fi', 'TV', 'Refrigerator', 'Recliner', 'Telephone', 'Bedside Lamp']
     };
 
-    // =========================================================
-    // DIETARY OPTIONS
-    // =========================================================
+    private readonly includedAmenityToServiceCodes: Record<string, string[]> = {
+        TV: ['ADDL-TV'],
+        'Wi-Fi': ['ADDL-WIFI'],
+        Recliner: ['ADDL-ATT-BED']
+    };
 
     readonly dietaryOptions: ReservationSelectableChip[] = [
-        {
-            label: 'Low Sodium',
-            value: 'Low Sodium',
-            image: '/assets/images/front-office/images/ic-salt.png',
-            data_Ic: 'salt'
-        },
-        {
-            label: 'Diabetic',
-            value: 'Diabetic',
-            image: '/assets/images/front-office/images/ic-drop.png',
-            data_Ic: 'drop'
-        },
-        {
-            label: 'Halal',
-            value: 'Halal',
-            image: '/assets/images/front-office/images/ic-moon.png',
-            data_Ic: 'moon'
-        },
-        {
-            label: 'Vegetarian',
-            value: 'Vegetarian',
-            image: '/assets/images/front-office/images/ic-leaf.png',
-            data_Ic: 'leaf'
-        },
-        {
-            label: 'Gluten Free',
-            value: 'Gluten Free',
-            image: '/assets/images/front-office/images/ic-wheat.png',
-            data_Ic: 'wheat'
-        },
-        {
-            label: 'NPO (Nil per os)',
-            value: 'NPO',
-            image: '/assets/images/front-office/images/ic-npo.png',
-            data_Ic: 'npo'
-        },
-        {
-            label: 'Renal Diet',
-            value: 'Renal diet',
-            image: '/assets/images/front-office/images/ic-kidney.png',
-            data_Ic: 'kidney'
-        },
-        {
-            label: 'Heart healthy',
-            value: 'Heart healthy',
-            image: '/assets/images/front-office/images/ic-heart.png',
-            data_Ic: 'heart'
-        }
+        { label: 'Low Sodium', value: 'Low Sodium', image: '/assets/images/front-office/images/ic-salt.png', data_Ic: 'salt' },
+        { label: 'Diabetic', value: 'Diabetic', image: '/assets/images/front-office/images/ic-drop.png', data_Ic: 'drop' },
+        { label: 'Halal', value: 'Halal', image: '/assets/images/front-office/images/ic-moon.png', data_Ic: 'moon' },
+        { label: 'Vegetarian', value: 'Vegetarian', image: '/assets/images/front-office/images/ic-leaf.png', data_Ic: 'leaf' },
+        { label: 'Gluten Free', value: 'Gluten Free', image: '/assets/images/front-office/images/ic-wheat.png', data_Ic: 'wheat' },
+        { label: 'NPO (Nil per os)', value: 'NPO', image: '/assets/images/front-office/images/ic-npo.png', data_Ic: 'npo' },
+        { label: 'Renal Diet', value: 'Renal diet', image: '/assets/images/front-office/images/ic-kidney.png', data_Ic: 'kidney' },
+        { label: 'Heart healthy', value: 'Heart healthy', image: '/assets/images/front-office/images/ic-heart.png', data_Ic: 'heart' }
     ];
 
-    // =========================================================
-    // CLINICAL & HOSPITALITY SERVICES
-    // =========================================================
-
     readonly clinicalServices: ReservationSelectableChip[] = [
-        {
-            value: 'IV check',
-            label: 'IV check',
-            image: '/assets/images/front-office/images/ic-iv.png',
-            data_Ic: 'iv'
-        },
-        {
-            value: 'Vital signs',
-            label: 'Vital signs',
-            image: '/assets/images/front-office/images/ic-pulse.png',
-            data_Ic: 'pulse'
-        },
-        {
-            value: 'Medication assistance',
-            label: 'Medication assistance',
-            image: '/assets/images/front-office/images/ic-pill.png',
-            data_Ic: 'pill'
-        },
-        {
-            value: 'Mobility assistance',
-            label: 'Mobility assistance',
-            image: '/assets/images/front-office/images/ic-access.png',
-            data_Ic: 'access'
-        },
-        {
-            value: 'Wound care',
-            label: 'Wound care',
-            image: '/assets/images/front-office/images/ic-bandage.png',
-            data_Ic: 'bandage'
-        },
-        {
-            value: 'Respiratory therapy',
-            label: 'Respiratory therapy',
-            image: '/assets/images/front-office/images/ic-lungs.png',
-            data_Ic: 'lungs'
-        },
-        {
-            value: 'Other',
-            label: 'Other (specify)',
-            image: '/assets/images/front-office/images/ic-file.png',
-            data_Ic: 'file'
-        }
+        { value: 'IV check', label: 'IV check', image: '/assets/images/front-office/images/ic-iv.png', data_Ic: 'iv' },
+        { value: 'Vital signs', label: 'Vital signs', image: '/assets/images/front-office/images/ic-pulse.png', data_Ic: 'pulse' },
+        { value: 'Medication assistance', label: 'Medication assistance', image: '/assets/images/front-office/images/ic-pill.png', data_Ic: 'pill' },
+        { value: 'Mobility assistance', label: 'Mobility assistance', image: '/assets/images/front-office/images/ic-access.png', data_Ic: 'access' },
+        { value: 'Wound care', label: 'Wound care', image: '/assets/images/front-office/images/ic-bandage.png', data_Ic: 'bandage' },
+        { value: 'Respiratory therapy', label: 'Respiratory therapy', image: '/assets/images/front-office/images/ic-lungs.png', data_Ic: 'lungs' },
+        { value: 'Other', label: 'Other (specify)', image: '/assets/images/front-office/images/ic-file.png', data_Ic: 'file' }
     ];
 
     readonly hospitalityServices: ReservationSelectableChip[] = [
-        {
-            value: 'Linen change',
-            label: 'Linen Change',
-            image: '/assets/images/front-office/images/ic-layers.png',
-            data_Ic: 'layers'
-        },
-        {
-            value: 'Bathing Assistance',
-            label: 'Bathing Assistance',
-            image: '/assets/images/front-office/images/ic-shower.png',
-            data_Ic: 'shower'
-        },
-        {
-            value: 'Entertainment',
-            label: 'Entertainment',
-            image: '/assets/images/front-office/images/ic-monitor.png',
-            data_Ic: 'monitor'
-        },
-        {
-            value: 'Chaplain visit',
-            label: 'Chaplain Visit',
-            image: '/assets/images/front-office/images/ic-cross.png',
-            data_Ic: 'cross'
-        },
-        {
-            value: 'Newspaper delivery',
-            label: 'Newspaper Delivery',
-            image: '/assets/images/front-office/images/ic-news.png',
-            data_Ic: 'news'
-        },
-        {
-            value: 'Family lounge access',
-            label: 'Family Lounge Access',
-            image: '/assets/images/front-office/images/ic-users.png',
-            data_Ic: 'users'
-        }
+        { value: 'Linen change', label: 'Linen Change', image: '/assets/images/front-office/images/ic-layers.png', data_Ic: 'layers' },
+        { value: 'Bathing Assistance', label: 'Bathing Assistance', image: '/assets/images/front-office/images/ic-shower.png', data_Ic: 'shower' },
+        { value: 'Entertainment', label: 'Entertainment', image: '/assets/images/front-office/images/ic-monitor.png', data_Ic: 'monitor' },
+        { value: 'Chaplain visit', label: 'Chaplain Visit', image: '/assets/images/front-office/images/ic-cross.png', data_Ic: 'cross' },
+        { value: 'Newspaper delivery', label: 'Newspaper Delivery', image: '/assets/images/front-office/images/ic-news.png', data_Ic: 'news' },
+        { value: 'Family lounge access', label: 'Family Lounge Access', image: '/assets/images/front-office/images/ic-users.png', data_Ic: 'users' }
     ];
 
     readonly priorityLevels: ReservationSelectableChip[] = [
-        {
-            value: 'Routine',
-            label: 'Routine',
-            image: '/assets/images/front-office/images/ic-clock.png',
-            data_Ic: 'clock'
-        },
-        {
-            value: 'Urgent',
-            label: 'Urgent',
-            image: '/assets/images/front-office/images/ic-warn.png',
-            data_Ic: 'warn'
-        },
-        {
-            value: 'Immediate',
-            label: 'Immediate',
-            image: '/assets/images/front-office/images/ic-siren.png',
-            data_Ic: 'siren'
-        }
+        { value: 'Routine', label: 'Routine', image: '/assets/images/front-office/images/ic-clock.png', data_Ic: 'clock' },
+        { value: 'Urgent', label: 'Urgent', image: '/assets/images/front-office/images/ic-warn.png', data_Ic: 'warn' },
+        { value: 'Immediate', label: 'Immediate', image: '/assets/images/front-office/images/ic-siren.png', data_Ic: 'siren' }
     ];
-
-    // =========================================================
-    // CONSTRUCTOR & LIFECYCLE
-    // =========================================================
 
     constructor(
         private fb: FormBuilder,
@@ -429,13 +238,10 @@ export class RoomReservationComponent implements OnInit {
         this.loadPatients();
         this.applyRoomDefaults('General Ward');
         this.loadRoomInventory();
+        this.loadAdditionalServicesCatalog();
         this.loadDraft();
         this.goToStep(1);
     }
-
-    // =========================================================
-    // FORM INITIALIZATION & SOURCE-TYPE RULES
-    // =========================================================
 
     private initializeForms(): void {
         this.patientSearchForm = this.fb.group({
@@ -464,9 +270,11 @@ export class RoomReservationComponent implements OnInit {
             roomId: [null, Validators.required],
             bedId: [null, Validators.required],
             amenities: [[]],
+            additionalServices: [[] as RoomReservationAdditionalServiceLineItem[]],
 
+            cleaningFrequency: ['Once daily' as CleaningFrequencyOption],
             cleaningTime: ['Early morning (6–8 AM)'],
-            cleaningFrequency: ['Once daily'],
+            cleaningTimeSecondary: [''],
             housekeepingNotes: [''],
 
             dietaryPreferences: [[]],
@@ -498,6 +306,7 @@ export class RoomReservationComponent implements OnInit {
         });
 
         this.syncSourceIdValidators(4);
+        this.syncHousekeepingControls('Once daily');
     }
 
     private positiveIntegerValidator(control: AbstractControl): ValidationErrors | null {
@@ -517,7 +326,6 @@ export class RoomReservationComponent implements OnInit {
         const sourceType = Number(
             this.roomReservationForm.get('sourceType')?.value ?? 4
         ) as ReservationSourceType;
-
         this.syncSourceIdValidators(sourceType);
     }
 
@@ -533,94 +341,218 @@ export class RoomReservationComponent implements OnInit {
             sourceIdControl.clearValidators();
         } else {
             sourceIdControl.enable({ emitEvent: false });
-            sourceIdControl.setValidators([
-                Validators.required,
-                this.positiveIntegerValidator
-            ]);
+            sourceIdControl.setValidators([Validators.required, this.positiveIntegerValidator]);
         }
         sourceIdControl.updateValueAndValidity({ emitEvent: false });
     }
-
-    // =========================================================
-    // COMPUTED SOURCE, ROOM, BED & TARIFF GETTERS
-    // =========================================================
 
     get selectedSourceOption(): ReservationSourceOption {
         const currentVal = Number(
             this.roomReservationForm?.get('sourceType')?.value ?? 4
         ) as ReservationSourceType;
-
         return (
             this.reservationSources.find(src => src.value === currentVal) ||
             this.reservationSources[3]
         );
     }
 
-    get filteredRoomsForSelection(): AvailableRoomOption[] {
+    get roomsForSelectedType(): AvailableRoomOption[] {
         const selectedType = String(
             this.roomReservationForm?.get('roomType')?.value || ''
         ).toLowerCase();
-        const selectedUnitId = this.roomReservationForm?.get('roomUnitId')?.value;
-
-        const sameType = this.availableRooms.filter(
-            room => !selectedType || room.roomTypeName.toLowerCase() === selectedType
+        return this.availableRooms.filter(
+            room =>
+                room.isActive &&
+                !String(room.roomNumber || '').trim().toUpperCase().startsWith('DEMO-') &&
+                (!selectedType || room.roomTypeName.toLowerCase() === selectedType)
         );
-        const sameTypeAndUnit = sameType.filter(
-            room => !selectedUnitId || room.roomUnitId === Number(selectedUnitId)
-        );
+    }
 
-        // Never fall back to rooms of another type: the selected room type
-        // drives the tariff and roomTypeId sent to the backend.
-        return sameTypeAndUnit.length ? sameTypeAndUnit : sameType;
+    get filteredRoomsForSelection(): AvailableRoomOption[] {
+        const selectedUnitId = Number(this.roomReservationForm?.get('roomUnitId')?.value || 0);
+        const typeRooms = this.roomsForSelectedType;
+        if (!selectedUnitId) {
+            return typeRooms;
+        }
+        const unitRooms = typeRooms.filter(room => Number(room.roomUnitId) === selectedUnitId);
+        return unitRooms.length > 0 ? unitRooms : typeRooms;
+    }
+
+    private getLocallyReservedBedIds(): Set<number> {
+        const reservedBedIds = new Set<number>();
+        if (typeof window === 'undefined') {
+            return reservedBedIds;
+        }
+
+        try {
+            const raw = localStorage.getItem(this.submittedStorageKey);
+            if (!raw) {
+                return reservedBedIds;
+            }
+
+            const records = JSON.parse(raw) as SubmittedRoomReservationRecord[];
+            const activeHospitalId = Number(this.actorContext?.hospitalId ?? 0);
+
+            for (const rec of records ?? []) {
+                if (!rec || Number(rec.status) !== 1) {
+                    continue;
+                }
+
+                const recHospitalId = Number(rec.hospitalId ?? 0);
+                if (activeHospitalId > 0 && recHospitalId > 0 && recHospitalId !== activeHospitalId) {
+                    continue;
+                }
+
+                const bedId = Number(rec.room?.bedId ?? 0);
+                if (bedId > 0) {
+                    reservedBedIds.add(bedId);
+                }
+            }
+        } catch {
+            // Ignore malformed local storage records
+        }
+
+        return reservedBedIds;
     }
 
     get filteredBedsForSelectedRoom(): AvailableBedOption[] {
-        const selectedRoomId = Number(
-            this.roomReservationForm?.get('roomId')?.value || 0
-        );
-
+        const selectedRoomId = Number(this.roomReservationForm?.get('roomId')?.value || 0);
         if (!selectedRoomId) {
             return [];
         }
+
+        const locallyReservedBedIds = this.getLocallyReservedBedIds();
 
         return this.availableBeds.filter(
             bed =>
                 bed.roomId === selectedRoomId &&
                 bed.isActive &&
-                bed.status.trim().toLowerCase() === 'available' &&
+                bed.status === 'Available' &&
                 bed.maintenanceStatus === 0 &&
                 bed.cleaningStatus === 0 &&
-                bed.reservedForAdmissionId === null
+                bed.reservedForAdmissionId === null &&
+                !locallyReservedBedIds.has(Number(bed.bedId))
         );
     }
 
     get selectedRoom(): AvailableRoomOption | null {
         const roomId = Number(this.roomReservationForm?.get('roomId')?.value || 0);
-        return this.availableRooms.find(r => r.roomId === roomId) || null;
+        if (!roomId) {
+            return null;
+        }
+        return this.roomsForSelectedType.find(r => r.roomId === roomId) || null;
     }
 
     get selectedBed(): AvailableBedOption | null {
         const bedId = Number(this.roomReservationForm?.get('bedId')?.value || 0);
-        return this.availableBeds.find(b => b.bedId === bedId) || null;
+        if (!bedId) {
+            return null;
+        }
+        return this.filteredBedsForSelectedRoom.find(b => b.bedId === bedId) || null;
+    }
+
+    get wardUnitOptionsForSelect(): RoomUnitOption[] {
+        const typeRooms = this.roomsForSelectedType;
+        const availableUnitIds = new Set(
+            typeRooms
+                .map(r => Number(r.roomUnitId || 0))
+                .filter(id => id > 0)
+        );
+
+        const filteredUnits =
+            availableUnitIds.size > 0
+                ? this.roomUnits.filter(u => availableUnitIds.has(Number(u.roomUnitId)))
+                : this.roomUnits;
+
+        const roomUnitId = Number(this.selectedRoom?.roomUnitId || 0);
+        if (
+            roomUnitId > 0 &&
+            !filteredUnits.some(u => Number(u.roomUnitId) === roomUnitId)
+        ) {
+            return [
+                ...filteredUnits,
+                {
+                    roomUnitId,
+                    hospitalId: this.selectedRoom?.hospitalId ?? this.actorContext.hospitalId ?? 1,
+                    departmentId: this.selectedRoom?.departmentId ?? (roomUnitId === 5 ? 2 : 25),
+                    unitCode:
+                        this.selectedRoom?.unitCode ||
+                        (roomUnitId === 5 ? 'CARDIOLOGY-UNIT' : 'GENERAL-WARD'),
+                    unitName: this.selectedRoom?.wardName || 'Assigned Ward Unit',
+                    wardCategory: roomUnitId === 5 ? 2 : 1,
+                    isActive: true
+                }
+            ];
+        }
+        return filteredUnits;
     }
 
     get selectedRoomUnit(): RoomUnitOption | null {
         const unitId = Number(
-            this.roomReservationForm?.get('roomUnitId')?.value ||
-            this.selectedRoom?.roomUnitId ||
+            this.roomReservationForm?.get('roomUnitId')?.value ??
+            this.selectedRoom?.roomUnitId ??
             0
         );
-        return this.roomUnits.find(u => u.roomUnitId === unitId) || null;
+        if (!unitId) {
+            return null;
+        }
+        return this.wardUnitOptionsForSelect.find(u => Number(u.roomUnitId) === unitId) || null;
+    }
+
+    get wardFloorDisplay(): string {
+        if (!this.selectedRoom) {
+            return '—';
+        }
+        return `${this.selectedRoom.wardName} · ${this.selectedRoom.floor}`;
     }
 
     get effectiveRoomTariff(): number {
-        if (this.selectedRoom && this.selectedRoom.roomRate > 0) {
+        if (!this.selectedRoom) {
+            return 0;
+        }
+        if (this.selectedRoom.roomRate > 0) {
             return this.selectedRoom.roomRate;
         }
-        const roomType = String(
-            this.roomReservationForm?.get('roomType')?.value || 'General Ward'
+        return this.roomReservationService.resolveDefaultTariffByRoomType(
+            this.selectedRoom.roomTypeName
         );
-        return this.roomReservationService.resolveDefaultTariffByRoomType(roomType);
+    }
+
+    get includedTierAmenities(): string[] {
+        const activeTier = String(
+            this.selectedRoom?.roomTypeName ||
+            this.roomReservationForm?.get('roomType')?.value ||
+            'General Ward'
+        );
+        return this.roomAmenityMap[activeTier] || this.roomAmenityMap['General Ward'];
+    }
+
+    get excludedTierServiceCodes(): Set<string> {
+        const excluded = new Set<string>();
+        for (const amenity of this.includedTierAmenities) {
+            const codes = this.includedAmenityToServiceCodes[amenity] || [];
+            for (const code of codes) {
+                excluded.add(code.toUpperCase());
+            }
+        }
+        return excluded;
+    }
+
+    get selectedAdditionalServices(): RoomReservationAdditionalServiceLineItem[] {
+        return this.roomReservationForm?.get('additionalServices')?.value || [];
+    }
+
+    get additionalServicesSubtotal(): number {
+        return Number(
+            this.selectedAdditionalServices
+                .reduce((sum, item) => sum + Number(item.lineTotal || 0), 0)
+                .toFixed(2)
+        );
+    }
+
+    get cleaningFrequency(): CleaningFrequencyOption {
+        return (this.roomReservationForm?.get('cleaningFrequency')?.value ||
+            'Once daily') as CleaningFrequencyOption;
     }
 
     get selectedDietaryPreferences(): string[] {
@@ -635,28 +567,301 @@ export class RoomReservationComponent implements OnInit {
         return this.roomReservationForm?.get('hospitalityServices')?.value || [];
     }
 
+    getAdditionalServicesByCategory(category: ServiceCategory): HospitalAdditionalService[] {
+        const excludedCodes = this.excludedTierServiceCodes;
+        return this.hospitalAdditionalServices.filter(
+            svc =>
+                svc.isActive &&
+                svc.serviceCategory === category &&
+                !excludedCodes.has(String(svc.serviceCode || '').trim().toUpperCase())
+        );
+    }
+
+    formatBillingUnitLabel(unitType: BillingUnitType): string {
+        switch (unitType) {
+            case 'PER_DAY':
+                return 'Per Day';
+            case 'PER_MEAL':
+                return 'Per Meal';
+            case 'PER_SHIFT':
+                return 'Per Shift';
+            case 'PER_STAY':
+                return 'Per Stay';
+            case 'PER_SERVICE':
+            default:
+                return 'Per Service';
+        }
+    }
+
     // =========================================================
-    // ROOM & BED INVENTORY LOADING
+    // HOUSEKEEPING SCHEDULE
+    // =========================================================
+
+    onCleaningFrequencyChange(): void {
+        this.syncHousekeepingControls(this.cleaningFrequency);
+        this.validateHousekeepingSchedule();
+    }
+
+    onCleaningTimeChange(): void {
+        this.validateHousekeepingSchedule();
+    }
+
+    private syncHousekeepingControls(frequency: CleaningFrequencyOption): void {
+        const primaryCtrl = this.roomReservationForm.get('cleaningTime');
+        const secondaryCtrl = this.roomReservationForm.get('cleaningTimeSecondary');
+        if (!primaryCtrl || !secondaryCtrl) {
+            return;
+        }
+
+        if (frequency === 'On request') {
+            primaryCtrl.setValue('', { emitEvent: false });
+            secondaryCtrl.setValue('', { emitEvent: false });
+            primaryCtrl.disable({ emitEvent: false });
+            secondaryCtrl.disable({ emitEvent: false });
+            return;
+        }
+
+        primaryCtrl.enable({ emitEvent: false });
+        if (!primaryCtrl.value) {
+            primaryCtrl.setValue(this.cleaningTimeSlots[0], { emitEvent: false });
+        }
+
+        if (frequency === 'Twice daily') {
+            secondaryCtrl.enable({ emitEvent: false });
+            if (!secondaryCtrl.value || secondaryCtrl.value === primaryCtrl.value) {
+                const distinctSlot =
+                    this.cleaningTimeSlots.find(slot => slot !== primaryCtrl.value) ||
+                    this.cleaningTimeSlots[1];
+                secondaryCtrl.setValue(distinctSlot, { emitEvent: false });
+            }
+        } else {
+            secondaryCtrl.setValue('', { emitEvent: false });
+            secondaryCtrl.disable({ emitEvent: false });
+        }
+    }
+
+    validateHousekeepingSchedule(): boolean {
+        this.housekeepingValidationMessage = '';
+        const frequency = this.cleaningFrequency;
+
+        if (frequency === 'On request') {
+            return true;
+        }
+
+        const first = String(this.roomReservationForm.get('cleaningTime')?.value || '').trim();
+        if (!first) {
+            this.housekeepingValidationMessage = 'Please select a preferred cleaning time.';
+            return false;
+        }
+
+        if (frequency === 'Twice daily') {
+            const second = String(
+                this.roomReservationForm.get('cleaningTimeSecondary')?.value || ''
+            ).trim();
+            if (!second) {
+                this.housekeepingValidationMessage = 'Please select a second cleaning time.';
+                return false;
+            }
+            if (first === second) {
+                this.housekeepingValidationMessage =
+                    'First and second cleaning times must be different for Twice daily housekeeping.';
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // =========================================================
+    // ADDITIONAL SERVICES
+    // =========================================================
+
+    private loadAdditionalServicesCatalog(): void {
+        this.roomReservationService
+            .getHospitalAdditionalServices(this.actorContext.hospitalId, null, false)
+            .subscribe(items => {
+                this.hospitalAdditionalServices = items;
+                this.pruneAndRefreshAdditionalServices();
+            });
+    }
+
+    private resetSelectedAdditionalServices(): void {
+        this.roomReservationForm.get('additionalServices')?.setValue([], { emitEvent: false });
+    }
+
+    private pruneAndRefreshAdditionalServices(): void {
+        const control = this.roomReservationForm?.get('additionalServices');
+        if (!control) {
+            return;
+        }
+
+        const excludedCodes = this.excludedTierServiceCodes;
+        const catalogMap = new Map<number, HospitalAdditionalService>(
+            this.hospitalAdditionalServices.map(s => [s.additionalServiceId, s])
+        );
+
+        const current: RoomReservationAdditionalServiceLineItem[] = control.value || [];
+        if (!current.length) {
+            return;
+        }
+
+        const nextItems: RoomReservationAdditionalServiceLineItem[] = [];
+        for (const line of current) {
+            const normalizedCode = String(line.serviceCode || '').trim().toUpperCase();
+            if (excludedCodes.has(normalizedCode)) {
+                continue;
+            }
+
+            const master = catalogMap.get(line.additionalServiceId);
+            if (this.hospitalAdditionalServices.length > 0 && !master) {
+                continue;
+            }
+
+            const quantity = Math.max(1, Number(line.quantity || 1));
+            const unitPriceSnapshot = master
+                ? Number(master.unitPrice ?? 0)
+                : Number(line.unitPriceSnapshot ?? 0);
+
+            nextItems.push({
+                additionalServiceId: line.additionalServiceId,
+                hospitalId: master ? master.hospitalId : line.hospitalId,
+                serviceCode: master ? master.serviceCode : line.serviceCode,
+                serviceName: master ? master.serviceName : line.serviceName,
+                serviceCategory: master ? master.serviceCategory : line.serviceCategory,
+                billingUnitType: master ? master.billingUnitType : line.billingUnitType,
+                quantity,
+                unitPriceSnapshot,
+                lineTotal: Number((quantity * unitPriceSnapshot).toFixed(2)),
+                notes: line.notes ?? null
+            });
+        }
+
+        control.setValue(nextItems, { emitEvent: false });
+    }
+
+    getAdditionalServiceLineItem(
+        additionalServiceId: number
+    ): RoomReservationAdditionalServiceLineItem | undefined {
+        return this.selectedAdditionalServices.find(
+            item => item.additionalServiceId === additionalServiceId
+        );
+    }
+
+    isAdditionalServiceSelected(additionalServiceId: number): boolean {
+        return !!this.getAdditionalServiceLineItem(additionalServiceId);
+    }
+
+    toggleAdditionalService(service: HospitalAdditionalService): void {
+        const normalizedCode = String(service.serviceCode || '').trim().toUpperCase();
+        if (this.excludedTierServiceCodes.has(normalizedCode)) {
+            return;
+        }
+
+        const control = this.roomReservationForm.get('additionalServices');
+        if (!control) {
+            return;
+        }
+
+        const current = [...(control.value || [])];
+        const existingIndex = current.findIndex(
+            item => item.additionalServiceId === service.additionalServiceId
+        );
+
+        if (existingIndex >= 0) {
+            current.splice(existingIndex, 1);
+            control.setValue(current);
+            return;
+        }
+
+        const quantity = 1;
+        const unitPriceSnapshot = Number(service.unitPrice ?? 0);
+        current.push({
+            additionalServiceId: service.additionalServiceId,
+            hospitalId: service.hospitalId,
+            serviceCode: service.serviceCode,
+            serviceName: service.serviceName,
+            serviceCategory: service.serviceCategory,
+            billingUnitType: service.billingUnitType,
+            quantity,
+            unitPriceSnapshot,
+            lineTotal: Number((quantity * unitPriceSnapshot).toFixed(2)),
+            notes: null
+        });
+
+        control.setValue(current);
+    }
+
+    removeAdditionalService(additionalServiceId: number): void {
+        const control = this.roomReservationForm.get('additionalServices');
+        if (!control) {
+            return;
+        }
+        const updated = (control.value || []).filter(
+            (item: RoomReservationAdditionalServiceLineItem) =>
+                item.additionalServiceId !== additionalServiceId
+        );
+        control.setValue(updated);
+    }
+
+    updateAdditionalServiceQuantity(
+        additionalServiceId: number,
+        rawQuantity: number | string
+    ): void {
+        const control = this.roomReservationForm.get('additionalServices');
+        if (!control) {
+            return;
+        }
+
+        const parsedQty = Math.floor(Number(rawQuantity));
+        if (!Number.isFinite(parsedQty) || parsedQty <= 0) {
+            this.removeAdditionalService(additionalServiceId);
+            return;
+        }
+
+        const updated = (control.value || []).map(
+            (item: RoomReservationAdditionalServiceLineItem) =>
+                item.additionalServiceId === additionalServiceId
+                    ? {
+                        ...item,
+                        quantity: parsedQty,
+                        lineTotal: Number((parsedQty * item.unitPriceSnapshot).toFixed(2))
+                    }
+                    : item
+        );
+        control.setValue(updated);
+    }
+
+    // =========================================================
+    // ROOM, WARD UNIT & BED SYNC
     // =========================================================
 
     private loadRoomInventory(): void {
         const hospitalId = this.actorContext.hospitalId;
+
+        this.roomReservationService.getHospitalRoomUnits(hospitalId).subscribe(units => {
+            this.roomUnits = units;
+            this.syncWardUnitWithSelectedRoom();
+        });
 
         this.roomReservationService
             .getAvailableRoomsAndBeds(hospitalId)
             .subscribe(({ rooms, beds }) => {
                 this.availableRooms = rooms;
                 this.availableBeds = beds;
-                this.roomUnits = this.roomReservationService.buildWardUnits(rooms, hospitalId);
-                this.reconcileRoomAndBedSelection();
+                this.reconcileRoomAndBedSelection(false);
             });
     }
 
-    private reconcileRoomAndBedSelection(): void {
-        const candidates = this.filteredRoomsForSelection;
+    private reconcileRoomAndBedSelection(resetAdditionalServices = false): void {
+        if (resetAdditionalServices) {
+            this.resetSelectedAdditionalServices();
+        }
+
+        const candidates = this.roomsForSelectedType;
         if (!candidates.length) {
+            this.resetSelectedAdditionalServices();
             this.roomReservationForm.patchValue(
-                { roomId: null, bedId: null },
+                { roomId: null, bedId: null, roomUnitId: null },
                 { emitEvent: false }
             );
             return;
@@ -669,34 +874,74 @@ export class RoomReservationComponent implements OnInit {
         this.roomReservationForm.patchValue(
             {
                 roomId: chosenRoom.roomId,
-                roomUnitId: chosenRoom.roomUnitId
+                roomUnitId: chosenRoom.roomUnitId ?? null
             },
             { emitEvent: false }
         );
 
+        this.syncBedSelectionForCurrentRoom();
+        this.pruneAndRefreshAdditionalServices();
+    }
+
+    private syncBedSelectionForCurrentRoom(): void {
         const eligibleBeds = this.filteredBedsForSelectedRoom;
+        if (!eligibleBeds.length) {
+            this.roomReservationForm.patchValue({ bedId: null }, { emitEvent: false });
+            return;
+        }
+
         const currentBedId = Number(this.roomReservationForm.get('bedId')?.value || 0);
         const chosenBed =
-            eligibleBeds.find(b => b.bedId === currentBedId) || eligibleBeds[0] || null;
+            eligibleBeds.find(b => b.bedId === currentBedId) || eligibleBeds[0];
 
         this.roomReservationForm.patchValue(
-            {
-                bedId: chosenBed ? chosenBed.bedId : null
-            },
+            { bedId: chosenBed.bedId },
             { emitEvent: false }
         );
+    }
+
+    private syncWardUnitWithSelectedRoom(): void {
+        const room = this.selectedRoom;
+        if (room?.roomUnitId) {
+            this.roomReservationForm.patchValue(
+                { roomUnitId: room.roomUnitId },
+                { emitEvent: false }
+            );
+        }
+    }
+
+    onRoomTypeChange(): void {
+        this.validationMessage = '';
+        const roomType = String(
+            this.roomReservationForm.get('roomType')?.value || 'General Ward'
+        );
+        this.applyRoomDefaults(roomType);
+        this.roomReservationForm.patchValue({ roomId: null, bedId: null }, { emitEvent: false });
+        this.reconcileRoomAndBedSelection(true);
     }
 
     onRoomUnitChange(): void {
-        this.reconcileRoomAndBedSelection();
+        const selectedUnitId = Number(this.roomReservationForm.get('roomUnitId')?.value || 0);
+        const matchingRoom = this.filteredRoomsForSelection.find(
+            r => Number(r.roomUnitId) === selectedUnitId
+        );
+        if (matchingRoom) {
+            this.roomReservationForm.patchValue({ roomId: matchingRoom.roomId }, { emitEvent: false });
+            this.syncBedSelectionForCurrentRoom();
+        }
     }
 
     onRoomSelectionChange(): void {
-        const eligibleBeds = this.filteredBedsForSelectedRoom;
-        const firstBed = eligibleBeds[0] || null;
-        this.roomReservationForm.patchValue({
-            bedId: firstBed ? firstBed.bedId : null
-        });
+        const room = this.selectedRoom;
+        if (room) {
+            this.applyRoomDefaults(room.roomTypeName);
+            this.roomReservationForm.patchValue(
+                { roomUnitId: room.roomUnitId ?? null },
+                { emitEvent: false }
+            );
+        }
+        this.syncBedSelectionForCurrentRoom();
+        this.pruneAndRefreshAdditionalServices();
     }
 
     // =========================================================
@@ -711,7 +956,7 @@ export class RoomReservationComponent implements OnInit {
                 return;
             }
         } catch {
-            // Fallback to default local directory if storage is unavailable
+            // Fallback to default directory
         }
 
         this.patients = [
@@ -740,12 +985,7 @@ export class RoomReservationComponent implements OnInit {
                 memberId: 'CI-100026'
             }
         ];
-
-        try {
-            localStorage.setItem(this.patientsStorageKey, JSON.stringify(this.patients));
-        } catch {
-            // Storage unavailable or full; keep the in-memory list
-        }
+        localStorage.setItem(this.patientsStorageKey, JSON.stringify(this.patients));
     }
 
     searchPatients(): void {
@@ -761,15 +1001,11 @@ export class RoomReservationComponent implements OnInit {
         }
 
         this.filteredPatients = this.patients.filter(patient => {
-            const patientLastName = patient.lastName.toLowerCase();
-            const patientPhone = patient.phone || '';
-
-            const matchesMobile = mobile.length > 0 && patientPhone.includes(mobile);
+            const matchesMobile = mobile.length > 0 && (patient.phone || '').includes(mobile);
             const matchesNameAndDob =
                 lastName.length > 0 &&
-                patientLastName.includes(lastName) &&
+                patient.lastName.toLowerCase().includes(lastName) &&
                 (!dob || patient.dob === dob);
-
             return matchesMobile || matchesNameAndDob;
         });
 
@@ -779,73 +1015,35 @@ export class RoomReservationComponent implements OnInit {
     selectPatient(patient: RoomReservationPatient): void {
         this.validationMessage = '';
         this.selectedPatient = patient;
-
         this.patientSearchForm.patchValue({
             lastName: patient.lastName,
             dob: patient.dob,
             mobile: patient.phone
         });
-
         this.showPatientResults = false;
-
-        this.roomReservationForm.patchValue({
-            patientContact: patient.phone
-        });
+        this.roomReservationForm.patchValue({ patientContact: patient.phone });
     }
 
     switchPatient(): void {
         this.selectedPatient = null;
         this.filteredPatients = [];
         this.showPatientResults = false;
-
-        this.patientSearchForm.reset({
-            lastName: '',
-            dob: '',
-            mobile: ''
-        });
+        this.patientSearchForm.reset({ lastName: '', dob: '', mobile: '' });
     }
 
     clearSearch(): void {
-        this.patientSearchForm.reset({
-            lastName: '',
-            dob: '',
-            mobile: ''
-        });
+        this.patientSearchForm.reset({ lastName: '', dob: '', mobile: '' });
         this.filteredPatients = [];
         this.showPatientResults = false;
     }
 
-    // =========================================================
-    // ROOM TYPE & AMENITIES
-    // =========================================================
-
     applyRoomDefaults(roomType: string): void {
         const defaultAmenities = this.roomAmenityMap[roomType] || [];
-        this.roomReservationForm.get('amenities')?.setValue([...defaultAmenities]);
-    }
-
-    onRoomTypeChange(): void {
-        const roomType = String(
-            this.roomReservationForm.get('roomType')?.value || 'General Ward'
-        );
-        this.applyRoomDefaults(roomType);
-        this.reconcileRoomAndBedSelection();
-    }
-
-    isAmenitySelected(value: string): boolean {
-        const selected: string[] =
-            this.roomReservationForm.get('amenities')?.value || [];
-        return selected.includes(value);
-    }
-
-    toggleAmenity(value: string): void {
-        this.toggleArrayControlValue('amenities', value);
+        this.roomReservationForm.get('amenities')?.setValue([...defaultAmenities], { emitEvent: false });
     }
 
     isDietSelected(value: string): boolean {
-        const selected: string[] =
-            this.roomReservationForm.get('dietaryPreferences')?.value || [];
-        return selected.includes(value);
+        return (this.roomReservationForm.get('dietaryPreferences')?.value || []).includes(value);
     }
 
     toggleDiet(value: string): void {
@@ -853,9 +1051,7 @@ export class RoomReservationComponent implements OnInit {
     }
 
     isClinicalServiceSelected(service: string): boolean {
-        const selected: string[] =
-            this.roomReservationForm.get('clinicalServices')?.value || [];
-        return selected.includes(service);
+        return (this.roomReservationForm.get('clinicalServices')?.value || []).includes(service);
     }
 
     toggleClinicalService(service: string): void {
@@ -863,9 +1059,7 @@ export class RoomReservationComponent implements OnInit {
     }
 
     isHospitalityServiceSelected(service: string): boolean {
-        const selected: string[] =
-            this.roomReservationForm.get('hospitalityServices')?.value || [];
-        return selected.includes(service);
+        return (this.roomReservationForm.get('hospitalityServices')?.value || []).includes(service);
     }
 
     toggleHospitalityService(service: string): void {
@@ -878,11 +1072,11 @@ export class RoomReservationComponent implements OnInit {
             return;
         }
         const current: string[] = control.value || [];
-        if (current.includes(itemValue)) {
-            control.setValue(current.filter(item => item !== itemValue));
-        } else {
-            control.setValue([...current, itemValue]);
-        }
+        control.setValue(
+            current.includes(itemValue)
+                ? current.filter(item => item !== itemValue)
+                : [...current, itemValue]
+        );
     }
 
     // =========================================================
@@ -916,12 +1110,6 @@ export class RoomReservationComponent implements OnInit {
             return false;
         }
 
-        if (!this.selectedPatient.patientId) {
-            this.validationMessage =
-                'The selected patient has no registered Patient ID. Please select a registered patient.';
-            return false;
-        }
-
         const sourceType = Number(
             this.roomReservationForm.get('sourceType')?.value ?? 4
         ) as ReservationSourceType;
@@ -946,19 +1134,29 @@ export class RoomReservationComponent implements OnInit {
     }
 
     private validateRoomStep(): boolean {
-        const roomControl = this.roomReservationForm.get('roomId');
-        const bedControl = this.roomReservationForm.get('bedId');
+        const room = this.selectedRoom;
+        const eligibleBeds = this.filteredBedsForSelectedRoom;
 
-        if (!roomControl?.value || !bedControl?.value) {
-            roomControl?.markAsTouched();
-            bedControl?.markAsTouched();
-            this.validationMessage = 'Please select an active room and an available bed before continuing.';
+        if (!room) {
+            this.validationMessage =
+                'No rooms are available for the selected room type. Please choose another tier.';
             return false;
         }
 
-        const bedId = Number(bedControl.value);
-        if (!this.filteredBedsForSelectedRoom.some(bed => bed.bedId === bedId)) {
-            this.validationMessage = 'The selected bed is no longer available. Please choose another bed.';
+        if (!eligibleBeds.length) {
+            this.roomReservationForm.patchValue({ bedId: null }, { emitEvent: false });
+            this.validationMessage =
+                'No available beds remain in the selected room. Please choose another room or tier.';
+            return false;
+        }
+
+        const currentBedId = Number(this.roomReservationForm.get('bedId')?.value || 0);
+        if (!eligibleBeds.some(b => b.bedId === currentBedId)) {
+            this.roomReservationForm.patchValue({ bedId: eligibleBeds[0].bedId }, { emitEvent: false });
+        }
+
+        if (!this.validateHousekeepingSchedule()) {
+            this.validationMessage = this.housekeepingValidationMessage;
             return false;
         }
 
@@ -993,56 +1191,47 @@ export class RoomReservationComponent implements OnInit {
         }
 
         const formValue = this.roomReservationForm.getRawValue();
+        const frequency = (formValue.cleaningFrequency || 'Once daily') as CleaningFrequencyOption;
 
         const draft: RoomReservationDraft = {
             patient: this.selectedPatient,
             sourceType: Number(formValue.sourceType ?? 4) as ReservationSourceType,
             sourceId: String(formValue.sourceId ?? ''),
             reservationReason: formValue.reservationReason || '',
-
             admissionDate: formValue.admissionDate || '',
             expectedDischarge: formValue.expectedDischarge || '',
-
             patientContact: formValue.patientContact || '',
             emergencyName: formValue.emergencyName || '',
             emergencyPhone: formValue.emergencyPhone || '',
-
             attendingPhysician: formValue.attendingPhysician || '',
             attendingPhysicianDepartment: formValue.attendingPhysicianDepartment || '',
-
             roomType: formValue.roomType || 'General Ward',
             roomUnitId: formValue.roomUnitId ?? null,
             roomId: formValue.roomId ?? null,
             bedId: formValue.bedId ?? null,
-            amenities: formValue.amenities || [],
-
-            cleaningTime: formValue.cleaningTime || '',
-            cleaningFrequency: formValue.cleaningFrequency || '',
+            amenities: [...this.includedTierAmenities],
+            additionalServices: formValue.additionalServices || [],
+            cleaningFrequency: frequency,
+            cleaningTime: frequency === 'On request' ? '' : formValue.cleaningTime || '',
+            cleaningTimeSecondary:
+                frequency === 'Twice daily' ? formValue.cleaningTimeSecondary || '' : '',
             housekeepingNotes: formValue.housekeepingNotes || '',
-
             dietaryPreferences: formValue.dietaryPreferences || [],
             foodAllergies: formValue.foodAllergies || '',
-
             breakfastMain: formValue.breakfastMain || '',
             breakfastSide: formValue.breakfastSide || '',
             breakfastBeverage: formValue.breakfastBeverage || '',
-
             lunchMain: formValue.lunchMain || '',
             lunchSide: formValue.lunchSide || '',
             lunchBeverage: formValue.lunchBeverage || '',
-
             dinnerMain: formValue.dinnerMain || '',
             dinnerSide: formValue.dinnerSide || '',
             dinnerBeverage: formValue.dinnerBeverage || '',
-
             foodNotes: formValue.foodNotes || '',
-
             clinicalServices: formValue.clinicalServices || [],
             hospitalityServices: formValue.hospitalityServices || [],
-
             priorityLevel: formValue.priorityLevel || 'Routine',
             careNotes: formValue.careNotes || '',
-
             consentAccurate: !!formValue.consentAccurate,
             consentArrangements: !!formValue.consentArrangements,
             consentAuthorize: !!formValue.consentAuthorize
@@ -1064,7 +1253,6 @@ export class RoomReservationComponent implements OnInit {
             }
 
             const draft = JSON.parse(storedDraft) as Partial<RoomReservationDraft>;
-
             if (draft.patient) {
                 this.selectedPatient = draft.patient;
                 this.patientSearchForm.patchValue({
@@ -1076,6 +1264,14 @@ export class RoomReservationComponent implements OnInit {
 
             const sourceType = (draft.sourceType ?? 4) as ReservationSourceType;
             const roomType = draft.roomType || 'General Ward';
+            const frequency = (draft.cleaningFrequency || 'Once daily') as CleaningFrequencyOption;
+
+            const matchingDraftRoom = this.availableRooms.find(
+                r =>
+                    r.isActive &&
+                    r.roomTypeName.toLowerCase() === roomType.toLowerCase() &&
+                    Number(r.roomId) === Number(draft.roomId ?? 0)
+            );
 
             this.roomReservationForm.patchValue({
                 sourceType,
@@ -1089,11 +1285,16 @@ export class RoomReservationComponent implements OnInit {
                 attendingPhysician: draft.attendingPhysician || '',
                 attendingPhysicianDepartment: draft.attendingPhysicianDepartment || '',
                 roomType,
-                roomUnitId: draft.roomUnitId ?? null,
-                roomId: draft.roomId ?? null,
-                bedId: draft.bedId ?? null,
-                cleaningTime: draft.cleaningTime || 'Early morning (6–8 AM)',
-                cleaningFrequency: draft.cleaningFrequency || 'Once daily',
+                roomUnitId: matchingDraftRoom ? matchingDraftRoom.roomUnitId : null,
+                roomId: matchingDraftRoom ? matchingDraftRoom.roomId : null,
+                bedId: matchingDraftRoom ? (draft.bedId ?? null) : null,
+                additionalServices: Array.isArray(draft.additionalServices)
+                    ? draft.additionalServices
+                    : [],
+                cleaningFrequency: frequency,
+                cleaningTime: frequency === 'On request' ? '' : draft.cleaningTime || '',
+                cleaningTimeSecondary:
+                    frequency === 'Twice daily' ? draft.cleaningTimeSecondary || '' : '',
                 housekeepingNotes: draft.housekeepingNotes || '',
                 dietaryPreferences: draft.dietaryPreferences || [],
                 foodAllergies: draft.foodAllergies || '',
@@ -1117,14 +1318,9 @@ export class RoomReservationComponent implements OnInit {
             });
 
             this.syncSourceIdValidators(sourceType);
-
-            if (Array.isArray(draft.amenities)) {
-                this.roomReservationForm.get('amenities')?.setValue([...draft.amenities]);
-            } else {
-                this.applyRoomDefaults(roomType);
-            }
-
-            this.reconcileRoomAndBedSelection();
+            this.syncHousekeepingControls(frequency);
+            this.applyRoomDefaults(roomType);
+            this.reconcileRoomAndBedSelection(!matchingDraftRoom);
             this.showPatientResults = false;
         } catch {
             // Ignore malformed draft payload
@@ -1139,6 +1335,30 @@ export class RoomReservationComponent implements OnInit {
     // SUBMIT RESERVATION
     // =========================================================
 
+    private completeSubmissionAndSyncInventory(isFallback: boolean): void {
+        const applyInventoryReset = () => {
+            this.roomReservationForm.patchValue({ bedId: null }, { emitEvent: false });
+            this.reconcileRoomAndBedSelection(false);
+            this.requestReferenceCode = this.buildReferenceCode();
+            this.showSubmitModal = true;
+        };
+
+        if (!isFallback) {
+            const hospitalId = Number(this.actorContext?.hospitalId ?? 1);
+            this.roomReservationService.getAvailableRoomsAndBeds(hospitalId).subscribe({
+                next: ({ rooms, beds }) => {
+                    this.availableRooms = rooms;
+                    this.availableBeds = beds;
+                    applyInventoryReset();
+                },
+                error: () => applyInventoryReset()
+            });
+            return;
+        }
+
+        applyInventoryReset();
+    }
+
     submitRoomReservation(): void {
         this.validationMessage = '';
 
@@ -1152,11 +1372,11 @@ export class RoomReservationComponent implements OnInit {
             return;
         }
 
-        const consentAccurate = !!this.roomReservationForm.get('consentAccurate')?.value;
-        const consentArrangements = !!this.roomReservationForm.get('consentArrangements')?.value;
-        const consentAuthorize = !!this.roomReservationForm.get('consentAuthorize')?.value;
-
-        if (!consentAccurate || !consentArrangements || !consentAuthorize) {
+        if (
+            !this.roomReservationForm.get('consentAccurate')?.value ||
+            !this.roomReservationForm.get('consentArrangements')?.value ||
+            !this.roomReservationForm.get('consentAuthorize')?.value
+        ) {
             this.validationMessage =
                 'Please accept all consent and authorization statements before confirming the reservation.';
             return;
@@ -1166,6 +1386,7 @@ export class RoomReservationComponent implements OnInit {
             return;
         }
 
+        this.pruneAndRefreshAdditionalServices();
         this.saveStepData();
 
         const formValue = this.roomReservationForm.getRawValue();
@@ -1173,6 +1394,7 @@ export class RoomReservationComponent implements OnInit {
         const parsedSourceId =
             sourceType === 5 ? null : Number(String(formValue.sourceId || '').trim());
         const initialStatus: ReservationStatus = sourceType === 5 ? 0 : 1;
+        const frequency = (formValue.cleaningFrequency || 'Once daily') as CleaningFrequencyOption;
 
         const nowUtcIso = new Date().toISOString();
         const fromDateUtc = formValue.admissionDate
@@ -1182,18 +1404,49 @@ export class RoomReservationComponent implements OnInit {
             ? new Date(`${formValue.expectedDischarge}T00:00:00.000Z`).toISOString()
             : null;
 
-        const room = this.selectedRoom;
-        const bed = this.selectedBed;
+        const room = this.selectedRoom!;
+        const bed = this.selectedBed!;
         const unit = this.selectedRoomUnit;
         const roomRate = this.effectiveRoomTariff;
+        const includedAmenities = [...this.includedTierAmenities];
+        const selectedAdditional = [...this.selectedAdditionalServices];
+
+        const cleaningTime =
+            frequency === 'On request' ? null : String(formValue.cleaningTime || '').trim() || null;
+        const cleaningTimeSecondary =
+            frequency === 'Twice daily'
+                ? String(formValue.cleaningTimeSecondary || '').trim() || null
+                : null;
+
+        const tariffStaySegment: RoomTariffStaySegment = {
+            allocationId: null,
+            previousAllocationId: null,
+            roomId: room.roomId,
+            roomNumber: room.roomNumber,
+            bedId: bed.bedId,
+            bedLabel: bed.bedLabel,
+            roomTypeId: room.roomTypeId,
+            roomTypeName: room.roomTypeName,
+            roomTypeRate: roomRate,
+            previousRoomTypeRate: null,
+            fromDateUtc,
+            toDateUtc
+        };
+
+        const billingItemization: BillingItemizationSummary = {
+            roomTariffStaySegments: [tariffStaySegment],
+            additionalServices: selectedAdditional,
+            dailyRoomTariffTotal: roomRate,
+            additionalServicesSubtotal: this.additionalServicesSubtotal
+        };
 
         const apiPayload: CreateRoomReservationApiPayload = {
             hospitalId: this.actorContext.hospitalId,
             patientId: this.selectedPatient?.patientId ?? null,
-            bedId: bed?.bedId ?? null,
-            roomId: room?.roomId ?? null,
-            roomUnitId: unit?.roomUnitId ?? room?.roomUnitId ?? null,
-            roomTypeId: room?.roomTypeId ?? null,
+            bedId: bed.bedId,
+            roomId: room.roomId,
+            roomUnitId: unit?.roomUnitId ?? room.roomUnitId ?? null,
+            roomTypeId: room.roomTypeId,
             roomTypeRate: roomRate,
             sourceType,
             sourceId: parsedSourceId,
@@ -1203,40 +1456,26 @@ export class RoomReservationComponent implements OnInit {
             fromDateUtc,
             toDateUtc,
             reason: String(formValue.reservationReason || '').trim() || null,
+            cleaningFrequency: frequency,
+            cleaningTime,
+            cleaningTimeSecondary,
             associateId: this.actorContext.associateId,
             createdByUserId: this.actorContext.userId,
-            createdOnUtc: nowUtcIso
+            createdOnUtc: nowUtcIso,
+            additionalServices: selectedAdditional,
+            billingItemization
         };
 
         this.isSubmitting = true;
 
-        this.roomReservationService.createRoomReservation(apiPayload).subscribe({
-            next: apiResult => {
+        this.roomReservationService.createRoomReservation(apiPayload).subscribe(apiResult => {
+            const statusLabel =
+                initialStatus === 0 ? 'Manual Planning (Status 0)' : 'Reserved (Status 1)';
+            const resolvedReservationId = apiResult.reservationId ?? null;
+            const hospitalIdForSave = this.actorContext.hospitalId ?? room.hospitalId ?? 1;
+
+            const finishSubmission = (isFallback: boolean, message: string) => {
                 this.isSubmitting = false;
-
-                if (!apiResult.isSuccess) {
-                    this.validationMessage =
-                        apiResult.responseMessage || 'The room reservation could not be created. Please try again.';
-                    return;
-                }
-
-                const tariffStaySegment: RoomTariffStaySegment = {
-                    allocationId: null,
-                    previousAllocationId: null,
-                    roomId: room?.roomId ?? 0,
-                    roomNumber: room?.roomNumber || '—',
-                    bedId: bed?.bedId ?? 0,
-                    bedLabel: bed?.bedLabel || '—',
-                    roomTypeId: room?.roomTypeId ?? 1,
-                    roomTypeName: room?.roomTypeName || formValue.roomType,
-                    roomTypeRate: roomRate,
-                    previousRoomTypeRate: null,
-                    fromDateUtc,
-                    toDateUtc
-                };
-
-                const statusLabel =
-                    initialStatus === 0 ? 'Manual Planning (Status 0)' : 'Reserved (Status 1)';
 
                 const submittedRecord: SubmittedRoomReservationRecord = {
                     requestId: apiResult.reservationCode || this.requestReferenceCode,
@@ -1251,20 +1490,28 @@ export class RoomReservationComponent implements OnInit {
                     status: initialStatus,
                     statusLabel,
                     room: {
-                        roomUnitId: unit?.roomUnitId ?? room?.roomUnitId ?? null,
-                        unitCode: unit?.unitCode || room?.unitCode || 'GENERAL-WARD',
-                        roomId: room?.roomId ?? null,
-                        roomNumber: room?.roomNumber || '—',
-                        bedId: bed?.bedId ?? null,
-                        bedLabel: bed?.bedLabel || '—',
-                        ward: room?.wardName || 'General Medicine',
-                        floor: room?.floor || 'Ground Floor',
-                        roomTypeId: room?.roomTypeId ?? null,
-                        roomType: room?.roomTypeName || formValue.roomType,
+                        roomUnitId: unit?.roomUnitId ?? room.roomUnitId ?? null,
+                        unitCode: unit?.unitCode || room.unitCode,
+                        roomId: room.roomId,
+                        roomNumber: room.roomNumber,
+                        bedId: bed.bedId,
+                        bedLabel: bed.bedLabel,
+                        ward: room.wardName,
+                        floor: room.floor,
+                        roomTypeId: room.roomTypeId,
+                        roomType: room.roomTypeName,
                         roomRate,
-                        amenities: formValue.amenities || []
+                        amenities: includedAmenities
+                    },
+                    housekeeping: {
+                        frequency,
+                        cleaningTime,
+                        cleaningTimeSecondary,
+                        notes: formValue.housekeepingNotes || ''
                     },
                     tariffStaySegment,
+                    additionalServices: selectedAdditional,
+                    billingItemization,
                     admissionDate: formValue.admissionDate,
                     expectedDischarge: formValue.expectedDischarge || '',
                     meals: {
@@ -1294,7 +1541,7 @@ export class RoomReservationComponent implements OnInit {
                         careNotes: formValue.careNotes || ''
                     },
                     submittedAtUtc: apiResult.createdOn || nowUtcIso,
-                    isLocalFallback: !!apiResult.isLocalFallback
+                    isLocalFallback: isFallback
                 };
 
                 try {
@@ -1303,34 +1550,42 @@ export class RoomReservationComponent implements OnInit {
                         ? JSON.parse(existing)
                         : [];
                     submittedList.push(submittedRecord);
-                    localStorage.setItem(
-                        this.submittedStorageKey,
-                        JSON.stringify(submittedList)
-                    );
+                    localStorage.setItem(this.submittedStorageKey, JSON.stringify(submittedList));
                     localStorage.removeItem(this.draftStorageKey);
                 } catch {
-                    // Ignore storage quota errors
+                    // Ignore storage errors
                 }
 
                 this.submittedRequestId = submittedRecord.requestId;
                 this.submittedAt = `${submittedRecord.submittedAtUtc} (UTC)`;
                 this.submittedStatusLabel = statusLabel;
-                this.submittedRoomBedSummary = `${submittedRecord.room.roomNumber} / ${submittedRecord.room.bedLabel} (${submittedRecord.room.unitCode})`;
+                this.submittedRoomBedSummary = `${room.roomNumber} / ${bed.bedLabel} (${submittedRecord.room.unitCode})`;
                 this.submittedTariffSummary = `₹${roomRate.toFixed(2)} / day`;
-                this.submissionNotice = apiResult.responseMessage || '';
-                this.showSubmitModal = true;
-            },
-            error: (error: HttpErrorResponse) => {
-                this.isSubmitting = false;
-                const body = error?.error as Record<string, unknown> | null;
-                const serverMessage =
-                    body && typeof body === 'object'
-                        ? body['responseMessage'] ?? body['ResponseMessage'] ?? body['message']
-                        : null;
-                this.validationMessage =
-                    typeof serverMessage === 'string' && serverMessage.trim()
-                        ? serverMessage
-                        : 'The room reservation could not be saved. Please try again.';
+                this.submittedAdditionalServicesCount = selectedAdditional.length;
+                this.submissionNotice = message;
+                this.completeSubmissionAndSyncInventory(isFallback);
+            };
+
+            if (resolvedReservationId && resolvedReservationId > 0 && selectedAdditional.length > 0) {
+                this.roomReservationService
+                    .saveRoomReservationAdditionalServices({
+                        hospitalId: hospitalIdForSave,
+                        reservationId: resolvedReservationId,
+                        associateId: this.actorContext.associateId,
+                        changedByUserId: this.actorContext.userId,
+                        items: selectedAdditional
+                    })
+                    .subscribe(svcRes => {
+                        finishSubmission(
+                            !!apiResult.isLocalFallback || !!svcRes.isLocalFallback,
+                            apiResult.responseMessage || 'Room reservation confirmed.'
+                        );
+                    });
+            } else {
+                finishSubmission(
+                    !!apiResult.isLocalFallback,
+                    apiResult.responseMessage || 'Room reservation confirmed.'
+                );
             }
         });
     }
@@ -1346,10 +1601,7 @@ export class RoomReservationComponent implements OnInit {
 
     private scrollToTop(): void {
         if (typeof window !== 'undefined') {
-            window.scrollTo({
-                top: 0,
-                behavior: 'smooth'
-            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     }
 }
