@@ -137,7 +137,7 @@ export class AppointmentService {
     return this.http
       .post<any>(
         `${this.apiUrl}${AppointmentApiEndPoint.GET_APPOINTMENT_CHECK_IN_LIST_FOR_RECEPTIONIST}`,
-        { fromDate, toDate, pageSize: 0, pageNumber: 0 }
+        { fromDate:"2026-12-22T18:30:00.000Z", toDate:"2026-12-23T18:30:00.000Z", pageSize: 0, pageNumber: 0 }
       )
       .pipe(
         map((resp) => {

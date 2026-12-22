@@ -17,6 +17,14 @@ export const routes: Routes = [
         .then(m => m.ResetPasswordComponent)
   },
 
+  // "Confirm My Appointment" button in the booking email: /confirm-appointment?token=<jwt>
+  {
+    path: 'confirm-appointment',
+    loadComponent: () =>
+      import('./auth/confirm-appointment/confirm-appointment.component')
+        .then(m => m.ConfirmAppointmentComponent)
+  },
+
   {
     path: 'patient',
     loadChildren: () =>

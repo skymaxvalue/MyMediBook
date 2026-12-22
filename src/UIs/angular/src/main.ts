@@ -56,6 +56,10 @@ import { FrontOfficeReducer } from "./app/Store/Front-Office/front-office.reduce
 import { prescriptionRefillReducer } from "./app/Pages/Front-Office-View/prescription-refill/store/prescription-refill.reducer";
 import { LabServiceEffects } from "./app/Pages/Front-Office-View/lab-services/store/lab-service.effects";
 import { labServiceReducer } from "./app/Pages/Front-Office-View/lab-services/store/lab-service.reducer";
+import { PhysicianConsultationEffects } from "./app/Pages/Front-Office-View/physician-consultation/store/physician-consultation.effects";
+import { physicianConsultationReducer } from "./app/Pages/Front-Office-View/physician-consultation/store/physician-consultation.reducer";
+import { ConfirmAppointmentEffects } from "./app/auth/confirm-appointment/store/confirm-appointment.effects";
+import { confirmAppointmentReducer } from "./app/auth/confirm-appointment/store/confirm-appointment.reducer";
 import { OtpPasswordEffects } from "./app/Store/Otp-passwords/otp-passwords.effects";
 import { otpPasswordReducer } from "./app/Store/Otp-passwords/otp-passwords.reducer";
 
@@ -113,7 +117,9 @@ bootstrapApplication(AppComponent, {
       frontoffice: FrontOfficeReducer,
       prescriptionRefill: prescriptionRefillReducer,
       labService: labServiceReducer,
+      physicianConsultation: physicianConsultationReducer,
       otpPasswords: otpPasswordReducer,
+      confirmAppointment: confirmAppointmentReducer,
     }),
     provideEffects([
       AuthEffects,
@@ -132,7 +138,9 @@ bootstrapApplication(AppComponent, {
       FrontOfficeEffects,
       PrescriptionRefillEffects,
       LabServiceEffects,
+      PhysicianConsultationEffects,
       OtpPasswordEffects,
+      ConfirmAppointmentEffects,
     ]),
     provideStoreDevtools({ maxAge: 25, logOnly: !isDevMode() }),
   ],
