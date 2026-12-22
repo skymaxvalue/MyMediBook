@@ -581,16 +581,25 @@ export class PhysicianConsultationComponent implements OnInit, OnDestroy {
     this.selectedPatient = null;
   }
 
+  /**
+   * The search dropped its selection (Switch Profile, a new search or Clear): forget this
+   * page's copy of the patient. Searching here would replace the search's result list.
+   */
   onSwitchPatientProfile(): void {
-    const payload: ISearchPatientRequestModel = {
-      name: null,
-      dob: null,
-      mobileNo: null,
-      fromDate: null,
-      toDate: null,
-    };
-
-    this.commonFacade.searchPatient(payload);
+    this.selectedPatient = null;
+    this.consultationForm.patchValue({
+      patient: {
+        selectedPatientId: null,
+        personalInfo: {
+          firstName: "",
+          lastName: "",
+          phone: "",
+          dateOfBirth: "",
+          gender: "",
+          email: "",
+        },
+      },
+    });
   }
 
   selectSpecialty(specialty: string): void {

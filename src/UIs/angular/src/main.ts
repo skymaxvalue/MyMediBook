@@ -52,6 +52,8 @@ import { paymentReducer } from "./app/Store/Payment/payment.reducer";
 import { PaymentEffects } from "./app/Store/Payment/payment.effects";
 import { FrontOfficeEffects } from "./app/Store/Front-Office/front-office.effect";
 import { PrescriptionRefillEffects } from "./app/Pages/Front-Office-View/prescription-refill/store/prescription-refill.effects";
+import { FollowUpVisitsEffects } from "./app/Pages/Front-Office-View/follow-up-visits/store/follow-up-visits.effects";
+import { followUpVisitsReducer } from "./app/Pages/Front-Office-View/follow-up-visits/store/follow-up-visits.reducer";
 import { FrontOfficeReducer } from "./app/Store/Front-Office/front-office.reducer";
 import { prescriptionRefillReducer } from "./app/Pages/Front-Office-View/prescription-refill/store/prescription-refill.reducer";
 import { LabServiceEffects } from "./app/Pages/Front-Office-View/lab-services/store/lab-service.effects";
@@ -116,6 +118,7 @@ bootstrapApplication(AppComponent, {
       payment: paymentReducer,
       frontoffice: FrontOfficeReducer,
       prescriptionRefill: prescriptionRefillReducer,
+      followUpVisits: followUpVisitsReducer,
       labService: labServiceReducer,
       physicianConsultation: physicianConsultationReducer,
       otpPasswords: otpPasswordReducer,
@@ -137,6 +140,7 @@ bootstrapApplication(AppComponent, {
       PaymentEffects,
       FrontOfficeEffects,
       PrescriptionRefillEffects,
+      FollowUpVisitsEffects,
       LabServiceEffects,
       PhysicianConsultationEffects,
       OtpPasswordEffects,
