@@ -4,6 +4,8 @@ export type ReservationStatus = 0 | 1 | 2 | 3 | 4;
 
 export type AllocationActorType = 'User' | 'BackendService';
 
+export type ReservationHistoryStatusFilter = 'all' | 'active' | 'planning' | 'cancelled';
+
 export interface ReservationSourceOption {
     value: ReservationSourceType;
     label: string;
@@ -87,8 +89,8 @@ export interface AuthenticatedActorContext {
 }
 
 /**
- * Tracks room tariff and stay-period details across initial reservations and
- * multi-tier bed transfers so Billing can itemize every room segment.
+- Tracks room tariff and stay-period details across initial reservations and
+- multi-tier bed transfers so Billing can itemize every room segment.
  */
 export interface RoomTariffStaySegment {
     allocationId?: number | null;
@@ -134,6 +136,25 @@ export interface CreateRoomReservationApiResponse {
     sourceType: ReservationSourceType;
     sourceId: number | null;
     createdOn?: string;
+    responseMessage?: string;
+    isLocalFallback?: boolean;
+}
+
+export interface CancelRoomReservationPayload {
+    reservationId: number;
+    requestId?: string;
+    hospitalId: number | null;
+    reason: string;
+    cancelledByUserId: string | null;
+    cancelledAtUtc: string;
+}
+
+export interface CancelRoomReservationResponse {
+    isSuccess: boolean;
+    reservationId?: number;
+    status: ReservationStatus;
+    statusLabel: string;
+    cancelledAtUtc: string;
     responseMessage?: string;
     isLocalFallback?: boolean;
 }
@@ -238,4 +259,10 @@ export interface SubmittedRoomReservationRecord {
     };
     submittedAtUtc: string;
     isLocalFallback: boolean;
+}
+
+export interface ReservationHistoryRecord extends SubmittedRoomReservationRecord {
+    cancelledAtUtc?: string;
+    cancelReason?: string;
+    cancelledByUserId?: string | null;
 }

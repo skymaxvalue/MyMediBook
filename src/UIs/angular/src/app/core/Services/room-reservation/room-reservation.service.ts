@@ -10,9 +10,13 @@ import {
     AuthenticatedActorContext,
     AvailableBedOption,
     AvailableRoomOption,
+    CancelRoomReservationPayload,
+    CancelRoomReservationResponse,
     CreateRoomReservationApiPayload,
     CreateRoomReservationApiResponse,
+    ReservationHistoryRecord,
     ReservationSourceType,
+    ReservationStatus,
     RoomUnitOption
 } from '../../Models/room-reservation/room-reservation.model';
 
@@ -24,12 +28,13 @@ export class RoomReservationService {
         environment?.OpenIdConnect?.apiUrl ??
         (environment as unknown as { apiUrl?: string })?.apiUrl ??
         '';
+    private readonly submittedStorageKey = 'roomReservationSubmitted_v1';
 
     constructor(private http: HttpClient) { }
 
     /**
-     * Reads HospitalId, AssociateId (refId) and UserId from the logged-in user
-     * record that the auth effects store under localStorage 'user'.
+- Reads HospitalId, AssociateId (refId) and UserId from the logged-in user
+- record that the auth effects store under localStorage 'user'.
      */
     resolveAuthenticatedActor(): AuthenticatedActorContext {
         const user = readUser() as Record<string, unknown> | null;
@@ -184,6 +189,74 @@ export class RoomReservationService {
         );
     }
 
+    getReservationHistory(
+        hospitalId: number | null,
+        reservationId?: number | null
+    ): Observable<{ records: ReservationHistoryRecord[]; isLocalFallback: boolean }> {
+        const localRecords = this.readLocalReservations(hospitalId, reservationId);
+
+        if (!hospitalId || hospitalId <= 0 || !reservationId || reservationId <= 0) {
+            return of({ records: localRecords, isLocalFallback: true });
+        }
+
+        const params = new HttpParams()
+            .set('hospitalId', String(hospitalId))
+            .set('reservationId', String(reservationId));
+        const url = `${this.baseUrl}${RoomManagementEndPoints.GET_ROOM_RESERVATION_HISTORY_BY_ID}`;
+
+        return this.http.get<unknown>(url, { params }).pipe(
+            map(response => {
+                const apiRecords = this.normalizeHistoryResponse(response, hospitalId);
+                if (apiRecords.length === 0 && localRecords.length > 0) {
+                    return { records: localRecords, isLocalFallback: true };
+                }
+                return { records: apiRecords, isLocalFallback: false };
+            }),
+            catchError(() => of({ records: localRecords, isLocalFallback: true }))
+        );
+    }
+
+    cancelRoomReservation(
+        payload: CancelRoomReservationPayload
+    ): Observable<CancelRoomReservationResponse> {
+        const url = `${this.baseUrl}${RoomManagementEndPoints.CANCEL_ROOM_RESERVATION}`;
+
+        return this.http.post<Record<string, unknown>>(url, payload).pipe(
+            map(res => {
+                const cancelledAtUtc = String(
+                    res?.['cancelledAtUtc'] ?? res?.['CancelledAtUtc'] ?? payload.cancelledAtUtc
+                );
+                this.markLocalReservationCancelled(payload, cancelledAtUtc);
+                return {
+                    isSuccess: Boolean(res?.['isSuccess'] ?? res?.['IsSuccess'] ?? true),
+                    reservationId: payload.reservationId,
+                    status: 2 as const,
+                    statusLabel: 'Cancelled',
+                    cancelledAtUtc,
+                    responseMessage: String(
+                        res?.['responseMessage'] ??
+                        res?.['ResponseMessage'] ??
+                        'Room reservation cancelled.'
+                    ),
+                    isLocalFallback: false
+                };
+            }),
+            catchError(() => {
+                this.markLocalReservationCancelled(payload, payload.cancelledAtUtc);
+                return of({
+                    isSuccess: true,
+                    reservationId: payload.reservationId,
+                    status: 2 as const,
+                    statusLabel: 'Cancelled',
+                    cancelledAtUtc: payload.cancelledAtUtc,
+                    responseMessage:
+                        'Backend cancellation unavailable; updated reservation status to Cancelled locally.',
+                    isLocalFallback: true
+                });
+            })
+        );
+    }
+
     resolveDefaultTariffByRoomType(roomType: string): number {
         const normalized = String(roomType || '').trim().toLowerCase();
         if (
@@ -212,6 +285,175 @@ export class RoomReservationService {
             return 4000.0;
         }
         return 2000.0;
+    }
+
+    private readLocalReservations(
+        hospitalId: number | null,
+        reservationId?: number | null
+    ): ReservationHistoryRecord[] {
+        try {
+            const raw = localStorage.getItem(this.submittedStorageKey);
+            if (!raw) {
+                return [];
+            }
+            const parsed = JSON.parse(raw);
+            const list = Array.isArray(parsed)
+                ? parsed
+                : parsed && typeof parsed === 'object'
+                    ? [parsed]
+                    : [];
+
+            return (list as ReservationHistoryRecord[])
+                .filter(rec => rec && typeof rec === 'object')
+                .filter(rec => {
+                    if (!hospitalId || rec.hospitalId === null || rec.hospitalId === undefined) {
+                        return true;
+                    }
+                    return Number(rec.hospitalId) === hospitalId;
+                })
+                .filter(rec => !reservationId || Number(rec.reservationId) === reservationId)
+                .sort((a, b) => String(b.submittedAtUtc || '').localeCompare(String(a.submittedAtUtc || '')));
+        } catch {
+            return [];
+        }
+    }
+
+    private markLocalReservationCancelled(
+        payload: CancelRoomReservationPayload,
+        cancelledAtUtc: string
+    ): void {
+        try {
+            const raw = localStorage.getItem(this.submittedStorageKey);
+            if (!raw) {
+                return;
+            }
+            const parsed = JSON.parse(raw);
+            const isArray = Array.isArray(parsed);
+            const list = (isArray ? parsed : [parsed]) as ReservationHistoryRecord[];
+
+            const updated = list.map(rec => {
+                const matchesId =
+                    payload.reservationId > 0 && Number(rec?.reservationId) === payload.reservationId;
+                const matchesRequest =
+                    Boolean(payload.requestId) && rec?.requestId === payload.requestId;
+
+                if (!matchesId && !matchesRequest) {
+                    return rec;
+                }
+
+                return {
+                    ...rec,
+                    status: 2 as const,
+                    statusLabel: 'Cancelled',
+                    cancelledAtUtc,
+                    cancelReason: payload.reason,
+                    cancelledByUserId: payload.cancelledByUserId
+                };
+            });
+
+            localStorage.setItem(
+                this.submittedStorageKey,
+                JSON.stringify(isArray ? updated : updated[0])
+            );
+        } catch {
+            // Ignore storage write errors in restricted browser contexts.
+        }
+    }
+
+    private normalizeHistoryResponse(
+        response: unknown,
+        hospitalId: number
+    ): ReservationHistoryRecord[] {
+        const body = (response && typeof response === 'object'
+            ? response
+            : {}) as Record<string, unknown>;
+        const rows = this.asRows(
+            body['records'] ??
+            body['items'] ??
+            body['data'] ??
+            (Array.isArray(response) ? response : [])
+        );
+
+        return rows.map((row, idx) => {
+            const statusNum = Number(row['status'] ?? row['Status'] ?? 1);
+            const status: ReservationStatus =
+                statusNum === 0 || statusNum === 1 || statusNum === 2 || statusNum === 3 || statusNum === 4
+                    ? statusNum
+                    : 1;
+
+            return {
+                requestId: String(row['requestId'] ?? row['RequestId'] ?? `API-${idx + 1}`),
+                reservationId: this.toNullableNumber(row['reservationId'] ?? row['ReservationId']) ?? undefined,
+                hospitalId: this.toNullableNumber(row['hospitalId'] ?? row['HospitalId']) ?? hospitalId,
+                associateId: this.toNullableNumber(row['associateId'] ?? row['AssociateId']),
+                createdByUserId: (row['createdByUserId'] ?? row['CreatedByUserId'] ?? null) as string | null,
+                patient: {
+                    id: String(row['patientId'] ?? row['PatientId'] ?? ''),
+                    patientId: this.toNullableNumber(row['patientId'] ?? row['PatientId']) ?? undefined,
+                    mrn: String(row['mrn'] ?? row['MRN'] ?? ''),
+                    firstName: String(row['patientName'] ?? row['PatientName'] ?? ''),
+                    lastName: '',
+                    dob: '',
+                    gender: '',
+                    phone: '',
+                    insurance: '',
+                    memberId: ''
+                },
+                sourceType: (Number(row['sourceType'] ?? row['SourceType'] ?? 5) as ReservationSourceType),
+                sourceLabel: String(row['sourceLabel'] ?? row['SourceLabel'] ?? 'Manual Planning'),
+                sourceId: this.toNullableNumber(row['sourceId'] ?? row['SourceId']),
+                status,
+                statusLabel: String(
+                    row['statusLabel'] ?? row['StatusLabel'] ?? (status === 2 ? 'Cancelled' : 'Reserved')
+                ),
+                room: {
+                    roomUnitId: this.toNullableNumber(row['roomUnitId'] ?? row['RoomUnitId']),
+                    unitCode: String(row['unitCode'] ?? row['UnitCode'] ?? ''),
+                    roomId: this.toNullableNumber(row['roomId'] ?? row['RoomId']),
+                    roomNumber: String(row['roomNumber'] ?? row['RoomNumber'] ?? ''),
+                    bedId: this.toNullableNumber(row['bedId'] ?? row['BedId']),
+                    bedLabel: String(row['bedLabel'] ?? row['BedLabel'] ?? ''),
+                    ward: String(row['wardName'] ?? row['WardName'] ?? ''),
+                    floor: String(row['floor'] ?? row['Floor'] ?? ''),
+                    roomTypeId: this.toNullableNumber(row['roomTypeId'] ?? row['RoomTypeId']),
+                    roomType: String(row['roomTypeName'] ?? row['RoomTypeName'] ?? ''),
+                    roomRate: Number(row['roomTypeRate'] ?? row['RoomTypeRate'] ?? 0),
+                    amenities: []
+                },
+                tariffStaySegment: {
+                    roomId: Number(row['roomId'] ?? row['RoomId'] ?? 0),
+                    roomNumber: String(row['roomNumber'] ?? row['RoomNumber'] ?? ''),
+                    bedId: Number(row['bedId'] ?? row['BedId'] ?? 0),
+                    bedLabel: String(row['bedLabel'] ?? row['BedLabel'] ?? ''),
+                    roomTypeId: Number(row['roomTypeId'] ?? row['RoomTypeId'] ?? 0),
+                    roomTypeName: String(row['roomTypeName'] ?? row['RoomTypeName'] ?? ''),
+                    roomTypeRate: Number(row['roomTypeRate'] ?? row['RoomTypeRate'] ?? 0),
+                    fromDateUtc: String(row['fromDateUtc'] ?? row['FromDateUtc'] ?? ''),
+                    toDateUtc: (row['toDateUtc'] ?? row['ToDateUtc'] ?? null) as string | null
+                },
+                admissionDate: String(row['admissionDate'] ?? row['AdmissionDate'] ?? ''),
+                expectedDischarge: String(row['expectedDischarge'] ?? row['ExpectedDischarge'] ?? ''),
+                meals: {
+                    dietaryPreferences: [],
+                    foodAllergies: '',
+                    breakfast: { main: '', side: '', beverage: '' },
+                    lunch: { main: '', side: '', beverage: '' },
+                    dinner: { main: '', side: '', beverage: '' },
+                    notes: ''
+                },
+                services: {
+                    clinical: [],
+                    hospitality: [],
+                    priority: '',
+                    careNotes: ''
+                },
+                submittedAtUtc: String(row['createdOnUtc'] ?? row['CreatedOnUtc'] ?? ''),
+                cancelledAtUtc: (row['cancelledAtUtc'] ?? row['CancelledAtUtc']) as string | undefined,
+                cancelReason: (row['cancelReason'] ?? row['CancelReason']) as string | undefined,
+                cancelledByUserId: (row['cancelledByUserId'] ?? row['CancelledByUserId']) as string | null | undefined,
+                isLocalFallback: false
+            };
+        });
     }
 
     private resolveEndpointBySourceType(sourceType: ReservationSourceType): string {
