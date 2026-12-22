@@ -1242,3 +1242,10 @@
     flex-direction: column-reverse;
   }
 }
+
+/* Where the Current Medications rows came from (API load status). */
+.fu-source-note {
+  margin: -4px 0 12px;
+  font-size: 13px;
+  color: #5b6b80;
+}

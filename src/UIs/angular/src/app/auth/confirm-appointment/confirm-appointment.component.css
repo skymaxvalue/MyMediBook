@@ -1,0 +1,208 @@
+/* Same card, brand and success look as the Set Password page. */
+.confirm-wrapper {
+  width: 100%;
+  min-height: 100vh;
+  padding: 24px;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.confirm-card {
+  width: 560px;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #c7d4ff;
+  padding: 44px;
+  border-radius: 18px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 15px 40px rgba(30, 55, 120, 0.08);
+  animation: fadeUp 0.45s ease;
+}
+
+.brand {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.brand img {
+  width: 42px;
+}
+
+.brand-text {
+  display: flex;
+  align-items: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.black-text {
+  color: #21242b;
+}
+
+.green-text {
+  color: #24b65c;
+}
+
+.blue-text {
+  color: #1962d2;
+}
+
+h1 {
+  margin: 0 0 10px;
+  font-size: 26px;
+  color: #21242b;
+}
+
+.description {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #5b6475;
+}
+
+.hint {
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #7a8394;
+}
+
+/* Success */
+.success-animation {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  margin: 10px auto 30px;
+}
+
+.success-circle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 170px;
+  height: 170px;
+  margin: auto;
+  border-radius: 50%;
+  background: rgba(40, 199, 111, 0.1);
+  animation: pop 0.6s ease;
+}
+
+.success-circle img {
+  width: 135px;
+}
+
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.dot1 { top: 18px; left: 8px; background: #1fd15f; }
+.dot2 { top: 8px; right: 30px; background: #2563eb; }
+.dot3 { top: 60px; left: 0; background: #1fd15f; }
+.dot4 { top: 88px; right: 0; background: #2563eb; }
+.dot5 { bottom: 24px; left: 30px; background: #d8efe2; }
+.dot6 { top: 52px; right: 36px; background: #d8efe2; }
+.dot7 { right: 14px; bottom: 44px; background: #1fd15f; }
+.dot8 { top: 20px; left: 54px; background: #2563eb; }
+
+.appointment-number {
+  margin-top: 22px;
+  padding: 12px 22px;
+  border-radius: 12px;
+  background: #f2f6ff;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 15px;
+  color: #5b6475;
+}
+
+.appointment-number strong {
+  font-size: 20px;
+  color: #1962d2;
+}
+
+/* Failed */
+.status-circle {
+  width: 110px;
+  height: 110px;
+  margin: 10px auto 26px;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 56px;
+  font-weight: 700;
+  animation: pop 0.6s ease;
+}
+
+.status-circle.failed {
+  background: rgba(229, 72, 77, 0.1);
+  color: #e5484d;
+}
+
+/* Confirming */
+.spinner {
+  width: 64px;
+  height: 64px;
+  margin: 20px auto 28px;
+  border: 6px solid #e3eaff;
+  border-top-color: #2554df;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+.primary-btn {
+  width: 100%;
+  height: 58px;
+  margin-top: 28px;
+  border: none;
+  border-radius: 30px;
+  cursor: pointer;
+  background: linear-gradient(90deg, #3d6df2, #2554df);
+  color: #fff;
+  font-family: "Source Sans Pro", sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.primary-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 22px 40px rgba(49, 90, 212, 0.28);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 480px) {
+  .confirm-card {
+    padding: 28px 20px;
+  }
+
+  h1 {
+    font-size: 22px;
+  }
+}

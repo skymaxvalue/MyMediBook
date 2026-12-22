@@ -117,7 +117,7 @@ namespace Medicare.API.Controllers.V1
 
         [AllowAnonymous]
         [HttpGet]
-        [Route("Patient/ConfirmAppointmentStatus/{token}")]
+        [Route("Patient/ConfirmAppointmentStatus")]
         public async Task<IActionResult> ConfirmAppointmentStatus([FromQuery] string token)
         {
             ResponseModel response = new ResponseModel();

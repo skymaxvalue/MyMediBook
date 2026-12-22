@@ -1,12 +1,45 @@
 import { CommonModule } from "@angular/common";
-import { Component, ElementRef, HostListener, OnInit } from "@angular/core";
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  HostListener,
+  inject,
+  OnDestroy,
+  OnInit,
+} from "@angular/core";
 import { FormsModule } from "@angular/forms";
+import { combineLatest, Subject } from "rxjs";
+import { filter, takeUntil } from "rxjs/operators";
+
+import { CommonFacade } from "../../../Store/Common/common.facade";
+import { DoctorFacade } from "../../../Store/Doctor/doctor.facade";
+import { SharedPatientSearchComponent } from "../../../shared/Components/shared-patient-search/shared-patient-search.component";
+import { LoadStatus } from "../../../utils/enum/load-status.enum";
+import {
+  ISearchPatientRequestModel,
+  ISearchPatientResponseModel,
+} from "../../../core/Models/common/search-patient.model";
+import { DoctorSpeciality } from "../../../core/Models/doctor/doctor-detail.model";
+import { FollowUpVisitsFacade } from "./store/follow-up-visits.facade";
+import { CreateFollowUpVisitRequest } from "./model/follow-up-visits.model";
 
 type Num = number | string | null;
 type ErrorList = [string, string][];
 type EntryKind = "med" | "lab" | "plan";
 
 type Medication = { name: string; dose: string; frequency: string; status: string; note: string };
+
+/** "MM/dd/yyyy ..." or "yyyy-MM-dd..." from the API -> "yyyy-MM-dd" for a date input. */
+const toDateInputValue = (value: string | null | undefined): string => {
+  if (!value) return "";
+  const pad = (n: string) => n.padStart(2, "0");
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(value);
+  if (iso) return `${iso[1]}-${pad(iso[2])}-${pad(iso[3])}`;
+  const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(value);
+  if (us) return `${us[3]}-${pad(us[1])}-${pad(us[2])}`;
+  return "";
+};
 type LabTest = { name: string; kind: string; date: string; result: string; status: string };
 type PlanTest = { name: string; reason: string; expected: string; status: string };
 
@@ -139,13 +172,10 @@ interface FollowUpForm {
 
 const DASH = "\u2014";
 
-// TODO(PHI): drafts and submissions below are stored in localStorage, as in the
-// team's prototype. Replace storeDraft / fetchDraft / discardDraft / storeSubmission
-// with API calls before this ships.
+// TODO(PHI): drafts are stored in localStorage, as on the consultation page.
+// Replace storeDraft / fetchDraft / discardDraft with API calls once a follow-up API exists.
 const DRAFT_KEY = "followUpVisitDraft_v2";
 const LEGACY_DRAFT_KEY = "followUpVisitDraft";
-const SUBMITTED_KEY = "followUpVisitSubmitted_v1";
-const COUNTER_KEY = "followUpVisitCounter_v1";
 
 const INTERVAL_STEP: Record<string, [number, number]> = {
   w1: [0, 7],
@@ -352,11 +382,11 @@ const BLANK_RECEIPT = {
 @Component({
   selector: "app-follow-up-visits",
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SharedPatientSearchComponent],
   templateUrl: "./follow-up-visits.component.html",
   styleUrl: "./follow-up-visits.component.css",
 })
-export class FollowUpVisitsComponent implements OnInit {
+export class FollowUpVisitsComponent implements OnInit, OnDestroy {
   readonly icons = "assets/images/front-office/images/";
   readonly today = this.formatDate(new Date());
   readonly totalSteps = 6;
@@ -375,9 +405,23 @@ export class FollowUpVisitsComponent implements OnInit {
   // Previous-visit tiles. TODO: fill from the visits API; stays empty (shows "—") until then.
   summary = { lastVisit: "", provider: "", diagnosis: "", status: "" };
 
-  // Patient autocomplete. TODO: wire to a patient search source; empty = feature off.
-  patientOptions: string[] = [];
   onFile: string[] = [];
+
+  // Patient search: past-appointment patients, as on the consultation page.
+  readonly LoadStatus = LoadStatus;
+  patients$ = this.commonFacade.searchedPatient$;
+  isSearching$ = this.commonFacade.patientSearchLoadingStatus$;
+  selectedPatient: ISearchPatientResponseModel | null = null;
+
+  // Current medications from the API, and the physician list for the next visit.
+  medicationsLoading$ = this.followUpVisitsFacade.medicationsLoading$;
+  medicationsNote = "";
+  physicianOptions: { id: string; name: string }[] = [];
+  private previousAppointmentId: number | null = null;
+
+  private destroy$ = new Subject<void>();
+  // The app runs without zone.js: values set from a plain subscription need markForCheck().
+  private readonly cdr = inject(ChangeDetectorRef);
 
   submitted = false;
   busy = false;
@@ -461,15 +505,171 @@ export class FollowUpVisitsComponent implements OnInit {
     { value: "asneeded", label: "As needed" },
   ];
 
-  constructor(private host: ElementRef<HTMLElement>) {}
+  constructor(
+    private host: ElementRef<HTMLElement>,
+    private commonFacade: CommonFacade,
+    private doctorFacade: DoctorFacade,
+    private followUpVisitsFacade: FollowUpVisitsFacade
+  ) {}
 
   ngOnInit(): void {
     // Old prototype key from the previous version of this page; it held patient data.
     localStorage.removeItem(LEGACY_DRAFT_KEY);
 
+    this.followUpVisitsFacade.reset();
+    this.commonFacade.clearPatientSearch();
+    this.doctorFacade.getDoctorList();
+
     this.form.visitDate = this.today;
     this.restoreDraft();
-    this.loadSummary();
+
+    this.doctorFacade.getDoctorList$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((list: DoctorSpeciality[]) => {
+        const byId = new Map<string, string>();
+        for (const s of list ?? [])
+          for (const d of s.doctors ?? [])
+            if (d.associateId && d.name) byId.set(String(d.associateId), d.name);
+        this.physicianOptions = [...byId]
+          .map(([id, name]) => ({ id, name }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+        this.cdr.markForCheck();
+      });
+
+    this.followUpVisitsFacade.currentMedications$
+      .pipe(
+        filter((meds) => meds !== null),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((meds) => {
+        // Only fill an empty table: never overwrite rows the user (or a draft) entered.
+        if (this.medications.length) {
+          this.medicationsNote = "";
+          this.cdr.markForCheck();
+          return;
+        }
+        this.medications = meds!.map((m) => ({ ...m }));
+        if (this.medications.length) this.form.noMedications = false;
+        this.medicationsNote = this.medications.length
+          ? `Loaded ${this.medications.length} active medication(s) on file. Review each with the patient.`
+          : "No active medications are on file for this patient.";
+        this.cdr.markForCheck();
+      });
+
+    this.followUpVisitsFacade.medicationsError$
+      .pipe(
+        filter((e): e is string => !!e),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((e) => {
+        this.medicationsNote = `${e} Add them by hand.`;
+        this.cdr.markForCheck();
+      });
+
+    // Only after a load finishes: the initial null must not wipe tiles restored from a draft.
+    combineLatest([
+      this.followUpVisitsFacade.previousVisit$,
+      this.followUpVisitsFacade.previousVisitLoaded$,
+    ])
+      .pipe(
+        filter(([, loaded]) => loaded),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(([pv]) => {
+        this.previousAppointmentId = pv?.appointmentId ?? null;
+        this.summary = {
+          lastVisit: pv?.visitDate ? this.fmtDate(pv.visitDate) : "",
+          provider: pv?.providerName ?? "",
+          diagnosis: pv?.reason ?? "",
+          status: pv?.appointmentStatus ?? "",
+        };
+        this.cdr.markForCheck();
+      });
+
+    this.followUpVisitsFacade.isSubmitting$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((busy) => {
+        this.busy = busy;
+        this.cdr.markForCheck();
+      });
+
+    this.followUpVisitsFacade.createdFollowUpVisit$
+      .pipe(
+        filter((r) => !!r),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((r) => this.onSubmitted(r!.followUpRefNo ?? ""));
+
+    this.followUpVisitsFacade.error$
+      .pipe(
+        filter((e): e is string => !!e),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((e) => {
+        this.openMessage("Follow-up visit not saved", `${e} Nothing was submitted.`);
+        this.cdr.markForCheck();
+      });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+    this.followUpVisitsFacade.reset();
+  }
+
+  /* ---------------------------------------------------------
+     Patient search
+     --------------------------------------------------------- */
+
+  searchPatientRequest(payload: ISearchPatientRequestModel): void {
+    this.commonFacade.searchPatient(payload);
+  }
+
+  clearPatientSearch(): void {
+    this.commonFacade.clearPatientSearch();
+    this.selectedPatient = null;
+  }
+
+  /**
+   * The search dropped its selection (Switch Profile, a new search or Clear): forget this
+   * page's copy of the patient. Searching here would replace the search's result list.
+   */
+  onSwitchPatientProfile(): void {
+    this.selectedPatient = null;
+    this.previousAppointmentId = null;
+    this.summary = { lastVisit: "", provider: "", diagnosis: "", status: "" };
+    this.medications = [];
+    this.medicationsNote = "";
+    this.followUpVisitsFacade.reset();
+    this.cdr.markForCheck();
+  }
+
+  /** Fills step 1 from the chosen patient, their last appointment, and loads their medications. */
+  onPatientSelected(patient: ISearchPatientResponseModel): void {
+    this.selectedPatient = patient;
+
+    const name =
+      patient.fullName || [patient.firstName, patient.lastName].filter(Boolean).join(" ");
+    this.form.fullName = name;
+    this.form.dob = toDateInputValue(patient.dateOfBirth);
+    this.form.phone = patient.phoneNumber ?? "";
+    this.form.patientConfirmed = false;
+    this.onFile = [
+      ...(this.form.dob ? ["dob"] : []),
+      ...(this.form.phone ? ["phone"] : []),
+    ];
+
+    // Last Visit / Provider / Reason / Status tiles come from FollowUpVisit/GetPreviousVisit.
+    this.summary = { lastVisit: "", provider: "", diagnosis: "", status: "" };
+    this.previousAppointmentId = null;
+    if (patient.profileId) this.followUpVisitsFacade.loadPreviousVisit(patient.profileId);
+
+    for (const k of ["fullName", "dob", "phone"]) delete this.errors[k];
+
+    this.medications = [];
+    this.medicationsNote = "Loading medications on file\u2026";
+    if (patient.profileId) this.followUpVisitsFacade.loadCurrentMedications(patient.profileId);
+    else this.medicationsNote = "";
   }
 
   /* ---------------------------------------------------------
@@ -625,7 +825,6 @@ export class FollowUpVisitsComponent implements OnInit {
       this.onFile = this.onFile.filter((n) => n !== el.name);
     }
 
-    if (el.name === "fullName" && e.type === "change") this.matchPatient();
   }
 
   toggleArrayValue(
@@ -658,16 +857,6 @@ export class FollowUpVisitsComponent implements OnInit {
       this.form.temp = Math.round(converted * 10) / 10;
     }
     this.lastUnit = unit;
-  }
-
-  /** TODO: look the typed name up in a patient source, fill dob/mrn/phone/insurance and set onFile. */
-  private matchPatient(): void {
-    /* autocomplete is off until a patient source exists */
-  }
-
-  /** TODO: load the previous visit for the selected patient from the API. */
-  private loadSummary(): void {
-    /* tiles show "—" until then */
   }
 
   /* ---------------------------------------------------------
@@ -1097,6 +1286,14 @@ export class FollowUpVisitsComponent implements OnInit {
     const ok = this.storeDraft({
       v: 2,
       form: this.form,
+      patient: this.selectedPatient
+        ? {
+            patientId: this.selectedPatient.patientId,
+            profileId: this.selectedPatient.profileId,
+            previousAppointmentId: this.previousAppointmentId,
+            summary: this.summary,
+          }
+        : null,
       medications: this.medications,
       labs: this.labs,
       planTests: this.planTests,
@@ -1139,6 +1336,20 @@ export class FollowUpVisitsComponent implements OnInit {
     this.completed = (draft["completed"] as Record<number, boolean>) ?? {};
     this.lastUnit = form.tempUnit || "F";
     this.status = "Draft";
+
+    // Only the ids are kept; the visit is saved against them.
+    const pat = draft["patient"] as
+      | { patientId?: number; profileId?: number; previousAppointmentId?: number | null; summary?: Partial<FollowUpVisitsComponent["summary"]> }
+      | null
+      | undefined;
+    if (pat?.patientId && pat?.profileId) {
+      this.selectedPatient = {
+        patientId: pat.patientId,
+        profileId: pat.profileId,
+      } as ISearchPatientResponseModel;
+      this.previousAppointmentId = pat.previousAppointmentId ?? null;
+      if (pat.summary) this.summary = { ...this.summary, ...pat.summary };
+    }
 
     const step = Number(draft["step"]) || 1;
     this.currentStep = Math.min(Math.max(step, 1), this.totalSteps);
@@ -1186,61 +1397,126 @@ export class FollowUpVisitsComponent implements OnInit {
       this.showErrors([["consent", "Accept both confirmations before submitting."]]);
       return;
     }
+    if (!this.selectedPatient?.patientId || !this.selectedPatient?.profileId) {
+      this.goToStep(1);
+      this.openMessage(
+        "Select the patient",
+        "Find the patient with the search at the top of step 1 and select them, so the visit is saved to their record."
+      );
+      return;
+    }
     this.clearErrors();
 
-    this.busy = true;
-    const submittedAt = new Date();
-
-    try {
-      const reference = this.storeSubmission({
-        submittedAt: submittedAt.toISOString(),
-        data: d,
-        medications: this.medications,
-        labs: this.labs,
-        planTests: this.planTests,
-        bmi: this.bmi,
-      });
-
-      this.discardDraft();
-      this.submitted = true;
-      this.reference = reference;
-      this.status = "Submitted";
-      this.currentStep = this.totalSteps;
-      this.buildReview();
-
-      this.receipt = {
-        reference,
-        patient: d.fullName,
-        visitDate: d.visitDate ? this.fmtDate(d.visitDate) : "",
-        nextVisit: d.planDate
-          ? this.fmtDate(d.planDate)
-          : d.planInterval === "asneeded"
-            ? "As needed"
-            : "",
-        submittedOn: this.fmtDateTime(submittedAt),
-        status: "Saved in this browser (not sent to a server)",
-      };
-      this.openModal("submit");
-    } catch {
-      this.openMessage(
-        "Submission not saved",
-        "This browser blocked local storage, so the follow-up visit could not be recorded. Nothing was submitted."
-      );
-    } finally {
-      this.busy = false;
-    }
+    this.followUpVisitsFacade.createFollowUpVisit(this.buildPayload(d));
   }
 
-  /** TODO: replace with the API call. Must return the server-issued reference. */
-  private storeSubmission(record: object): string {
-    const n = Number(localStorage.getItem(COUNTER_KEY) || 0) + 1;
-    const reference = `FUP-${String(n).padStart(6, "0")}`;
+  private buildPayload(d: FollowUpForm): CreateFollowUpVisitRequest {
+    const num = (v: Num): number | null => (this.str(v).trim() === "" ? null : Number(v));
+    const physician = Number(d.nextPhysician);
+    return {
+      patientId: this.selectedPatient!.patientId,
+      profileId: this.selectedPatient!.profileId,
+      previousAppointmentId: this.previousAppointmentId,
 
-    const list = JSON.parse(localStorage.getItem(SUBMITTED_KEY) || "[]") as object[];
-    list.push({ ...record, reference });
-    localStorage.setItem(SUBMITTED_KEY, JSON.stringify(list));
-    localStorage.setItem(COUNTER_KEY, String(n));
-    return reference;
+      visitDate: d.visitDate,
+      visitType: d.visitType,
+      contactMethod: d.contactMethod,
+      companion: d.companion,
+      referrer: d.referrer,
+      insurance: d.insurance,
+      sinceEvents: d.sinceEvents,
+      newEvents: d.newEvents,
+
+      condition: d.condition,
+      improvement: d.improvement,
+      treatmentAdherence: d.treatAdherence,
+
+      noMedications: d.noMedications,
+      medications: d.noMedications ? [] : this.medications.map((m) => ({ ...m })),
+      medicationAdherence: d.medAdherence,
+      refills: d.refills,
+
+      vitals: {
+        bpSystolic: num(d.bpSys),
+        bpDiastolic: num(d.bpDia),
+        heartRate: num(d.heartRate),
+        temperature: num(d.temp),
+        temperatureUnit: d.tempUnit,
+        respiratoryRate: num(d.respRate),
+        heightCm: num(d.height),
+        weightKg: num(d.weight),
+        spO2: num(d.spo2),
+      },
+
+      nextVisit: {
+        interval: d.planInterval,
+        date: d.planDate || null,
+        preferredTime: d.prefTime,
+        visitType: d.nextVisitType,
+        associateId: Number.isInteger(physician) && physician > 0 ? physician : null,
+        reason: d.nextReason,
+      },
+
+      details: {
+        mrn: d.mrn,
+        symptoms: d.symptoms,
+        symptomOther: d.symptomOther,
+        treatAdherenceNote: d.treatAdherenceNote,
+        notesProgress: d.notesProgress,
+        medChanges: d.medChanges,
+        medChangeDetails: d.medChangeDetails,
+        medAdherenceNote: d.medAdherenceNote,
+        refillNotes: d.refillNotes,
+        exam: {
+          general: d.examGeneral,
+          cardio: d.examCardio,
+          respiratory: d.examResp,
+          abdomen: d.examAbdo,
+          other: d.examOther,
+        },
+        treatments: d.treatments,
+        labs: this.labs,
+        planNotes: d.planNotes,
+        notesVitals: d.notesVitals,
+        planTests: this.planTests,
+        lifestyle: d.lifestyle,
+        nextInstructions: d.nextInstructions,
+      },
+
+      consentAccurate: d.consentAccurate,
+      consentSubmit: d.consentSubmit,
+    };
+  }
+
+  /** The API saved the visit: lock the form and show the receipt. */
+  private onSubmitted(reference: string): void {
+    const d = this.cleanData();
+    this.discardDraft();
+    this.submitted = true;
+    this.reference = reference;
+    this.status = "Submitted";
+    this.currentStep = this.totalSteps;
+    this.buildReview();
+
+    this.receipt = {
+      reference,
+      patient: d.fullName,
+      visitDate: d.visitDate ? this.fmtDate(d.visitDate) : "",
+      nextVisit: d.planDate
+        ? this.fmtDate(d.planDate)
+        : d.planInterval === "asneeded"
+          ? "As needed"
+          : "",
+      submittedOn: this.fmtDateTime(new Date()),
+      status: "Submitted",
+    };
+    this.openModal("submit");
+    this.cdr.markForCheck();
+  }
+
+  /** Name for a physician id from the dropdown (older drafts may hold a name). */
+  physicianName(value: string): string {
+    return this.physicianOptions.find((p) => p.id === value)?.name ?? value;
   }
 
   private resetForm(): void {
@@ -1260,6 +1536,12 @@ export class FollowUpVisitsComponent implements OnInit {
     this.receipt = { ...BLANK_RECEIPT };
     this.reviewCards = [];
     this.clearErrors();
+    this.selectedPatient = null;
+    this.previousAppointmentId = null;
+    this.summary = { lastVisit: "", provider: "", diagnosis: "", status: "" };
+    this.medicationsNote = "";
+    this.commonFacade.clearPatientSearch();
+    this.followUpVisitsFacade.reset();
     this.discardDraft();
     this.goToStep(1);
   }
@@ -1286,7 +1568,7 @@ export class FollowUpVisitsComponent implements OnInit {
       ["Hospital or ER visits", v(d.sinceEvents)],
       ["New diagnoses or events", v(d.newEvents)],
     ];
-    if (this.summary.diagnosis) visitRows.unshift(["Diagnosis", this.summary.diagnosis]);
+    if (this.summary.diagnosis) visitRows.unshift(["Reason", this.summary.diagnosis]);
     if (this.summary.provider) visitRows.unshift(["Provider", this.summary.provider]);
     if (this.summary.lastVisit) visitRows.unshift(["Last visit", this.summary.lastVisit]);
 
@@ -1441,7 +1723,7 @@ export class FollowUpVisitsComponent implements OnInit {
               ["Next visit date", dt(d.planDate)],
               ["Preferred time", v(d.prefTime)],
               ["Visit type", v(d.nextVisitType)],
-              ["Preferred physician", v(d.nextPhysician)],
+              ["Preferred physician", v(this.physicianName(d.nextPhysician))],
               ["Reason", v(d.nextReason)],
               ["Clinical plan", v(d.planNotes)],
             ],

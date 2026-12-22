@@ -64,7 +64,7 @@
         data-step-target="4"
       >
         <span>04</span>
-        <strong>History</strong>
+        <strong>Vitals</strong>
       </button>
 
       <button
@@ -77,9 +77,35 @@
         data-step-target="5"
       >
         <span>05</span>
+        <strong>Medications</strong>
+      </button>
+
+      <button
+        type="button"
+        class="step-item"
+        [class.active]="currentStep === 6"
+        [class.completed]="currentStep > 6"
+        [attr.aria-current]="currentStep === 6 ? 'step' : null"
+        (click)="goToStep(6)"
+        data-step-target="6"
+      >
+        <span>06</span>
         <strong>Review</strong>
       </button>
     </nav>
+
+    @if (pendingDraft) {
+      <div class="draft-banner" role="status">
+        <span>
+          A saved draft from
+          <strong>{{ pendingDraft.savedAt | date: "dd MMM yyyy, h:mm a" }}</strong> was found.
+        </span>
+        <div class="draft-banner-actions">
+          <button type="button" class="btn-outline" (click)="discardDraft()">Discard</button>
+          <button type="button" class="btn-primary" (click)="restoreDraft()">Restore Draft</button>
+        </div>
+      </div>
+    }
 
     <form
       id="bookingForm"
@@ -133,6 +159,16 @@
             (patientSelected)="onPatientSelected($event)"
             (switchProfile)="onSwitchPatientProfile()"
           ></app-shared-patient-search>
+        } @else {
+          <section class="consultation-section new-patient-notice">
+            <p class="section-helper">
+              A consultation can only be booked for a registered patient. Register the patient
+              first, then come back and search for them as an existing patient.
+            </p>
+            <a class="btn-primary" routerLink="/front-office/patient-registration">
+              Go to Patient Registration
+            </a>
+          </section>
         }
 
         <section class="consultation-section">
@@ -1279,6 +1315,184 @@
         <section class="consultation-section">
           <div class="section-header">
             <img src="/assets/images/front-office/images/medical-icon-blue.png" alt="" />
+            <h2>Patient Vitals</h2>
+          </div>
+          <p class="section-helper">
+            Vitals &mdash; enter any you know; the rest can be recorded at the visit.
+          </p>
+          <div class="detail-grid four-col" formGroupName="vitals">
+            <div class="field-pair">
+              <label for="vitalBp">Blood Pressure (mmHg)</label>
+              <input
+                type="text"
+                id="vitalBp"
+                placeholder="120/80"
+                inputmode="numeric"
+                maxlength="7"
+                formControlName="vitalBp"
+              />
+            </div>
+            <div class="field-pair">
+              <label for="vitalHr">Heart Rate (bpm)</label>
+              <input
+                type="number"
+                id="vitalHr"
+                placeholder="e.g. 72"
+                min="20"
+                max="250"
+                step="any"
+                inputmode="decimal"
+                formControlName="vitalHr"
+              />
+            </div>
+            <div class="field-pair">
+              <label for="vitalTemp">Temperature (&deg;C)</label>
+              <input
+                type="number"
+                id="vitalTemp"
+                placeholder="e.g. 36.8"
+                min="30"
+                max="45"
+                step="any"
+                inputmode="decimal"
+                formControlName="vitalTemp"
+              />
+            </div>
+            <div class="field-pair">
+              <label for="vitalRr">Respiratory Rate (/min)</label>
+              <input
+                type="number"
+                id="vitalRr"
+                placeholder="e.g. 16"
+                min="4"
+                max="80"
+                step="any"
+                inputmode="decimal"
+                formControlName="vitalRr"
+              />
+            </div>
+            <div class="field-pair">
+              <label for="vitalSpo2">SpO2 (%)</label>
+              <input
+                type="number"
+                id="vitalSpo2"
+                placeholder="e.g. 98"
+                min="50"
+                max="100"
+                step="any"
+                inputmode="decimal"
+                formControlName="vitalSpo2"
+              />
+            </div>
+            <div class="field-pair">
+              <label for="vitalHeight">Height (cm)</label>
+              <input
+                type="number"
+                id="vitalHeight"
+                placeholder="e.g. 170"
+                min="30"
+                max="250"
+                step="any"
+                inputmode="decimal"
+                formControlName="vitalHeight"
+              />
+            </div>
+            <div class="field-pair">
+              <label for="vitalWeight">Weight (kg)</label>
+              <input
+                type="number"
+                id="vitalWeight"
+                placeholder="e.g. 65"
+                min="1"
+                max="500"
+                step="any"
+                inputmode="decimal"
+                formControlName="vitalWeight"
+              />
+            </div>
+            <div class="field-pair">
+              <label for="vitalBmi">BMI (kg/m&sup2;)</label>
+              <input
+                type="text"
+                id="vitalBmi"
+                placeholder="Auto-calculated"
+                readonly
+                formControlName="vitalBmi"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="consultation-section">
+          <div class="section-header">
+            <img src="/assets/images/front-office/images/medical-icon-blue.png" alt="" />
+            <h2>Screening &amp; Safety Checks</h2>
+          </div>
+          <div class="detail-grid four-col" formGroupName="screening">
+            <div class="field-pair">
+              <label for="redFlags">Emergency Symptoms / Red Flags</label>
+              <select id="redFlags" formControlName="redFlags">
+                <option value="">Select</option>
+                <option>No</option>
+                <option>Yes</option>
+              </select>
+            </div>
+            <div class="field-pair">
+              <label for="fallRisk">Fall Risk</label>
+              <select id="fallRisk" formControlName="fallRisk">
+                <option value="">Select</option>
+                <option>No</option>
+                <option>Yes</option>
+              </select>
+            </div>
+            <div class="field-pair">
+              <label for="mobilityAssist">Mobility Assistance Required</label>
+              <select id="mobilityAssist" formControlName="mobilityAssist">
+                <option value="">Select</option>
+                <option>No</option>
+                <option>Yes</option>
+              </select>
+            </div>
+            <div class="field-pair">
+              <label for="interpreterRequired">Interpreter Required</label>
+              <select id="interpreterRequired" formControlName="interpreterRequired">
+                <option value="">Select</option>
+                <option>No</option>
+                <option>Yes</option>
+              </select>
+            </div>
+            <div class="field-pair conditional" id="pregnancyField" [hidden]="!isFemalePatient">
+              <label for="pregnancyStatus">Pregnancy Status</label>
+              <select id="pregnancyStatus" formControlName="pregnancyStatus">
+                <option value="">Select</option>
+                <option>Not pregnant</option>
+                <option>Pregnant</option>
+                <option>Unsure</option>
+              </select>
+            </div>
+          </div>
+          @if (urgency === "Emergency") {
+            <div class="triage-alert conditional" role="alert">
+              <strong>Immediate clinical attention required</strong>
+              <p>
+                This consultation has been flagged for immediate clinical / triage attention. If
+                this is a life-threatening emergency, call your local emergency number (112 in
+                India) now. You can continue completing this form.
+              </p>
+            </div>
+          }
+        </section>
+      </div>
+
+      <div
+        class="consultation-step-panel"
+        [class.active]="currentStep === 5"
+        data-step="5"
+        formGroupName="history"
+      >
+        <section class="consultation-section">
+          <div class="section-header">
+            <img src="/assets/images/front-office/images/medical-icon-blue.png" alt="" />
 
             <h2>Medical History</h2>
           </div>
@@ -1596,170 +1810,6 @@
           }
         </section>
 
-        <section class="consultation-section">
-          <div class="section-header">
-            <img src="/assets/images/front-office/images/medical-icon-blue.png" alt="" />
-            <h2>Vitals &amp; Screening</h2>
-          </div>
-          <p class="section-helper">
-            Vitals &mdash; enter any you know; the rest can be recorded at the visit.
-          </p>
-          <div class="detail-grid four-col" formGroupName="vitals">
-            <div class="field-pair">
-              <label for="vitalBp">Blood Pressure (mmHg)</label>
-              <input
-                type="text"
-                id="vitalBp"
-                placeholder="120/80"
-                inputmode="numeric"
-                maxlength="7"
-                formControlName="vitalBp"
-              />
-            </div>
-            <div class="field-pair">
-              <label for="vitalHr">Heart Rate (bpm)</label>
-              <input
-                type="number"
-                id="vitalHr"
-                placeholder="e.g. 72"
-                min="20"
-                max="250"
-                step="any"
-                inputmode="decimal"
-                formControlName="vitalHr"
-              />
-            </div>
-            <div class="field-pair">
-              <label for="vitalTemp">Temperature (&deg;C)</label>
-              <input
-                type="number"
-                id="vitalTemp"
-                placeholder="e.g. 36.8"
-                min="30"
-                max="45"
-                step="any"
-                inputmode="decimal"
-                formControlName="vitalTemp"
-              />
-            </div>
-            <div class="field-pair">
-              <label for="vitalRr">Respiratory Rate (/min)</label>
-              <input
-                type="number"
-                id="vitalRr"
-                placeholder="e.g. 16"
-                min="4"
-                max="80"
-                step="any"
-                inputmode="decimal"
-                formControlName="vitalRr"
-              />
-            </div>
-            <div class="field-pair">
-              <label for="vitalSpo2">SpO2 (%)</label>
-              <input
-                type="number"
-                id="vitalSpo2"
-                placeholder="e.g. 98"
-                min="50"
-                max="100"
-                step="any"
-                inputmode="decimal"
-                formControlName="vitalSpo2"
-              />
-            </div>
-            <div class="field-pair">
-              <label for="vitalHeight">Height (cm)</label>
-              <input
-                type="number"
-                id="vitalHeight"
-                placeholder="e.g. 170"
-                min="30"
-                max="250"
-                step="any"
-                inputmode="decimal"
-                formControlName="vitalHeight"
-              />
-            </div>
-            <div class="field-pair">
-              <label for="vitalWeight">Weight (kg)</label>
-              <input
-                type="number"
-                id="vitalWeight"
-                placeholder="e.g. 65"
-                min="1"
-                max="500"
-                step="any"
-                inputmode="decimal"
-                formControlName="vitalWeight"
-              />
-            </div>
-            <div class="field-pair">
-              <label for="vitalBmi">BMI (kg/m&sup2;)</label>
-              <input
-                type="text"
-                id="vitalBmi"
-                placeholder="Auto-calculated"
-                readonly
-                formControlName="vitalBmi"
-              />
-            </div>
-          </div>
-          <p class="section-helper section-gap">Screening</p>
-          <div class="detail-grid four-col" formGroupName="screening">
-            <div class="field-pair">
-              <label for="redFlags">Emergency Symptoms / Red Flags</label>
-              <select id="redFlags" formControlName="redFlags">
-                <option value="">Select</option>
-                <option>No</option>
-                <option>Yes</option>
-              </select>
-            </div>
-            <div class="field-pair">
-              <label for="fallRisk">Fall Risk</label>
-              <select id="fallRisk" formControlName="fallRisk">
-                <option value="">Select</option>
-                <option>No</option>
-                <option>Yes</option>
-              </select>
-            </div>
-            <div class="field-pair">
-              <label for="mobilityAssist">Mobility Assistance Required</label>
-              <select id="mobilityAssist" formControlName="mobilityAssist">
-                <option value="">Select</option>
-                <option>No</option>
-                <option>Yes</option>
-              </select>
-            </div>
-            <div class="field-pair">
-              <label for="interpreterRequired">Interpreter Required</label>
-              <select id="interpreterRequired" formControlName="interpreterRequired">
-                <option value="">Select</option>
-                <option>No</option>
-                <option>Yes</option>
-              </select>
-            </div>
-            <div class="field-pair conditional" id="pregnancyField" hidden>
-              <label for="pregnancyStatus">Pregnancy Status</label>
-              <select id="pregnancyStatus" formControlName="pregnancyStatus">
-                <option value="">Select</option>
-                <option>Not pregnant</option>
-                <option>Pregnant</option>
-                <option>Unsure</option>
-              </select>
-            </div>
-          </div>
-          @if (urgency === "Emergency") {
-            <div class="triage-alert conditional" role="alert">
-              <strong>Immediate clinical attention required</strong>
-              <p>
-                This consultation has been flagged for immediate clinical / triage attention. If
-                this is a life-threatening emergency, call your local emergency number (112 in
-                India) now. You can continue completing this form.
-              </p>
-            </div>
-          }
-        </section>
 
         <section class="consultation-section">
           <div class="section-header">
@@ -1930,7 +1980,7 @@
         </section>
       </div>
 
-      <div class="consultation-step-panel" [class.active]="currentStep === 5" data-step="5">
+      <div class="consultation-step-panel" [class.active]="currentStep === 6" data-step="6">
         <!-- Review Header -->
         <div class="review-banner">
           <img src="/assets/images/front-office/images/check-blue.png" alt="" />
@@ -2002,7 +2052,7 @@
 
               <div class="review-row">
                 <dt>Preferred Time</dt>
-                <dd>{{ appointmentForm.get("preferredTime")?.value || "—" }}</dd>
+                <dd>{{ selectedSlotLabel || "—" }}</dd>
               </div>
 
               <div class="review-row">
@@ -2012,17 +2062,17 @@
 
               <div class="review-row">
                 <dt>Visit Type</dt>
-                <dd>{{ appointmentForm.get("visitType")?.value || "—" }}</dd>
+                <dd>{{ selectedVisitTypeLabel || "—" }}</dd>
               </div>
 
               <div class="review-row">
                 <dt>Reason for Visit</dt>
-                <dd>{{ appointmentForm.get("reasonForVisit")?.value || "—" }}</dd>
+                <dd>{{ selectedVisitPurposeLabel || "—" }}</dd>
               </div>
 
               <div class="review-row">
                 <dt>Physician</dt>
-                <dd>{{ appointmentForm.get("preferredPhysician")?.value || "—" }}</dd>
+                <dd>{{ selectedPhysicianName || "—" }}</dd>
               </div>
 
               <div class="review-row">
@@ -2080,7 +2130,7 @@
           <section class="review-card">
             <div class="review-card-head">
               <h3>Medical History Summary</h3>
-              <button type="button" class="review-edit" (click)="goToStep(4)">Edit</button>
+              <button type="button" class="review-edit" (click)="goToStep(5)">Edit</button>
             </div>
 
             <dl class="review-details">
@@ -2248,7 +2298,7 @@
               </span>
             </label>
 
-            <label class="conditional" id="telemedicineConsentRow" hidden>
+            <label class="conditional" id="telemedicineConsentRow" [hidden]="!needsTelemedicineConsent">
               <input
                 type="checkbox"
                 id="consentTelemedicine"
@@ -2261,17 +2311,64 @@
             </label>
           </div>
         </section>
+
+        @if (createdConsultation) {
+          <section class="consultation-section next-actions" id="nextActions">
+            <div class="section-header">
+              <img src="/assets/images/front-office/images/arrow-right.png" alt="" />
+              <h2>Next Actions</h2>
+            </div>
+            <div class="next-actions-grid">
+              <button
+                type="button"
+                class="btn-outline next-action-btn"
+                (click)="goToNextAction('payment-gateway')"
+              >
+                Proceed to Payment
+              </button>
+              <button
+                type="button"
+                class="btn-outline next-action-btn"
+                (click)="goToNextAction('lab-service')"
+              >
+                Create Lab Service Request
+              </button>
+              <button
+                type="button"
+                class="btn-outline next-action-btn"
+                (click)="goToNextAction('prescription-refill')"
+              >
+                Prescription Refill
+              </button>
+              <button
+                type="button"
+                class="btn-outline next-action-btn"
+                disabled
+                title="The referral page is not available yet"
+              >
+                Referral to Other Doctor
+              </button>
+            </div>
+          </section>
+        }
       </div>
 
       <footer class="step-footer">
         <div>
           <span class="step-count" id="stepCounter">
-            {{ "Step " + currentStep + " of 5" }}
+            {{ "Step " + currentStep + " of " + totalSteps }}
           </span>
         </div>
 
         <div class="footer-actions">
-          <button type="button" class="btn-outline" (click)="saveDraft()">Save Draft</button>
+          <button
+            type="button"
+            class="btn-outline"
+            [disabled]="!!createdConsultation"
+            (click)="saveDraft()"
+          >
+            Save Draft
+          </button>
 
           <button
             type="button"
@@ -2286,10 +2383,23 @@
           <button
             type="button"
             class="btn-primary"
-            (click)="currentStep === 5 ? submitConsultation() : nextStep()"
+            [disabled]="
+              currentStep === totalSteps && ((isSubmitting$ | async) || !!createdConsultation)
+            "
+            (click)="currentStep === totalSteps ? submitConsultation() : nextStep()"
           >
-            {{ currentStep === 5 ? "Complete Consultation" : "Continue" }}
-            @if (currentStep < 5) {
+            @if (currentStep === totalSteps) {
+              {{
+                (isSubmitting$ | async)
+                  ? "Saving..."
+                  : createdConsultation
+                    ? "Consultation Saved"
+                    : "Complete Consultation"
+              }}
+            } @else {
+              Continue
+            }
+            @if (currentStep < totalSteps) {
               <img src="/assets/images/front-office/images/arrow-right.png" alt="" />
             } @else {
               <img src="/assets/images/front-office/images/check-white.png" alt="" />
@@ -2473,7 +2583,12 @@
   </div>
 </div>
 
-<div id="successModal" class="modal" aria-hidden="true">
+<div
+  id="successModal"
+  class="modal"
+  [class.open]="showSuccessModal"
+  [attr.aria-hidden]="!showSuccessModal"
+>
   <div class="modal-content success-modal">
     <div class="success-icon">✓</div>
 
@@ -2483,32 +2598,58 @@
 
     <dl class="confirmation-details">
       <dt>Consultation ID</dt>
-      <dd id="successConsultationId">&mdash;</dd>
+      <dd id="successConsultationId">
+        {{ createdConsultation?.consultationRefNo || createdConsultation?.consultationId || "—" }}
+      </dd>
       <dt>Patient</dt>
-      <dd id="successPatient">&mdash;</dd>
+      <dd id="successPatient">{{ patientForm.get("personalInfo.firstName")?.value || "—" }}</dd>
       <dt>Physician</dt>
-      <dd id="successPhysician">&mdash;</dd>
+      <dd id="successPhysician">{{ selectedPhysicianName || "—" }}</dd>
       <dt>Specialty</dt>
-      <dd id="successSpecialty">&mdash;</dd>
+      <dd id="successSpecialty">{{ selectedSpecialty || "—" }}</dd>
       <dt>Date &amp; Time</dt>
-      <dd id="successDateTime">&mdash;</dd>
+      <dd id="successDateTime">
+        {{ appointmentForm.get("preferredDate")?.value || "—" }} {{ selectedSlotLabel }}
+      </dd>
       <dt>Consultation Mode</dt>
-      <dd id="successMode">&mdash;</dd>
+      <dd id="successMode">{{ appointmentForm.get("consultationMode")?.value || "—" }}</dd>
       <dt>Status</dt>
-      <dd id="successStatus">&mdash;</dd>
+      <dd id="successStatus">Confirmed</dd>
     </dl>
 
     <div class="modal-actions">
-      <button type="button" class="btn-outline" id="closeSuccessModal">Close</button>
+      <button
+        type="button"
+        class="btn-outline"
+        id="closeSuccessModal"
+        (click)="closeSuccessModal()"
+      >
+        Close
+      </button>
 
-      <button type="button" class="btn-primary" id="viewConsultationBtn">View Consultation</button>
+      <button
+        type="button"
+        class="btn-primary"
+        id="viewConsultationBtn"
+        (click)="viewConsultation()"
+      >
+        View Consultation
+      </button>
     </div>
   </div>
 </div>
 
-<div id="validationModal" class="modal validation-modal-overlay" aria-hidden="true">
+<div
+  id="validationModal"
+  class="modal validation-modal-overlay"
+  [class.open]="!!validationMessage"
+  [attr.aria-hidden]="!validationMessage"
+>
   <div
-    class="modal-content validation-modal is-info"
+    class="modal-content validation-modal"
+    [class.is-info]="validationVariant === 'info'"
+    [class.is-error]="validationVariant === 'error'"
+    [class.is-success]="validationVariant === 'success'"
     role="dialog"
     aria-modal="true"
     aria-labelledby="validationModalTitle"
@@ -2516,13 +2657,15 @@
   >
     <div class="validation-modal-header">
       <span class="validation-modal-icon" id="validationModalIcon"></span>
-      <h2 id="validationModalTitle">Please Review</h2>
+      <h2 id="validationModalTitle">{{ validationTitle }}</h2>
     </div>
 
-    <p class="validation-modal-message" id="validationModalMessage"></p>
+    <p class="validation-modal-message" id="validationModalMessage">{{ validationMessage }}</p>
 
     <div class="modal-actions">
-      <button type="button" class="btn-primary" id="validationModalOkBtn">OK</button>
+      <button type="button" class="btn-primary" id="validationModalOkBtn" (click)="closeValidation()">
+        OK
+      </button>
     </div>
   </div>
 </div>

@@ -112,6 +112,13 @@ export const AuthEndPoints = {
 export const ConsultationEndPoints = {
   SAVE_CONSULTATION: "Consultation/CreateConsultation",
 };
+// Public: opened from the "Confirm My Appointment" email button, no sign-in.
+export const ConfirmAppointmentEndPoints = {
+  CONFIRM_APPOINTMENT_STATUS: "Appointment/Patient/ConfirmAppointmentStatus",
+};
+export const PhysicianConsultationEndPoints = {
+  CREATE_PHYSICIAN_CONSULTATION: "PhysicianConsultation/CreatePhysicianConsultation",
+};
 export const RoomManagementEndPoints = {
   GET_HOSPITAL_ROOM_BEDS: "RoomManagement/GetHospitalRoomBeds",
   GET_HOSPITAL_ROOM_AVAILABLE_BEDS: "RoomManagement/GetHospitalRoomAvailableBeds",
@@ -196,3 +203,7 @@ export interface ModalRule {
 export interface ModalResult {
   confirmed: boolean;
 }
+export const FollowUpVisitEndPoints = {
+  CREATE_FOLLOW_UP_VISIT: "FollowUpVisit/CreateFollowUpVisit",
+  GET_PREVIOUS_VISIT: "FollowUpVisit/GetPreviousVisit/",
+};
