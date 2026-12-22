@@ -191,3 +191,7 @@ export interface ModalRule {
 export interface ModalResult {
   confirmed: boolean;
 }
+export const FollowUpVisitEndPoints = {
+  CREATE_FOLLOW_UP_VISIT: "FollowUpVisit/CreateFollowUpVisit",
+  GET_PREVIOUS_VISIT: "FollowUpVisit/GetPreviousVisit/",
+};
