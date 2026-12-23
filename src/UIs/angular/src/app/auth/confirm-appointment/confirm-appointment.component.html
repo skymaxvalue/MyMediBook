@@ -1,0 +1,71 @@
+<div class="confirm-wrapper">
+  <div class="confirm-card">
+    <div class="brand">
+      <img src="assets/images/logo.png" alt="MyMediBook Logo" />
+      <div class="brand-text">
+        <span class="black-text">My</span>
+        <span class="green-text">Medi</span>
+        <span class="blue-text">Book</span>
+      </div>
+    </div>
+
+    @switch (status$ | async) {
+      @case ("confirmed") {
+        <div class="success-animation">
+          <span class="confetti dot1"></span>
+          <span class="confetti dot2"></span>
+          <span class="confetti dot3"></span>
+          <span class="confetti dot4"></span>
+          <span class="confetti dot5"></span>
+          <span class="confetti dot6"></span>
+          <span class="confetti dot7"></span>
+          <span class="confetti dot8"></span>
+          <div class="success-circle">
+            <img src="assets/images/check.png" alt="Confirmed" />
+          </div>
+        </div>
+
+        @let confirmed = confirmedAppointment$ | async;
+        @if (confirmed?.alreadyConfirmed) {
+          <h1 id="confirmTitle">Appointment Already Confirmed</h1>
+          <p class="description">
+            You have already confirmed this appointment. There is nothing more to do.
+          </p>
+        } @else {
+          <h1 id="confirmTitle">Appointment Confirmed!</h1>
+          <p class="description">
+            Thank you for confirming. We look forward to seeing you.
+          </p>
+        }
+
+        @if (confirmed?.appointmentId; as appointmentId) {
+          <div class="appointment-number">
+            <span>Appointment No.</span>
+            <strong id="confirmAppointmentId">{{ appointmentId }}</strong>
+          </div>
+        }
+
+        <button type="button" class="primary-btn" routerLink="/">Go to MyMediBook</button>
+      }
+
+      @case ("failed") {
+        <div class="status-circle failed">!</div>
+
+        <h1 id="confirmTitle">We Couldn't Confirm Your Appointment</h1>
+        <p class="description" id="confirmError">{{ error$ | async }}</p>
+        <p class="hint">
+          Confirmation links work for 30 minutes. Please contact the hospital to confirm your
+          appointment or to get a new link.
+        </p>
+
+        <button type="button" class="primary-btn" routerLink="/">Go to MyMediBook</button>
+      }
+
+      @default {
+        <div class="spinner" aria-hidden="true"></div>
+        <h1 id="confirmTitle">Confirming Your Appointment…</h1>
+        <p class="description">Please wait a moment.</p>
+      }
+    }
+  </div>
+</div>

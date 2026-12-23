@@ -52,10 +52,16 @@ import { paymentReducer } from "./app/Store/Payment/payment.reducer";
 import { PaymentEffects } from "./app/Store/Payment/payment.effects";
 import { FrontOfficeEffects } from "./app/Store/Front-Office/front-office.effect";
 import { PrescriptionRefillEffects } from "./app/Pages/Front-Office-View/prescription-refill/store/prescription-refill.effects";
+import { FollowUpVisitsEffects } from "./app/Pages/Front-Office-View/follow-up-visits/store/follow-up-visits.effects";
+import { followUpVisitsReducer } from "./app/Pages/Front-Office-View/follow-up-visits/store/follow-up-visits.reducer";
 import { FrontOfficeReducer } from "./app/Store/Front-Office/front-office.reducer";
 import { prescriptionRefillReducer } from "./app/Pages/Front-Office-View/prescription-refill/store/prescription-refill.reducer";
 import { LabServiceEffects } from "./app/Pages/Front-Office-View/lab-services/store/lab-service.effects";
 import { labServiceReducer } from "./app/Pages/Front-Office-View/lab-services/store/lab-service.reducer";
+import { PhysicianConsultationEffects } from "./app/Pages/Front-Office-View/physician-consultation/store/physician-consultation.effects";
+import { physicianConsultationReducer } from "./app/Pages/Front-Office-View/physician-consultation/store/physician-consultation.reducer";
+import { ConfirmAppointmentEffects } from "./app/auth/confirm-appointment/store/confirm-appointment.effects";
+import { confirmAppointmentReducer } from "./app/auth/confirm-appointment/store/confirm-appointment.reducer";
 import { OtpPasswordEffects } from "./app/Store/Otp-passwords/otp-passwords.effects";
 import { otpPasswordReducer } from "./app/Store/Otp-passwords/otp-passwords.reducer";
 
@@ -112,8 +118,11 @@ bootstrapApplication(AppComponent, {
       payment: paymentReducer,
       frontoffice: FrontOfficeReducer,
       prescriptionRefill: prescriptionRefillReducer,
+      followUpVisits: followUpVisitsReducer,
       labService: labServiceReducer,
+      physicianConsultation: physicianConsultationReducer,
       otpPasswords: otpPasswordReducer,
+      confirmAppointment: confirmAppointmentReducer,
     }),
     provideEffects([
       AuthEffects,
@@ -131,8 +140,11 @@ bootstrapApplication(AppComponent, {
       PaymentEffects,
       FrontOfficeEffects,
       PrescriptionRefillEffects,
+      FollowUpVisitsEffects,
       LabServiceEffects,
+      PhysicianConsultationEffects,
       OtpPasswordEffects,
+      ConfirmAppointmentEffects,
     ]),
     provideStoreDevtools({ maxAge: 25, logOnly: !isDevMode() }),
   ],

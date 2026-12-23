@@ -32,7 +32,7 @@
       <div class="fu-tile">
         <img [src]="icons + 'ic-file-blue.png'" alt="" />
         <div>
-          <small>Diagnosis</small><strong>{{ summary.diagnosis || "—" }}</strong>
+          <small>Reason</small><strong>{{ summary.diagnosis || "—" }}</strong>
         </div>
       </div>
       <div class="fu-tile">
@@ -80,6 +80,16 @@
       <fieldset class="fu-fieldset" id="fuPanels" [disabled]="submitted">
         <!-- ===================== STEP 1 ===================== -->
         <section class="rs-step-panel" [class.active]="currentStep === 1">
+          <app-shared-patient-search
+            title="Find Patient"
+            [patients]="(patients$ | async) ?? []"
+            [loading]="(isSearching$ | async) ?? LoadStatus.NotLoaded"
+            (searchRequested)="searchPatientRequest($event)"
+            (clearRequested)="clearPatientSearch()"
+            (patientSelected)="onPatientSelected($event)"
+            (switchProfile)="onSwitchPatientProfile()"
+          ></app-shared-patient-search>
+
           <section class="rs-section">
             <div class="rs-section-header">
               <img [src]="icons + 'patient-icon-blue.png'" alt="" />
@@ -93,15 +103,11 @@
                   id="fuFullName"
                   name="fullName"
                   type="text"
-                  list="fuPatientList"
                   autocomplete="off"
                   maxlength="120"
                   placeholder="Confirm legal name"
                   [(ngModel)]="form.fullName"
                 />
-                <datalist id="fuPatientList">
-                  <option *ngFor="let p of patientOptions" [value]="p"></option>
-                </datalist>
                 <p class="fu-error" *ngIf="errors['fullName']">{{ errors["fullName"] }}</p>
               </div>
 
@@ -465,6 +471,7 @@
                 Add Medication
               </button>
             </div>
+            <p class="fu-source-note" *ngIf="medicationsNote" role="status">{{ medicationsNote }}</p>
 
             <div class="fu-table-wrap">
               <table class="fu-table">
@@ -1121,14 +1128,10 @@
             <div class="fu-grid-2-wide">
               <div class="rs-field">
                 <label for="fuNextPhysician">Preferred Physician</label>
-                <input
-                  id="fuNextPhysician"
-                  name="nextPhysician"
-                  type="text"
-                  maxlength="120"
-                  placeholder="Optional"
-                  [(ngModel)]="form.nextPhysician"
-                />
+                <select id="fuNextPhysician" name="nextPhysician" [(ngModel)]="form.nextPhysician">
+                  <option value="">No preference</option>
+                  <option *ngFor="let p of physicianOptions" [value]="p.id">{{ p.name }}</option>
+                </select>
               </div>
 
               <div class="rs-field" [class.fu-invalid]="errors['nextReason']">
@@ -1439,7 +1442,7 @@
 >
   <div class="modal-card">
     <div class="modal-success-icon"><img [src]="icons + 'icon-normal.png'" alt="" /></div>
-    <h3 id="submitTitle">Follow-Up Visit Submitted</h3>
+    <h3 id="submitTitle">Follow-Up Visit Scheduled</h3>
     <p>The follow-up visit record has been submitted.</p>
     <dl class="modal-details">
       <dt>Reference</dt>

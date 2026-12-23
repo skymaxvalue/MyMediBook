@@ -142,7 +142,7 @@
 
 .consultation-stepper {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   border: 1px solid #d6e2f3;
   border-radius: 8px;
   overflow: hidden;
@@ -668,7 +668,7 @@ select:disabled {
 .specialty-grid {
   display: grid;
 
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
 
   gap: 10px;
 }
@@ -982,7 +982,7 @@ select:disabled {
 .history-check-grid {
   display: grid;
 
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
 
   gap: 8px;
 }
@@ -1455,7 +1455,7 @@ select:disabled {
   }
 
   .consultation-stepper {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
   }
 
   .step-item {
@@ -1992,18 +1992,18 @@ select:disabled {
 }
 
 /* Review Section */
-.consultation-step-panel[data-step="5"] .review-banner {
+.consultation-step-panel[data-step="6"] .review-banner {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-bottom: 16px;
 }
 
-.consultation-step-panel[data-step="5"] .review-banner h2 {
+.consultation-step-panel[data-step="6"] .review-banner h2 {
   margin: 0 0 4px;
 }
 
-.consultation-step-panel[data-step="5"] .review-banner p {
+.consultation-step-panel[data-step="6"] .review-banner p {
   margin: 0;
 }
 
@@ -2163,12 +2163,12 @@ select:disabled {
    STEP 5 - REVIEW CONSULTATION
 ================================ */
 
-.consultation-step-panel[data-step="5"] {
+.consultation-step-panel[data-step="6"] {
   width: 100%;
   min-width: 0;
 }
 
-.consultation-step-panel[data-step="5"] .review-banner {
+.consultation-step-panel[data-step="6"] .review-banner {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2176,7 +2176,7 @@ select:disabled {
   margin-bottom: 14px;
 }
 
-.consultation-step-panel[data-step="5"] .review-grid {
+.consultation-step-panel[data-step="6"] .review-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
@@ -2184,7 +2184,7 @@ select:disabled {
   min-width: 0;
 }
 
-.consultation-step-panel[data-step="5"] .review-card {
+.consultation-step-panel[data-step="6"] .review-card {
   display: block;
   width: 100%;
   min-width: 0;
@@ -2196,7 +2196,7 @@ select:disabled {
   overflow: hidden;
 }
 
-.consultation-step-panel[data-step="5"] .review-card-head {
+.consultation-step-panel[data-step="6"] .review-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2205,21 +2205,21 @@ select:disabled {
   margin-bottom: 12px;
 }
 
-.consultation-step-panel[data-step="5"] .review-card-head h3 {
+.consultation-step-panel[data-step="6"] .review-card-head h3 {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: #1e3a8a;
 }
 
-.consultation-step-panel[data-step="5"] .review-details {
+.consultation-step-panel[data-step="6"] .review-details {
   display: block;
   width: 100%;
   margin: 0;
   padding: 0;
 }
 
-.consultation-step-panel[data-step="5"] .review-row {
+.consultation-step-panel[data-step="6"] .review-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
@@ -2228,11 +2228,11 @@ select:disabled {
   margin: 0 0 8px;
 }
 
-.consultation-step-panel[data-step="5"] .review-row:last-child {
+.consultation-step-panel[data-step="6"] .review-row:last-child {
   margin-bottom: 0;
 }
 
-.consultation-step-panel[data-step="5"] .review-row dt {
+.consultation-step-panel[data-step="6"] .review-row dt {
   min-width: 0;
   margin: 0;
   font-size: 11px;
@@ -2242,7 +2242,7 @@ select:disabled {
   overflow-wrap: break-word;
 }
 
-.consultation-step-panel[data-step="5"] .review-row dd {
+.consultation-step-panel[data-step="6"] .review-row dd {
   min-width: 0;
   margin: 0;
   font-size: 12px;
@@ -2254,7 +2254,7 @@ select:disabled {
   word-break: normal;
 }
 
-.consultation-step-panel[data-step="5"] .consent-card {
+.consultation-step-panel[data-step="6"] .consent-card {
   display: block;
   width: 100%;
   margin-top: 12px;
@@ -2264,14 +2264,14 @@ select:disabled {
   background: #fff;
 }
 
-.consultation-step-panel[data-step="5"] .consent-body {
+.consultation-step-panel[data-step="6"] .consent-body {
   display: flex;
   flex-direction: column;
   gap: 10px;
   width: 100%;
 }
 
-.consultation-step-panel[data-step="5"] .consent-body label {
+.consultation-step-panel[data-step="6"] .consent-body label {
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -2280,7 +2280,7 @@ select:disabled {
   line-height: 1.5;
 }
 
-.consultation-step-panel[data-step="5"] .consent-body input[type="checkbox"] {
+.consultation-step-panel[data-step="6"] .consent-body input[type="checkbox"] {
   flex: 0 0 16px;
   width: 16px;
   height: 16px;
@@ -2288,11 +2288,11 @@ select:disabled {
 }
 
 @media (max-width: 768px) {
-  .consultation-step-panel[data-step="5"] .review-grid {
+  .consultation-step-panel[data-step="6"] .review-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .consultation-step-panel[data-step="5"] .review-row {
+  .consultation-step-panel[data-step="6"] .review-row {
     grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.2fr);
   }
 }
@@ -2318,4 +2318,49 @@ select:disabled {
 
 .urgency-card.selected strong {
   color: #316bf4;
+}
+
+/* Saved draft banner */
+.draft-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--hh-border);
+  border-left: 4px solid var(--hh-blue);
+  border-radius: 8px;
+  background: #f4f8ff;
+  color: var(--hh-text);
+}
+
+.draft-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* New patient: register first */
+.new-patient-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.new-patient-notice .section-helper {
+  margin: 0;
+  flex: 1 1 320px;
+}
+
+.new-patient-notice .btn-primary {
+  text-decoration: none;
+}
+
+.btn-outline:disabled,
+.next-action-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }

@@ -1,4 +1,5 @@
-﻿using Medicare.Application.Features.Commands.Authentication;
+﻿using Medicare.Application.Interfaces.IFollowUpVisit;
+using Medicare.Application.Features.Commands.Authentication;
 using Medicare.Application.Interfaces.BackgroundJob.IAppointmentReminder;
 using Medicare.Application.Interfaces.IAppointment;
 using Medicare.Application.Interfaces.IAssociate;
@@ -85,6 +86,7 @@ namespace Medicare_API.Registrars
             builder.Services.AddScoped<IOrganizationRepository, OrganisationRepository>();
             builder.Services.AddScoped<IRoomMangementRepository, RoomMangementRepository>();
             builder.Services.AddScoped<IConsultationRepository, ConsultationRepository>();
+            builder.Services.AddScoped<IFollowUpVisitRepository, FollowUpVisitRepository>();
             builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
             builder.Services.AddScoped<IPrescriptionRefillRepository, PrecriptionRefillRepository>();
             

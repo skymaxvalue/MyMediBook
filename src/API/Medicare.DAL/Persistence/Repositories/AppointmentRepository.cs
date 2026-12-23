@@ -299,7 +299,7 @@ namespace Medicare.DAL.Persistence.Repositories
 
                 var token = _tokenRepository.GenerateAppointmentConfirmationToken(appointmentId);
 
-                var confirmationUrl = $"{_baseUrl}/api/v1/Appointment/ConfirmAppointmentStatus?token={Uri.EscapeDataString(token)}";
+                var confirmationUrl = $"{_baseUrl}/confirm-appointment?token={Uri.EscapeDataString(token)}";
 
                 var body = $"""
                 <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;
