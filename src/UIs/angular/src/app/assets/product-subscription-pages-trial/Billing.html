@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <title>
+   Plan &amp; billing | MediBook
+  </title>
+  <link href="assets/site.css" rel="stylesheet"/>
+ </head>
+ <body class="app-shell">
+  <div class="app-top">
+   <div class="wrap" style="display:flex;align-items:center">
+    <a class="brand" href="index.html">
+     <img alt="" src="assets/medibook-icon.png"/>
+     <span>
+      MediBook
+      <small>
+       HEALTHCARE MANAGEMENT
+      </small>
+     </span>
+    </a>
+    <a class="btn btn-outline" href="index.html" style="margin-left:auto;min-height:40px;background:transparent;color:#fff;border-color:#6b85ad">
+     View product site
+    </a>
+   </div>
+  </div>
+  <div class="app-layout">
+   <aside class="sidebar">
+    <div class="side-label">
+     WORKSPACE
+    </div>
+    <a class="side-link" href="#">
+     Dashboard
+    </a>
+    <a class="side-link" href="#">
+     Patients
+    </a>
+    <a class="side-link" href="#">
+     Appointments
+    </a>
+    <div class="side-label">
+     ADMINISTRATION
+    </div>
+    <a class="side-link" href="Main.html">
+     Roles
+    </a>
+    <a class="side-link" href="AccessAssign.html">
+     User access
+    </a>
+    <a class="side-link" href="Matrix.html">
+     Permission matrix
+    </a>
+    <a class="side-link" href="#">
+     Audit log
+    </a>
+    <div class="side-label">
+     ACCOUNT
+    </div>
+    <a class="side-link active" href="Billing.html">
+     Plan &amp; billing
+    </a>
+    <a class="side-link" href="Trial.html">
+     Trial
+    </a>
+   </aside>
+   <main class="app-main">
+    <div class="crumb">
+     Account / Plan &amp; billing
+    </div>
+    <div class="app-title">
+     <div>
+      <h1>
+       Plan &amp; billing
+      </h1>
+      <p>
+       Manage your subscription, usage and invoices.
+      </p>
+     </div>
+     <a class="btn btn-primary" href="Pricing.html">
+      Compare plans
+     </a>
+    </div>
+    <section class="card" style="margin-bottom:20px">
+     <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center">
+      <div>
+       <span class="status">
+        ACTIVE PLAN
+       </span>
+       <h2 style="font:800 25px Manrope;margin:10px 0 4px">
+        Deluxe &middot; 100 users
+       </h2>
+       <div class="muted">
+        ₹29,990 per year &middot; renews 2 Dec 2027 &middot; UPI AutoPay
+       </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+       <button class="btn btn-outline" data-fake-action="Payment method update">
+        Update payment method
+       </button>
+       <button class="btn btn-outline" data-modal-open="#cancel-modal">
+        Cancel plan
+       </button>
+      </div>
+     </div>
+    </section>
+    <div class="stats">
+     <div class="stat">
+      <span>
+       Staff users
+      </span>
+      <strong>
+       84 / 100
+      </strong>
+      <div class="meter">
+       <span style="width:84%">
+       </span>
+      </div>
+     </div>
+     <div class="stat">
+      <span>
+       Storage
+      </span>
+      <strong>
+       38 / 100 GB
+      </strong>
+      <div class="meter">
+       <span style="width:38%">
+       </span>
+      </div>
+     </div>
+     <div class="stat">
+      <span>
+       Hospitals
+      </span>
+      <strong>
+       2 / 3
+      </strong>
+      <div class="meter">
+       <span style="width:67%">
+       </span>
+      </div>
+     </div>
+    </div>
+    <div class="usage">
+     <section class="usage-card">
+      <h2>
+       Usage this period
+      </h2>
+      <div class="usage-row">
+       <span>
+        Staff users
+       </span>
+       <strong>
+        84 of 100
+       </strong>
+      </div>
+      <div class="meter">
+       <span style="width:84%">
+       </span>
+      </div>
+      <p class="helper">
+       16 seats remain. Upgrade to 200 users if your team is growing.
+      </p>
+      <div class="usage-row">
+       <span>
+        Storage
+       </span>
+       <strong>
+        38 GB of 100 GB
+       </strong>
+      </div>
+      <div class="meter">
+       <span style="width:38%">
+       </span>
+      </div>
+      <div class="usage-row">
+       <span>
+        Hospitals
+       </span>
+       <strong>
+        2 of 3
+       </strong>
+      </div>
+      <div class="meter">
+       <span style="width:67%">
+       </span>
+      </div>
+     </section>
+     <section class="usage-card">
+      <h2>
+       Change plan
+      </h2>
+      <p class="muted" style="font-size:14px">
+       Choose a plan that matches your current staff and locations.
+      </p>
+      <div class="card" style="padding:16px;border-color:#8bb8f5">
+       <span class="status">
+        CURRENT PLAN
+       </span>
+       <h3 style="font:800 20px Manrope;margin:8px 0">
+        Deluxe &middot; 100 users
+       </h3>
+       <strong>
+        ₹2,999 / month
+       </strong>
+       <p class="helper">
+        Annual billing equivalent
+       </p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:15px">
+       <a class="btn btn-primary" href="Pricing.html">
+        Explore upgrade options
+       </a>
+       <button class="btn btn-outline" data-fake-action="Plan change">
+        Change plan
+       </button>
+      </div>
+     </section>
+    </div>
+    <section class="usage-card" style="margin-top:20px">
+     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <h2 style="margin:0">
+       Invoices
+      </h2>
+      <button class="btn btn-outline" data-fake-action="Billing details">
+       Billing details &amp; GSTIN
+      </button>
+     </div>
+     <div style="overflow:auto">
+      <table class="invoice-table">
+       <thead>
+        <tr>
+         <th>
+          Date
+         </th>
+         <th>
+          Description
+         </th>
+         <th>
+          Amount
+         </th>
+         <th>
+          Status
+         </th>
+         <th>
+          Receipt
+         </th>
+        </tr>
+       </thead>
+       <tbody>
+        <tr>
+         <td>
+          2 Dec 2026
+         </td>
+         <td>
+          Deluxe 100 users &middot; annual
+         </td>
+         <td>
+          ₹29,990
+         </td>
+         <td>
+          <span class="status">
+           Paid
+          </span>
+         </td>
+         <td>
+          <a data-fake-action="Invoice download" href="#">
+           PDF
+          </a>
+         </td>
+        </tr>
+        <tr>
+         <td>
+          18 Nov 2026
+         </td>
+         <td>
+          Ultra trial &middot; 14 days
+         </td>
+         <td>
+          ₹0
+         </td>
+         <td>
+          <span class="status">
+           Free
+          </span>
+         </td>
+         <td>
+          <a data-fake-action="Invoice download" href="#">
+           PDF
+          </a>
+         </td>
+        </tr>
+       </tbody>
+      </table>
+     </div>
+     <p class="helper" data-action-message="">
+     </p>
+    </section>
+   </main>
+  </div>
+  <div class="modal-backdrop" id="cancel-modal">
+   <div class="modal">
+    <h2>
+     Cancel your plan?
+    </h2>
+    <p>
+     Your workspace may move to the Free plan at the end of the current billing period. Review the plan limits before confirming.
+    </p>
+    <div class="form-actions">
+     <button class="btn btn-outline" data-modal-close="">
+      Keep plan
+     </button>
+     <button class="btn btn-primary" data-fake-action="Cancellation request" data-modal-close="">
+      Review cancellation
+     </button>
+    </div>
+    <p class="helper" data-action-message="">
+    </p>
+   </div>
+  </div>
+  <script src="assets/site.js">
+  </script>
+ </body>
+</html>
+

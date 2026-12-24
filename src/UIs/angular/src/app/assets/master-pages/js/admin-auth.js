@@ -49,22 +49,14 @@
         let session = null;
         try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (error) { session = null; }
         if (!session || !session.demo) {
-<<<<<<< HEAD
             window.location.replace('master-login.html');
-=======
-            window.location.replace('admin-login.html');
->>>>>>> 5ba21a24e38ed5e4ea175574a7f47744b54123be
             return;
         }
         document.querySelectorAll('#sidebarAdminName, #welcomeAdminName').forEach(node => node.textContent = session.username || 'Administrator');
         const logout = document.getElementById('sidebarLogout');
         if (logout) logout.addEventListener('click', () => {
             sessionStorage.removeItem(SESSION_KEY);
-<<<<<<< HEAD
             window.location.replace('master-login.html');
-=======
-            window.location.replace('admin-login.html');
->>>>>>> 5ba21a24e38ed5e4ea175574a7f47744b54123be
         });
         const menu = document.getElementById('mobileMenu');
         const sidebar = document.getElementById('sidebar');
