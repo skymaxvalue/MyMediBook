@@ -79,6 +79,11 @@ export class FrontofficeLoginComponent {
 
       localStorage.setItem("user", JSON.stringify(res.data));
 
+      // Admins go straight to their dashboard (LoginSuccess$ effect), so no code is sent
+      if (res.data.roleName === "Admin") {
+        return;
+      }
+
       // Request OTP
       this.otpPasswordsFacade.requestLoginOtp(this.emailId);
 

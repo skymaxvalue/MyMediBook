@@ -2,21 +2,13 @@
 
 
 
-    <!-- Notice -->
-    <div class="cl-notice" role="status">
-        <span>
-            This is a demo claims environment.
-            No real insurance data is being processed.
-        </span>
-    </div>
-
     <!-- Header -->
     <header class="cl-pagehead">
 
         <div class="cl-pagehead__main">
 
             <div class="cl-pagehead__icon">
-                <i class="fa-solid fa-file-invoice-dollar"></i>
+                <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
             </div>
 
             <div>
@@ -40,7 +32,7 @@
 
             <a routerLink="/front-office/claims-dashboard/all" class="cl-btn cl-btn--secondary">
 
-                <i class="fa-solid fa-arrow-left"></i>
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
                 All Claims
 
             </a>
@@ -96,12 +88,12 @@
 
                     <div class="cl-kv">
                         <dt>Service date</dt>
-                        <dd>{{ formatDate(claim.submitedDate) }}</dd>
+                        <dd>{{ formatDate(claim.serviceDate) }}</dd>
                     </div>
 
                     <div class="cl-kv">
                         <dt>Submitted date</dt>
-                        <dd>{{ formatDate(claim.serviceDate ) }}</dd>
+                        <dd>{{ formatDate(claim.submittedDate) }}</dd>
                     </div>
 
                     <div class="cl-kv">
@@ -221,40 +213,18 @@
 
             </section>
 
-            <!-- Notes & History -->
+            <!-- Notes -->
+            @if (claim.notes) {
             <section class="cl-card cl-detail cl-detail--full">
 
                 <div class="cl-card__head">
-                    <h2>Notes &amp; History</h2>
+                    <h2>Notes</h2>
                 </div>
 
-                <ng-container *ngIf="claim.notes?.length; else noNotes">
-
-                    <ul class="cl-timeline">
-
-                        <li *ngFor="let note of claim.notes">
-
-                            <span class="cl-timeline__when">
-                                {{ formatDate(note.date) }}
-                            </span>
-
-                            <span>
-                                {{ displayValue(note.text) }}
-                            </span>
-
-                        </li>
-
-                    </ul>
-
-                </ng-container>
-
-                <ng-template #noNotes>
-                    <p class="cl-muted">
-                        No notes recorded.
-                    </p>
-                </ng-template>
+                <p>{{ claim.notes }}</p>
 
             </section>
+            }
 
         </div>
 

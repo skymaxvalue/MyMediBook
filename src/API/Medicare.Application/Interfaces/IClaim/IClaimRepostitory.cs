@@ -24,5 +24,7 @@ namespace Medicare.Application.Interfaces.IClaim
         Task<PostPatientPaymentResponse> PostPatientPaymentAsync(PostPatientPaymentRequest model);
         Task<ForwardToSecondaryResponse> ForwardToSecondaryAsync(ForwardToSecondaryRequest model);
         Task<ClaimAuditResponse> GetClaimAuditById(int claimId);
+        Task<List<ClaimListItemModel>> GetClaimListAsync(int hospitalId);
+        Task<List<ClaimableVisitModel>> GetClaimableVisitsAsync(int hospitalId);
     }
 }

@@ -9,5 +9,5 @@ export const FrontOfficeGuard: CanActivateFn = () => {
 
   if (user?.userType === "Associate" && user.roleName === "Receptionist") return true;
 
-  return router.createUrlTree([user ? "/unauthorized" : "/patient/login"]);
+  return router.createUrlTree([user ? "/unauthorized" : "/front-office/login"]);
 };

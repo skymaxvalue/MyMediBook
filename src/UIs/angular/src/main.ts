@@ -52,6 +52,10 @@ import { paymentReducer } from "./app/Store/Payment/payment.reducer";
 import { PaymentEffects } from "./app/Store/Payment/payment.effects";
 import { FrontOfficeEffects } from "./app/Store/Front-Office/front-office.effect";
 import { PrescriptionRefillEffects } from "./app/Pages/Front-Office-View/prescription-refill/store/prescription-refill.effects";
+import { DashboardEffects } from "./app/Pages/Front-Office-View/dashboard/store/dashboard.effects";
+import { dashboardReducer } from "./app/Pages/Front-Office-View/dashboard/store/dashboard.reducer";
+import { ClaimsEffects } from "./app/Pages/Front-Office-View/claim-layout/store/claims.effects";
+import { claimsReducer } from "./app/Pages/Front-Office-View/claim-layout/store/claims.reducer";
 import { FollowUpVisitsEffects } from "./app/Pages/Front-Office-View/follow-up-visits/store/follow-up-visits.effects";
 import { followUpVisitsReducer } from "./app/Pages/Front-Office-View/follow-up-visits/store/follow-up-visits.reducer";
 import { FrontOfficeReducer } from "./app/Store/Front-Office/front-office.reducer";
@@ -118,6 +122,8 @@ bootstrapApplication(AppComponent, {
       payment: paymentReducer,
       frontoffice: FrontOfficeReducer,
       prescriptionRefill: prescriptionRefillReducer,
+      frontOfficeDashboard: dashboardReducer,
+      claims: claimsReducer,
       followUpVisits: followUpVisitsReducer,
       labService: labServiceReducer,
       physicianConsultation: physicianConsultationReducer,
@@ -140,6 +146,8 @@ bootstrapApplication(AppComponent, {
       PaymentEffects,
       FrontOfficeEffects,
       PrescriptionRefillEffects,
+      DashboardEffects,
+      ClaimsEffects,
       FollowUpVisitsEffects,
       LabServiceEffects,
       PhysicianConsultationEffects,

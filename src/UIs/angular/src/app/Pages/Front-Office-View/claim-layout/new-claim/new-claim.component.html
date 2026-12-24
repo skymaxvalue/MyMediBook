@@ -1,29 +1,6 @@
 <main class="dashboard-container cl-page" id="main">
 
-    <!-- Breadcrumb -->
-    <!-- <nav class="cl-breadcrumb" aria-label="Breadcrumb">
 
-        <ol>
-            <li>
-                <a routerLink="/front-office/dashboard">
-                    Dashboard
-                </a>
-            </li>
-
-            <li>
-                <a routerLink="/front-office/claims">
-                    Claims
-                </a>
-            </li>
-
-            <li aria-current="page">
-                New Claim
-            </li>
-        </ol>
-
-    </nav> -->
-
-    <div id="clDemoNotice" [hidden]="!isDemo"></div>
 
     <section class="cl-card cl-card--pad cl-new-claim-card">
 
@@ -47,9 +24,9 @@
         <form [formGroup]="claimForm" (ngSubmit)="onSubmit()" class="cl-form" novalidate>
 
             <!-- Form Error -->
-            <p id="clFormError" class="cl-form__error" role="alert" [hidden]="!formError">
-                {{ formError }}
-            </p>
+            <!-- <p id="clFormError" class="cl-form__error" role="alert" [hidden]="!formError()">
+                {{ formError() }}
+            </p> -->
 
             <!-- Patient Information -->
             <section class="cl-form-section">
@@ -81,24 +58,34 @@
                         </label>
 
                         <input id="fPatientName" type="text" formControlName="patientName"
-                            placeholder="Enter patient name" autocomplete="off"
+                            placeholder="Type a patient name or UHID" autocomplete="off"
                             (input)="onPatientSearch($any($event.target).value)"
                             [class.is-invalid]="isInvalid('patientName')">
 
                         <!-- Patient Suggestions -->
-                        <div class="patient-suggestions" *ngIf="showPatientSuggestions">
-
-                            <button type="button" class="patient-suggestion" *ngFor="let patient of filteredPatients"
-                                (click)="selectPatient(patient)">
-
+                        @if (showPatientSuggestions()) {
+                        <div class="patient-suggestions">
+                            @if (visitsLoading()) {
+                            <p class="patient-suggestions__msg" role="status">Loading patients…</p>
+                            } @else {
+                            @for (patient of filteredPatients(); track patient.profileId) {
+                            <button type="button" class="patient-suggestion" (click)="selectPatient(patient)">
                                 <div>
                                     <strong>{{ patient.patientName }}</strong>
-                                    <small>UHID: {{ patient.patientId }}</small>
+                                    <small>UHID: {{ patient.patientRefNo || "—" }}</small>
                                 </div>
-
+                                <small>
+                                    {{ patient.visits.length }} {{ patient.visits.length === 1 ? "visit" : "visits" }}
+                                </small>
                             </button>
-
+                            } @empty {
+                            <p class="patient-suggestions__msg">
+                                No match. Only patients with a checked-in visit that has no claim are listed.
+                            </p>
+                            }
+                            }
                         </div>
+                        }
 
                         <span class="cl-form__err" *ngIf="isInvalid('patientName')">
                             {{ getError('patientName') }}
@@ -106,22 +93,6 @@
 
                     </div>
 
-                    <!-- <div class="cl-formfield">
-
-                        <label for="fPatientName">
-                            Patient name
-                            <span class="cl-req">*</span>
-                        </label>
-
-                        <input id="fPatientName" type="text" formControlName="patientName"
-                            placeholder="Enter patient name" autocomplete="off"
-                            [class.is-invalid]="isInvalid('patientName')">
-
-                        <span class="cl-form__err" *ngIf="isInvalid('patientName')">
-                            {{ getError('patientName') }}
-                        </span>
-
-                    </div> -->
 
                     <!-- Patient ID -->
                     <div class="cl-formfield">
@@ -131,7 +102,7 @@
                             <span class="cl-req">*</span>
                         </label>
 
-                        <input id="fPatientId" type="text" formControlName="patientId" placeholder="e.g. HH24567"
+                        <input id="fPatientId" type="text" formControlName="patientId" placeholder="Filled in from the patient" readonly
                             autocomplete="off" [class.is-invalid]="isInvalid('patientId')">
 
                         <span class="cl-form__err" *ngIf="isInvalid('patientId')">
@@ -148,13 +119,11 @@
                             <span class="cl-req">*</span>
                         </label>
 
-                        <input id="fServiceDate" type="date" formControlName="serviceDate" [max]="todayString"
+                        <input id="fServiceDate" type="date" formControlName="serviceDate" readonly
                             [class.is-invalid]="isInvalid('serviceDate')">
 
                         <span class="cl-form__err" *ngIf="isInvalid('serviceDate')">
-                            {{ f['serviceDate'].hasError('futureDate')
-                            ? 'Service date cannot be in the future.'
-                            : getError('serviceDate') }}
+                            {{ getError('serviceDate') }}
                         </span>
 
                     </div>
@@ -167,7 +136,7 @@
                             <span class="cl-req">*</span>
                         </label>
 
-                        <input id="fAmount" type="number" formControlName="amount" inputmode="decimal" min="0.01"
+                        <input id="fAmount" type="number" formControlName="amount" inputmode="decimal" min="0.01" max="99999999.99"
                             step="0.01" placeholder="Enter claim amount" [class.is-invalid]="isInvalid('amount')">
 
                         <span class="cl-form__err" *ngIf="isInvalid('amount')">
@@ -178,45 +147,62 @@
 
                 </div>
 
-                <!-- Patient Visit History -->
-                <div class="patient-visits" *ngIf="selectedPatient && patientVisits.length && showVisitHistory">
+                @if (visitsError(); as message) {
+                <p class="cl-form__error" role="alert">
+                    {{ message }}
+                    <button type="button" class="cl-btn cl-btn--ghost" (click)="loadVisits()">Try again</button>
+                </p>
+                }
+
+                <!-- Visits without a claim -->
+                @if (selectedPatient(); as patient) {
+                <div class="patient-visits">
 
                     <div class="patient-visits__head">
                         <div>
                             <h3>Patient Visit History</h3>
-                            <p> {{ patientVisits.length }} visits found</p>
+                            <p>
+                                {{ patient.visits.length }}
+                                {{ patient.visits.length === 1 ? "visit" : "visits" }} without a claim
+                            </p>
                         </div>
                     </div>
 
                     <div class="cl-table-wrap">
                         <table class="cl-table">
-
                             <thead>
                                 <tr>
                                     <th>Visit Date</th>
+                                    <th>Doctor</th>
                                     <th>Appointment Type</th>
                                     <th>Status</th>
                                     <th>Action</th>
                                 </tr>
                             </thead>
-
                             <tbody>
-                                <tr *ngFor="let visit of patientVisits">
+                                @for (visit of patient.visits; track visit.appointmentId) {
+                                <tr>
                                     <td>{{ visit.visitDate | date:'dd-MMM-yyyy' }}</td>
-                                    <td>{{ visit.appointmentType }}</td>
-                                    <td>{{ visit.status }}</td>
+                                    <td>{{ visit.doctorName || "—" }}</td>
+                                    <td>{{ visit.visitType || "—" }}</td>
+                                    <td>{{ visit.visitStatus || "—" }}</td>
                                     <td>
-                                        <button type="button" class="cl-btn cl-btn--ghost" (click)="selectVisit(visit)">
-                                            Select
+                                        <button type="button" class="cl-btn"
+                                            [class.cl-btn--primary]="visit === selectedVisit()"
+                                            [class.cl-btn--ghost]="visit !== selectedVisit()"
+                                            [attr.aria-pressed]="visit === selectedVisit()"
+                                            (click)="selectVisit(visit)">
+                                            {{ visit === selectedVisit() ? "Selected" : "Select" }}
                                         </button>
                                     </td>
                                 </tr>
+                                }
                             </tbody>
-
                         </table>
                     </div>
 
                 </div>
+                }
 
             </section>
 
@@ -254,7 +240,7 @@
 
                         <datalist id="clPayerList">
 
-                            <option *ngFor="let payer of payers" [value]="payer"></option>
+                            <option *ngFor="let payer of payers()" [value]="payer"></option>
 
                         </datalist>
 
@@ -325,11 +311,11 @@
             <!-- Actions -->
             <div class="cl-form__actions">
 
-                <button type="submit" class="cl-btn cl-btn--primary" id="clSubmit" [disabled]="isSubmitting">
-                    {{ isSubmitting ? 'Submitting...' : 'Submit Claim' }}
+                <button type="submit" class="cl-btn cl-btn--primary" id="clSubmit" [disabled]="isSubmitting()">
+                    {{ isSubmitting() ? 'Submitting...' : 'Submit Claim' }}
                 </button>
 
-                <button type="button" class="cl-btn cl-btn--ghost" (click)="onCancel()" [disabled]="isSubmitting">
+                <button type="button" class="cl-btn cl-btn--ghost" (click)="onCancel()" [disabled]="isSubmitting()">
                     Cancel
                 </button>
 

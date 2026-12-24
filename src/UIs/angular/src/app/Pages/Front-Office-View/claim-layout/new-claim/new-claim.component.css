@@ -210,6 +210,7 @@
 }
 
 .cl-formfield {
+    position: relative;
     width: 100%;
     display: grid;
     gap: 6px;
@@ -340,7 +341,7 @@
 
 .cl-btn--ghost {
     background: #fff;
-    color: var(--cl-ink);
+    color: var(--cl-muted);
     border-color: #CBD6E6;
 }
 
@@ -406,9 +407,14 @@
 .patient-suggestion:hover {
     background: #EEF5FF;
 }
-.cl-form__err{
-    font-size: 14px;
-    color: red;
+/* Sits in the gap below the field, so showing it moves nothing. */
+.cl-form__err {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 2px;
+    font-size: 11px;
+    line-height: 1.3;
+    color: #D92D20;
 }
 
 .patient-suggestion div {
@@ -512,6 +518,13 @@
     border-color: var(--cl-blue, #2457E5);
 }
 
+.patient-visits .cl-btn--primary,
+.patient-visits .cl-btn--primary:hover {
+    background: var(--cl-blue, #2457E5);
+    border-color: var(--cl-blue, #2457E5);
+    color: #fff;
+}
+
 /* Responsive */
 @media (max-width: 640px) {
     .patient-visits {
@@ -572,4 +585,20 @@
     .cl-form__actions .cl-btn {
         flex: 1;
     }
+}
+
+.patient-suggestions__msg {
+    margin: 0;
+    padding: 12px 14px;
+    font-size: 14px;
+    color: var(--cl-muted, #6B7280);
+}
+
+#fPatientId[readonly],
+#fServiceDate[readonly] {
+    background-color: #F8FAFC;
+}
+
+#fServiceDate[readonly]::-webkit-calendar-picker-indicator {
+    display: none;
 }

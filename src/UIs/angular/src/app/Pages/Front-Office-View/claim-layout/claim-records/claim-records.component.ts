@@ -1,7 +1,9 @@
 import {
   Component, computed,
   EventEmitter,
+  inject,
   input,
+  OnInit,
   Output,
   effect,
   output,
@@ -10,14 +12,20 @@ import {
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, RouterLink } from '@angular/router';
 import { Claim } from 'src/app/core/Models/claims/claims.interface';
-import { CLAIMS_DATA } from '../claim-dashboard/data/claims.data';
+import { ClaimsFacade } from '../store/claims.facade';
+
 @Component({
   imports: [CommonModule, RouterModule, RouterLink],
   selector: "app-claim-records",
   styleUrl: "./claim-records.component.css",
   templateUrl: "./claim-records.component.html",
 })
-export class ClaimRecordsComponent {
+export class ClaimRecordsComponent implements OnInit {
+
+  private claimsFacade = inject(ClaimsFacade);
+
+  error = this.claimsFacade.error;
+  loading = computed(() => !this.claimsFacade.claims() && !this.error());
 
   // Input Data
 
@@ -25,7 +33,7 @@ export class ClaimRecordsComponent {
     title: string;
     description: string;
   }>();
-  claims = input<Claim[]>([...CLAIMS_DATA]);
+  claims = computed<Claim[]>(() => this.claimsFacade.claims() ?? []);
   filteredClaimsChange = output<Claim[]>();
   showDashboardButton = input(false);
 
@@ -39,7 +47,7 @@ export class ClaimRecordsComponent {
   toDate = signal<string>('');
 
   // Sorting
-  sortColumn = signal<keyof Claim>('claimDate');
+  sortColumn = signal<keyof Claim>('lastUpdatedDate');
   sortDirection = signal<'asc' | 'desc'>('desc');
 
   // Pagination
@@ -67,12 +75,21 @@ export class ClaimRecordsComponent {
       this.filteredClaimsChange.emit(this.filteredClaims());
     });
   }
+
+  ngOnInit(): void {
+    this.loadClaims();
+  }
+
+  loadClaims(): void {
+    this.claimsFacade.loadClaims();
+  }
+
   payers = computed(() => {
     const uniquePayers = this.claims().map(
       claim => claim.payer
     );
 
-    return ['All', ...new Set(uniquePayers)];
+    return [...new Set(uniquePayers)].sort();
   });
 
   // Filter and Sort Records
@@ -87,7 +104,8 @@ export class ClaimRecordsComponent {
           !search ||
           claim.id.toLowerCase().includes(search) ||
           claim.patientName.toLowerCase().includes(search) ||
-          claim.patientId.toLowerCase().includes(search);
+          claim.patientId.toLowerCase().includes(search) ||
+          claim.payer.toLowerCase().includes(search);
 
         const matchesStatus =
           status === 'All' || claim.status === status;
@@ -97,11 +115,11 @@ export class ClaimRecordsComponent {
 
         const matchesFromDate =
           !this.fromDate() ||
-          claim.claimDate >= this.fromDate();
+          claim.serviceDate >= this.fromDate();
 
         const matchesToDate =
           !this.toDate() ||
-          claim.claimDate <= this.toDate();
+          claim.serviceDate <= this.toDate();
 
         return (
           matchesSearch &&
@@ -129,6 +147,11 @@ export class ClaimRecordsComponent {
           comparison = String(valueA ?? '').localeCompare(
             String(valueB ?? '')
           );
+        }
+
+        // Many claims share a date; the newest claim comes first among them.
+        if (comparison === 0) {
+          return b.claimId - a.claimId;
         }
 
         return direction === 'asc'
@@ -213,6 +236,21 @@ export class ClaimRecordsComponent {
       this.sortColumn.set(column);
       this.sortDirection.set('asc');
     }
+    this.currentPage.set(1);
+  }
+
+  sortIcon(column: keyof Claim): string {
+    if (this.sortColumn() !== column) {
+      return '↕';
+    }
+    return this.sortDirection() === 'asc' ? '▲' : '▼';
+  }
+
+  ariaSort(column: keyof Claim): 'ascending' | 'descending' | 'none' {
+    if (this.sortColumn() !== column) {
+      return 'none';
+    }
+    return this.sortDirection() === 'asc' ? 'ascending' : 'descending';
   }
 
   // Pagination Actions
@@ -230,10 +268,16 @@ export class ClaimRecordsComponent {
     this.changePage(this.currentPage() + 1);
   }
 
+  /** First, last and nearby pages; 0 marks a gap. */
   getPageNumbers(): number[] {
-    return Array.from(
-      { length: this.totalPages() },
-      (_, index) => index + 1
+    const last = this.totalPages();
+    const current = this.currentPage();
+    const pages = Array.from({ length: last }, (_, index) => index + 1).filter(
+      page => page === 1 || page === last || Math.abs(page - current) <= 1
+    );
+
+    return pages.flatMap((page, index) =>
+      index > 0 && page - pages[index - 1] > 1 ? [0, page] : [page]
     );
   }
 

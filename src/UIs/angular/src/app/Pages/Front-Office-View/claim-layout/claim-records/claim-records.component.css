@@ -392,7 +392,7 @@
     background: #fff url("data:image/svg+xml,%3Csvg xmlns='http\://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
 }
 
-.cl-field--search input {
+.cl-field--search input[type="search"] {
     padding-left: 42px;
 }
 
@@ -411,15 +411,22 @@
     border-color: #AFC0D8;
 }
 
-.cl-daterange input[type="date"] {
+.cl-daterange {
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
-.cl-daterange input[type="date"]::-webkit-calendar-picker-indicator {
+.cl-daterange .cl-field {
     flex: 1;
-    min-width: 0;
+}
+
+.cl-daterange input[type="date"] {
+    padding: 0 8px;
+}
+
+.cl-daterange input[type="date"]::-webkit-calendar-picker-indicator {
+    margin-left: 0;
 }
 
 .cl-daterange__lbl {
@@ -465,7 +472,7 @@
 }
 
 .cl-table thead th.cl-actions-col {
-    padding: 0 14px;
+    padding: 0 10px;
     text-align: center;
 }
 
@@ -474,7 +481,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 13px 14px;
+    padding: 13px 10px;
     font-weight: 700;
     font-size: 14px;
     color: var(--cl-ink);
@@ -498,7 +505,7 @@
 }
 
 .cl-table tbody td {
-    padding: 11px 14px;
+    padding: 11px 10px;
     border-bottom: 1px solid #EDF2F8;
     color: #263447;
     white-space: nowrap;
@@ -680,4 +687,33 @@
   line-height: 1;
 }
 
+.cl-error {
+    margin: 0 0 10px;
+    color: #B42318;
+}
 
+.cl-pg-gap {
+    padding: 0 4px;
+    color: var(--cl-muted);
+}
+
+@media (max-width: 1100px) {
+    .cl-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cl-field--search {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 640px) {
+    .cl-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cl-daterange input[type="date"] {
+        padding: 0 5px;
+        font-size: 13px;
+    }
+}

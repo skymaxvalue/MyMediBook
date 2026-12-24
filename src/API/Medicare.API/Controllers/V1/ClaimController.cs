@@ -20,10 +20,29 @@ namespace Medicare.API.Controllers.V1
             _mediator = mediator;
         }
 
+        [HttpGet]
+        [Route("GetClaimList")]
+        public async Task<IActionResult> GetClaimList()
+        {
+            int hospitalId = int.Parse(User.FindFirst("ActiveHospitalId")!.Value);
+            List<ClaimListItemModel> response = await _mediator.Send(new GetClaimListQuery(hospitalId));
+            return HandleListResponse(response);
+        }
+
+        [HttpGet]
+        [Route("GetClaimableVisits")]
+        public async Task<IActionResult> GetClaimableVisits()
+        {
+            int hospitalId = int.Parse(User.FindFirst("ActiveHospitalId")!.Value);
+            List<ClaimableVisitModel> response = await _mediator.Send(new GetClaimableVisitsQuery(hospitalId));
+            return HandleListResponse(response);
+        }
+
         [HttpPost]
         [Route("CreateClaim")]
         public async Task<IActionResult> CreateClaim(CreateClaimRequest request)
         {
+            request.HospitalId = int.Parse(User.FindFirst("ActiveHospitalId")!.Value);
             CreateClaimResponse response = new CreateClaimResponse();
             response = await _mediator.Send(new CreateClaimCommand(request));
             return HandleResponse(response);

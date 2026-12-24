@@ -6,7 +6,11 @@
 
                 Claims Records
             </h2>
-            <p class="cl-caption" data-live="" aria-live="polite">22 claims found</p>
+            <p class="cl-caption" data-live="" aria-live="polite">
+                @if (!loading() && !error()) {
+                {{ filteredClaims().length }} {{ filteredClaims().length === 1 ? "claim" : "claims" }} found
+                }
+            </p>
 
         </div>
 
@@ -24,7 +28,7 @@
             <legend class="cl-sr">Search claims</legend>
 
             <span class="cl-search-icon">
-                <i class="fa-solid fa-magnifying-glass"></i>
+                <i class="bi bi-search" aria-hidden="true"></i>
             </span>
 
             <input type="search" placeholder="Search by Claim ID, patient name, or insurance…" [value]="searchTerm()"
@@ -39,7 +43,7 @@
                 <option value="Approved">Approved</option>
                 <option value="Pending">Pending</option>
                 <option value="Denied">Denied</option>
-                <option value="Needs Action">Requires Attention</option>
+                <option value="Needs Action">Needs Action</option>
             </select>
         </fieldset>
 
@@ -89,118 +93,74 @@
             <table class="cl-table">
                 <thead>
                     <tr>
-
-                        <th data-key="id" aria-sort="none">
-                            <button class="cl-sort" type="button">
+                        <th [attr.aria-sort]="ariaSort('id')">
+                            <button class="cl-sort" type="button" [class.is-active]="sortColumn() === 'id'"
+                                (click)="sortBy('id')">
                                 Claim ID
-                                <span class="cl-sort__ind">↕</span>
+                                <span class="cl-sort__ind" aria-hidden="true">{{ sortIcon('id') }}</span>
                             </button>
                         </th>
-
-                        <th data-key="patientName" aria-sort="none">
-                            <button class="cl-sort" type="button">
+                        <th [attr.aria-sort]="ariaSort('patientName')">
+                            <button class="cl-sort" type="button" [class.is-active]="sortColumn() === 'patientName'"
+                                (click)="sortBy('patientName')">
                                 Patient Name
-                                <span class="cl-sort__ind">↕</span>
+                                <span class="cl-sort__ind" aria-hidden="true">{{ sortIcon('patientName') }}</span>
                             </button>
                         </th>
-
-                        <th data-key="payer" aria-sort="none">
-                            <button class="cl-sort" type="button">
+                        <th [attr.aria-sort]="ariaSort('payer')">
+                            <button class="cl-sort" type="button" [class.is-active]="sortColumn() === 'payer'"
+                                (click)="sortBy('payer')">
                                 Payer / Insurance
-                                <span class="cl-sort__ind">↕</span>
+                                <span class="cl-sort__ind" aria-hidden="true">{{ sortIcon('payer') }}</span>
                             </button>
                         </th>
-
-                        <th data-key="serviceDate" aria-sort="none">
-                            <button class="cl-sort" type="button">
+                        <th [attr.aria-sort]="ariaSort('serviceDate')">
+                            <button class="cl-sort" type="button" [class.is-active]="sortColumn() === 'serviceDate'"
+                                (click)="sortBy('serviceDate')">
                                 Service Date
-                                <span class="cl-sort__ind">↕</span>
+                                <span class="cl-sort__ind" aria-hidden="true">{{ sortIcon('serviceDate') }}</span>
                             </button>
                         </th>
-
-                        <th data-key="amount" class="cl-num" aria-sort="none">
-                            <button class="cl-sort" type="button">
+                        <th class="cl-num" [attr.aria-sort]="ariaSort('amount')">
+                            <button class="cl-sort" type="button" [class.is-active]="sortColumn() === 'amount'"
+                                (click)="sortBy('amount')">
                                 Claim Amount
-                                <span class="cl-sort__ind">↕</span>
+                                <span class="cl-sort__ind" aria-hidden="true">{{ sortIcon('amount') }}</span>
                             </button>
                         </th>
-
-                        <th data-key="submittedDate" aria-sort="none">
-                            <button class="cl-sort" type="button">
+                        <th [attr.aria-sort]="ariaSort('submittedDate')">
+                            <button class="cl-sort" type="button" [class.is-active]="sortColumn() === 'submittedDate'"
+                                (click)="sortBy('submittedDate')">
                                 Submitted Date
-                                <span class="cl-sort__ind">↕</span>
+                                <span class="cl-sort__ind" aria-hidden="true">{{ sortIcon('submittedDate') }}</span>
                             </button>
                         </th>
-
-                        <th data-key="status" aria-sort="none">
-                            <button class="cl-sort" type="button">
+                        <th [attr.aria-sort]="ariaSort('status')">
+                            <button class="cl-sort" type="button" [class.is-active]="sortColumn() === 'status'"
+                                (click)="sortBy('status')">
                                 Status
-                                <span class="cl-sort__ind">↕</span>
+                                <span class="cl-sort__ind" aria-hidden="true">{{ sortIcon('status') }}</span>
                             </button>
                         </th>
-
-                        <th data-key="lastUpdated" aria-sort="descending" class="sorted">
-                            <button class="cl-sort" type="button">
+                        <th [attr.aria-sort]="ariaSort('lastUpdatedDate')">
+                            <button class="cl-sort" type="button" [class.is-active]="sortColumn() === 'lastUpdatedDate'"
+                                (click)="sortBy('lastUpdatedDate')">
                                 Last Updated
-                                <span class="cl-sort__ind">▼</span>
+                                <span class="cl-sort__ind" aria-hidden="true">{{ sortIcon('lastUpdatedDate') }}</span>
                             </button>
                         </th>
-
                         <th class="cl-actions-col">
                             Actions
                         </th>
-
                     </tr>
                 </thead>
-
-                <!-- <thead>
-                    <tr>
-                        <th>
-                            <button class="cl-sort" (click)="sortBy('id')">
-                                Claim ID
-                                <span class="cl-sort__ind">↕</span>
-                            </button>
-                        </th>
-
-                        <th>
-                            <button class="cl-sort" (click)="sortBy('patientName')">
-                                Patient Name
-                                <span class="cl-sort__ind">↕</span>
-                            </button>
-                        </th>
-
-                        <th>
-                            <button class="cl-sort" (click)="sortBy('payer')">
-                                Payer
-                                <span class="cl-sort__ind">↕</span>
-                            </button>
-                        </th>
-
-                        <th>
-                            <button class="cl-sort" (click)="sortBy('claimDate')">
-                                Claim Date
-                                <span class="cl-sort__ind">↕</span>
-                            </button>
-                        </th>
-
-                        <th class="cl-num">
-                            <button class="cl-sort" (click)="sortBy('amount')">
-                                Amount
-                                <span class="cl-sort__ind">↕</span>
-                            </button>
-                        </th>
-
-                        <th>Status</th>
-                        <th class="cl-actions-col">Action</th>
-                    </tr>
-                </thead> -->
 
                 <tbody>
 
                     @for (claim of paginatedClaims(); track claim.id) {
                     <tr>
                         <td data-label="Claim ID">
-                            <a class="cl-idlink" [routerLink]="['/front-office/claim-details']"
+                            <a class="cl-idlink" [routerLink]="['/front-office/claims-dashboard/claim-details']"
                                 [queryParams]="{ id: claim.id }">
                                 {{ claim.id }}
                             </a>
@@ -208,13 +168,13 @@
 
                         <td data-label="Patient Name">
                             <strong>{{ claim.patientName }}</strong>
-                            <div class="cl-muted">{{ claim.patientId }}</div>
+                            <div class="cl-muted">{{ claim.patientId || "—" }}</div>
                         </td>
 
                         <td data-label="Payer">{{ claim.payer }}</td>
 
-                        <td data-label="Claim Date">
-                            {{ formatDate(claim.claimDate) }}
+                        <td data-label="Service Date">
+                            {{ formatDate(claim.serviceDate) }}
                         </td>
 
                         <td data-label="Amount" class="cl-num">
@@ -222,7 +182,7 @@
                         </td>
 
                         <td data-label="Submitted Date">
-                            {{ formatDate(claim.submitedDate) }}
+                            {{ formatDate(claim.submittedDate) }}
                         </td>
 
 
@@ -242,25 +202,32 @@
 
                         <td data-label="Action" class="cl-actions-col">
 
-                            <a class="cl-iconbtn" [routerLink]="['/front-office/claims-dashboard/claim-details']"
-                                [queryParams]="{ id: claim.id }" title="View claim">
-
-                                View
-
-                            </a>
                             <a class="cl-idlink" [routerLink]="['/front-office/claims-dashboard/claim-details']"
-                                [queryParams]="{ id: claim.id }">
-                                view
+                                [queryParams]="{ id: claim.id }" [attr.aria-label]="'View claim ' + claim.id">
+                                View
                             </a>
 
                         </td>
                     </tr>
                     }
 
-                    @if (paginatedClaims().length === 0) {
+                    @if (error(); as message) {
                     <tr>
-                        <td colspan="7" class="cl-center">
-                            No claims found.
+                        <td colspan="9" class="cl-center" role="alert">
+                            <p class="cl-error">{{ message }}</p>
+                            <button type="button" class="cl-btn cl-btn--ghost" (click)="loadClaims()">
+                                Try again
+                            </button>
+                        </td>
+                    </tr>
+                    } @else if (loading()) {
+                    <tr>
+                        <td colspan="9" class="cl-center" role="status">Loading claims…</td>
+                    </tr>
+                    } @else if (paginatedClaims().length === 0) {
+                    <tr>
+                        <td colspan="9" class="cl-center">
+                            {{ claims().length ? "No claims match these filters." : "No claims recorded yet." }}
                         </td>
                     </tr>
                     }
@@ -299,10 +266,15 @@
                     &lt;
                 </button>
 
-                @for (page of getPageNumbers(); track page) {
-                <button class="cl-pg" [class.is-current]="currentPage() === page" (click)="changePage(page)">
+                @for (page of getPageNumbers(); track $index) {
+                @if (page === 0) {
+                <span class="cl-pg-gap" aria-hidden="true">…</span>
+                } @else {
+                <button class="cl-pg" [class.is-current]="currentPage() === page"
+                    [attr.aria-current]="currentPage() === page ? 'page' : null" (click)="changePage(page)">
                     {{ page }}
                 </button>
+                }
                 }
 
                 <button class="cl-pg" [disabled]="currentPage() === totalPages()"
