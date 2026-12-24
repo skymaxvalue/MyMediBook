@@ -10,6 +10,8 @@ export type BillingUnitType =
   | 'PER_STAY';
 export type CleaningFrequencyOption = 'Once daily' | 'Twice daily' | 'On request';
 
+export type ReservationHistoryStatusFilter = 'all' | 'active' | 'planning' | 'cancelled';
+
 export interface ReservationSourceOption {
   value: ReservationSourceType;
   label: string;
@@ -145,6 +147,10 @@ export interface SaveReservationAdditionalServicesPayload {
   items: RoomReservationAdditionalServiceLineItem[];
 }
 
+/**
+ * Tracks room tariff and stay-period details across initial reservations and
+ * multi-tier bed transfers so Billing can itemize every room segment.
+ */
 export interface RoomTariffStaySegment {
   allocationId?: number | null;
   previousAllocationId?: number | null;
@@ -201,6 +207,25 @@ export interface CreateRoomReservationApiResponse {
   sourceType: ReservationSourceType;
   sourceId: number | null;
   createdOn?: string;
+  responseMessage?: string;
+  isLocalFallback?: boolean;
+}
+
+export interface CancelRoomReservationPayload {
+  reservationId: number;
+  requestId?: string;
+  hospitalId: number | null;
+  reason: string;
+  cancelledByUserId: string | null;
+  cancelledAtUtc: string;
+}
+
+export interface CancelRoomReservationResponse {
+  isSuccess: boolean;
+  reservationId?: number;
+  status: ReservationStatus;
+  statusLabel: string;
+  cancelledAtUtc: string;
   responseMessage?: string;
   isLocalFallback?: boolean;
 }
@@ -288,15 +313,15 @@ export interface SubmittedRoomReservationRecord {
     roomRate: number;
     amenities: string[];
   };
-  housekeeping: {
+  housekeeping?: {
     frequency: CleaningFrequencyOption;
     cleaningTime: string | null;
     cleaningTimeSecondary: string | null;
     notes: string;
   };
   tariffStaySegment: RoomTariffStaySegment;
-  additionalServices: RoomReservationAdditionalServiceLineItem[];
-  billingItemization: BillingItemizationSummary;
+  additionalServices?: RoomReservationAdditionalServiceLineItem[];
+  billingItemization?: BillingItemizationSummary;
   admissionDate: string;
   expectedDischarge: string;
   meals: {
@@ -315,4 +340,10 @@ export interface SubmittedRoomReservationRecord {
   };
   submittedAtUtc: string;
   isLocalFallback: boolean;
+}
+
+export interface ReservationHistoryRecord extends SubmittedRoomReservationRecord {
+  cancelledAtUtc?: string;
+  cancelReason?: string;
+  cancelledByUserId?: string | null;
 }

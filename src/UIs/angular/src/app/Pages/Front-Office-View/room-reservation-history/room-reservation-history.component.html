@@ -1,0 +1,340 @@
+<main class="dashboard-container">
+
+    <section class="rs-page-card">
+
+        <!-- ===================================================== -->
+        <!-- HEADER -->
+        <!-- ===================================================== -->
+
+        <div class="rs-page-header">
+
+            <div class="rs-title-group">
+
+                <div class="rs-icon-circle">
+                    <img src="/assets/images/front-office/images/ic-clipboard-blue.png" alt="Reservation History">
+                </div>
+
+                <div>
+                    <h2>Room Reservation History & Cancellation</h2>
+                    <p>
+                        Track confirmed reservations, manual planning holds & cancellations ·
+                        Release beds when cancelled
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="header-actions">
+                <button type="button" class="btn-outline" (click)="loadHistory()" [disabled]="isLoading">
+                    {{ isLoading ? 'Refreshing...' : 'Refresh' }}
+                </button>
+                <a routerLink="/front-office/room-reservation-service" class="btn-primary">
+                    + New Reservation
+                </a>
+            </div>
+
+        </div>
+
+
+        <!-- ===================================================== -->
+        <!-- SUMMARY KPIs -->
+        <!-- ===================================================== -->
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <span class="kpi-label">Total Records</span>
+                <strong class="kpi-value">{{ counts.total }}</strong>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Active / Reserved</span>
+                <strong class="kpi-value kpi-value--active">{{ counts.active }}</strong>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Manual Planning (0)</span>
+                <strong class="kpi-value kpi-value--planning">{{ counts.planning }}</strong>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Cancelled</span>
+                <strong class="kpi-value kpi-value--cancelled">{{ counts.cancelled }}</strong>
+            </div>
+        </div>
+
+
+        <!-- ===================================================== -->
+        <!-- NOTICES & ERRORS -->
+        <!-- ===================================================== -->
+
+        @if (noticeMessage) {
+        <div class="amenity-info" role="status">
+            <img class="ico" src="/assets/images/front-office/images/ic-info-blue.png" alt="">
+            <span>{{ noticeMessage }}</span>
+        </div>
+        }
+
+        @if (errorMessage) {
+        <div class="rs-alert-banner" role="alert">
+            {{ errorMessage }}
+        </div>
+        }
+
+
+        <!-- ===================================================== -->
+        <!-- FILTERS -->
+        <!-- ===================================================== -->
+
+        <section class="rs-section">
+
+            <div class="rs-section-header">
+                <img src="/assets/images/front-office/images/search-blue.png" alt="">
+                <h3>Filter & Lookup Reservations</h3>
+            </div>
+
+            <div class="rs-grid-4">
+
+                <div class="rs-field">
+                    <label for="searchInput">Search</label>
+                    <input id="searchInput" type="text" [(ngModel)]="searchQuery"
+                        placeholder="Patient, MRN, Request ID, Room, Bed...">
+                </div>
+
+                <div class="rs-field">
+                    <label for="statusSelect">Status</label>
+                    <select id="statusSelect" [(ngModel)]="statusFilter">
+                        <option value="all">All Statuses</option>
+                        <option value="active">Active / Reserved</option>
+                        <option value="planning">Manual Planning (0)</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+
+                <div class="rs-field">
+                    <label for="sourceSelect">Source Type</label>
+                    <select id="sourceSelect" [(ngModel)]="sourceFilter">
+                        <option value="all">All Sources</option>
+                        <option [ngValue]="1">Appointment (1)</option>
+                        <option [ngValue]="2">Emergency (2)</option>
+                        <option [ngValue]="3">Transfer (3)</option>
+                        <option [ngValue]="4">Direct Admission (4)</option>
+                        <option [ngValue]="5">Manual Planning (5)</option>
+                    </select>
+                </div>
+
+                <div class="rs-field">
+                    <label for="lookupIdInput">Reservation ID / Code Lookup</label>
+                    <div class="lookup-row">
+                        <input id="lookupIdInput" type="text" [(ngModel)]="lookupReservationId"
+                            placeholder="e.g. REQ-... or 1042" (input)="onLookupInputChange()"
+                            (keydown.enter)="onLookupSubmit()">
+                        <button type="button" class="btn-outline btn-compact" (click)="onLookupSubmit()">
+                            Lookup
+                        </button>
+                        @if (lookupReservationId) {
+                        <button type="button" class="btn-link" (click)="clearLookup()">
+                            Clear
+                        </button>
+                        }
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- RESERVATION TABLE -->
+        <!-- ===================================================== -->
+
+        <section class="rs-section">
+
+            <div class="rs-section-header">
+                <img src="/assets/images/front-office/images/ic-bed-blue.png" alt="">
+                <h3>Reservation Records</h3>
+            </div>
+
+            @if (filteredRecords.length > 0) {
+
+            <div class="table-wrap">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Request / ID</th>
+                            <th>Patient</th>
+                            <th>Source</th>
+                            <th>Room & Bed</th>
+                            <th>Tariff / Day</th>
+                            <th>Stay Window</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (rec of filteredRecords; track trackByRequestId($index, rec)) {
+                        <tr>
+                            <td>
+                                <div class="primary-text">{{ rec.requestId }}</div>
+                                @if (rec.reservationId) {
+                                <div class="muted-text">ID #{{ rec.reservationId }}</div>
+                                }
+                                @if (rec.submittedAtUtc) {
+                                <div class="muted-text">{{ rec.submittedAtUtc | date: 'short' }}</div>
+                                }
+                            </td>
+                            <td>
+                                <div class="primary-text">{{ rec.patient.firstName }} {{ rec.patient.lastName }}</div>
+                                <div class="muted-text">MRN: {{ rec.patient.mrn || '—' }}</div>
+                            </td>
+                            <td>
+                                <div class="primary-text">{{ rec.sourceLabel || ('Source ' + rec.sourceType) }}</div>
+                                @if (rec.sourceId) {
+                                <div class="muted-text">Ref #{{ rec.sourceId }}</div>
+                                }
+                            </td>
+                            <td>
+                                <div class="primary-text">
+                                    {{ rec.room.roomNumber || '—' }} · {{ rec.room.bedLabel || '—' }}
+                                </div>
+                                <div class="muted-text">
+                                    {{ rec.room.unitCode || rec.room.ward || '—' }}
+                                    @if (rec.room.roomType) {
+                                    <span> · {{ rec.room.roomType }}</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <div class="primary-text">₹{{ getDailyRate(rec) | number: '1.0-0' }}</div>
+                                @if (rec.isLocalFallback) {
+                                <div class="muted-text">Local fallback</div>
+                                }
+                            </td>
+                            <td>
+                                <div class="primary-text">{{ rec.admissionDate || '—' }}</div>
+                                <div class="muted-text">to {{ rec.expectedDischarge || '—' }}</div>
+                            </td>
+                            <td>
+                                <span class="badge" [ngClass]="getStatusBadgeClass(rec)">
+                                    {{ getDisplayStatusLabel(rec) }}
+                                </span>
+                                @if (rec.cancelReason) {
+                                <div class="muted-text">Reason: {{ rec.cancelReason }}</div>
+                                }
+                            </td>
+                            <td class="actions-cell">
+                                <button type="button" class="btn-outline btn-sm" (click)="toggleDetails(rec.requestId)">
+                                    {{ expandedRequestId === rec.requestId ? 'Hide' : 'Details' }}
+                                </button>
+                                <button type="button" class="btn-outline-danger btn-sm" [disabled]="!canCancel(rec)"
+                                    (click)="openCancelModal(rec)">
+                                    Cancel
+                                </button>
+                            </td>
+                        </tr>
+
+                        @if (expandedRequestId === rec.requestId) {
+                        <tr class="detail-row">
+                            <td colspan="8">
+                                <div class="detail-grid">
+                                    <div>
+                                        <strong>Tariff Segment</strong>
+                                        <p>
+                                            {{ rec.tariffStaySegment.roomTypeName || rec.room.roomType }} —
+                                            ₹{{ rec.tariffStaySegment.roomTypeRate | number: '1.0-0' }}/day
+                                        </p>
+                                        <p class="muted-text">
+                                            From: {{ rec.tariffStaySegment.fromDateUtc || '—' }}
+                                            @if (rec.tariffStaySegment.toDateUtc) {
+                                            <span> | To: {{ rec.tariffStaySegment.toDateUtc }}</span>
+                                            }
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <strong>Services & Care</strong>
+                                        <p>Priority: {{ rec.services.priority || 'Standard' }}</p>
+                                        <p class="muted-text">
+                                            Clinical: {{ rec.services.clinical.length ? rec.services.clinical.join(', ')
+                                            : 'None' }}
+                                        </p>
+                                        <p class="muted-text">
+                                            Hospitality: {{ rec.services.hospitality.length ?
+                                            rec.services.hospitality.join(', ') : 'None' }}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <strong>Meals & Cancellation Audit</strong>
+                                        <p class="muted-text">
+                                            Dietary: {{ rec.meals.dietaryPreferences.length ?
+                                            rec.meals.dietaryPreferences.join(', ') : 'Standard' }}
+                                        </p>
+                                        @if (rec.cancelledAtUtc) {
+                                        <p class="muted-text">Cancelled at: {{ rec.cancelledAtUtc | date: 'medium' }}
+                                        </p>
+                                        }
+                                        @if (rec.cancelReason) {
+                                        <p class="muted-text">Cancellation note: {{ rec.cancelReason }}</p>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            } @else {
+
+            <div class="empty-state">
+                <h3>No reservations match the current filters</h3>
+                <p>Create a new room reservation or clear your search/status filters.</p>
+            </div>
+
+            }
+
+        </section>
+
+    </section>
+
+</main>
+
+
+<!-- ========================================================= -->
+<!-- CANCEL CONFIRMATION MODAL -->
+<!-- ========================================================= -->
+
+@if (recordToCancel) {
+
+<div class="modal-overlay show">
+
+    <div class="modal-card modal-card--left" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
+
+        <h3 id="cancelModalTitle">Cancel Room Reservation</h3>
+        <p class="modal-subtitle">
+            <strong>{{ recordToCancel.requestId }}</strong> —
+            {{ recordToCancel.patient.firstName }} {{ recordToCancel.patient.lastName }}
+            ({{ recordToCancel.room.roomNumber }} · {{ recordToCancel.room.bedLabel }})
+        </p>
+
+        <div class="rs-field">
+            <label for="cancelReasonInput">Cancellation Reason *</label>
+            <textarea id="cancelReasonInput" rows="3" [(ngModel)]="cancelReason"
+                placeholder="Enter reason for cancelling this reservation..."></textarea>
+            @if (cancelValidationError) {
+            <div class="field-error">{{ cancelValidationError }}</div>
+            }
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" class="btn-outline" (click)="closeCancelModal()" [disabled]="isCancelling">
+                Keep Reservation
+            </button>
+            <button type="button" class="btn-danger" (click)="confirmCancelReservation()" [disabled]="isCancelling">
+                {{ isCancelling ? 'Cancelling...' : 'Confirm Cancellation' }}
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+}
