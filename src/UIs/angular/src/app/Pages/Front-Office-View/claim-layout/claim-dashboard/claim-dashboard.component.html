@@ -13,7 +13,7 @@
             </div>
             <div class="cl-kpi__body">
                 <span class="cl-kpi__label">Total Claims</span>
-                <strong class="cl-kpi__value">{{ summary().total }}</strong>
+                <strong class="cl-kpi__value">{{ loaded() ? summary().total : "—" }}</strong>
                 <span class="cl-kpi__sub">All submitted claims</span>
             </div>
         </div>
@@ -24,7 +24,7 @@
             </div>
             <div class="cl-kpi__body">
                 <span class="cl-kpi__label">Pending</span>
-                <strong class="cl-kpi__value">{{ summary().pending }}</strong>
+                <strong class="cl-kpi__value">{{ loaded() ? summary().pending : "—" }}</strong>
                 <span class="cl-kpi__sub">Awaiting processing</span>
             </div>
         </div>
@@ -35,7 +35,7 @@
             </div>
             <div class="cl-kpi__body">
                 <span class="cl-kpi__label">Approved</span>
-                <strong class="cl-kpi__value">{{ summary().approved }}</strong>
+                <strong class="cl-kpi__value">{{ loaded() ? summary().approved : "—" }}</strong>
                 <span class="cl-kpi__sub">Successfully approved</span>
             </div>
         </div>
@@ -46,7 +46,7 @@
             </div>
             <div class="cl-kpi__body">
                 <span class="cl-kpi__label">Denied</span>
-                <strong class="cl-kpi__value">{{ summary().denied }}</strong>
+                <strong class="cl-kpi__value">{{ loaded() ? summary().denied : "—" }}</strong>
                 <span class="cl-kpi__sub">Rejected claims</span>
             </div>
         </div>
@@ -57,7 +57,7 @@
             </div>
             <div class="cl-kpi__body">
                 <span class="cl-kpi__label">Needs Action</span>
-                <strong class="cl-kpi__value">{{ summary().needsAction }}</strong>
+                <strong class="cl-kpi__value">{{ loaded() ? summary().needsAction : "—" }}</strong>
                 <span class="cl-kpi__sub">Require attention</span>
             </div>
         </div>
@@ -67,7 +67,7 @@
     <!-- Claims Records -->
 
 
-    <app-claim-records [claims]="claims()" [showDashboardButton]="true"
+    <app-claim-records [showDashboardButton]="true"
         (filteredClaimsChange)="onFilteredClaimsChange($event)">
     </app-claim-records>
 

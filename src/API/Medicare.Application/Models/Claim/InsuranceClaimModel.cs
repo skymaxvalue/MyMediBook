@@ -8,12 +8,19 @@ namespace Medicare.Application.Models.Claim
         public int AppointmentId { get; set; }
         public int PatientId { get; set; }
         public int ProfileId { get; set; }
+        /// <summary>Set by the controller from the signed-in user.</summary>
+        public int HospitalId { get; set; }
+        public string? InsuranceProvider { get; set; }
+        public string? PolicyNumber { get; set; }
+        public decimal ChargeAmount { get; set; }
+        public string? Notes { get; set; }
     }
 
     public class CreateClaimResponse : IErrorHandling
     {
         public int ClaimId { get; set; }
         public string ClaimStatus { get; set; } = "Pending";
+        public DateTime? ClaimDate { get; set; }
         public string ResponseMessage { get; set; }
         public int IsSuccess { get; set; }
     }

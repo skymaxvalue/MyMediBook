@@ -1,11 +1,8 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import { CLAIMS_DATA } from '../claim-dashboard/data/claims.data';
-import { Claim } from 'src/app/core/Models/claims/claims.interface';
-import { ClaimService } from 'src/app/core/Services/claim/claim.service';
+import { ClaimsFacade } from '../store/claims.facade';
 
 @Component({
   selector: 'app-claim-details',
@@ -17,97 +14,61 @@ import { ClaimService } from 'src/app/core/Services/claim/claim.service';
 export class ClaimDetailsComponent implements OnInit {
 
   private route = inject(ActivatedRoute);
-  private claimService = inject(ClaimService);
+  private claimsFacade = inject(ClaimsFacade);
 
-  claim: Claim | null = null;
-  loading = false;
-  errorMessage = '';
+  private claimId = signal('');
 
-  claimId = '';
+  private claimSignal = computed(
+    () => this.claimsFacade.claims()?.find(claim => claim.id === this.claimId()) ?? null
+  );
+
+  get claim() {
+    return this.claimSignal();
+  }
+
+  get loading(): boolean {
+    return !!this.claimId() && !this.claimsFacade.claims() && !this.claimsFacade.error();
+  }
+
+  get errorMessage(): string {
+    if (!this.claimId()) {
+      return 'No claim was specified.';
+    }
+    if (this.claimsFacade.error()) {
+      return this.claimsFacade.error()!;
+    }
+    return this.loading || this.claim ? '' : 'Claim not found.';
+  }
 
   ngOnInit(): void {
     this.route.queryParamMap.subscribe(params => {
-      this.claimId = params.get('id') || '';
-
-      this.loadClaim();
+      this.claimId.set(params.get('id') || '');
     });
+
+    // Coming from the list, the claims are already in the store.
+    if (!this.claimsFacade.claims()) {
+      this.loadClaim();
+    }
   }
 
   loadClaim(): void {
-
-    if (!this.claimId) {
-      this.errorMessage = 'No claim was specified.';
-      return;
-    }
-
-    const foundClaim = CLAIMS_DATA.find(
-      claim => claim.id === this.claimId
-    );
-
-    if (!foundClaim) {
-      this.claim = null;
-      this.errorMessage = 'Claim not found.';
-      return;
-    }
-
-    this.claim = foundClaim;
-    this.errorMessage = '';
+    this.claimsFacade.loadClaims();
   }
 
+  /** Approved minus paid; never below zero when a payer has overpaid. */
   get outstandingAmount(): number | null {
-
-    const approved = this.claim?.approvedAmount;
-    const paid = this.claim?.paidAmount;
-
-    if (approved == null || paid == null) {
-      return null;
-    }
-
-    if (!Number.isFinite(approved) || !Number.isFinite(paid)) {
-      return null;
-    }
-
-    return approved - paid;
+    return this.claim
+      ? Math.max(0, this.claim.approvedAmount - this.claim.paidAmount)
+      : null;
   }
 
   get workflowRows(): { label: string; value: string }[] {
-
-    if (!this.claim) {
-      return [];
-    }
-
-    const rows: { label: string; value: string }[] = [
-      {
-        label: 'Status',
-        value: this.claim.status
-      }
-    ];
-
-    if (this.claim.denialCode || this.claim.denialReason) {
-
-      if (this.claim.denialCode) {
-        rows.push({
-          label: 'Denial code',
-          value: this.claim.denialCode
-        });
-      }
-
-      if (this.claim.denialReason) {
-        rows.push({
-          label: 'Denial reason',
-          value: this.claim.denialReason
-        });
-      }
-    }
-
-    if (this.claim.actionRequired) {
-      rows.push({
-        label: 'Action required',
-        value: this.claim.actionRequired
-      });
-    }
-
-    return rows;
+    return this.claim
+      ? [
+          { label: 'Status', value: this.claim.status },
+          { label: 'Recorded status', value: this.claim.recordedStatus }
+        ]
+      : [];
   }
 
   formatDate(value: any): string {

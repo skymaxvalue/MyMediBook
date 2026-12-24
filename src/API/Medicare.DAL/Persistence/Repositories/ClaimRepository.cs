@@ -22,13 +22,21 @@ namespace Medicare.DAL.Persistence.Repositories
         public async Task<CreateClaimResponse> CreateClaimAsync(CreateClaimRequest model)
         {
             string procName = "USP_CreateClaim";
-            CreateClaimResponse returnData = new CreateClaimResponse();
+            CreateClaimResponse returnData = new CreateClaimResponse()
+            {
+                ResponseMessage = "The claim could not be created. Please try again."
+            };
             try
             {
                 var param = new DynamicParameters();
                 param.Add("AppointmentId", model.AppointmentId);
                 param.Add("PatientId", model.PatientId);
                 param.Add("ProfileId", model.ProfileId);
+                param.Add("HospitalId", model.HospitalId);
+                param.Add("InsuranceProvider", model.InsuranceProvider);
+                param.Add("PolicyNumber", model.PolicyNumber);
+                param.Add("ChargeAmount", model.ChargeAmount);
+                param.Add("Notes", model.Notes);
 
                 returnData = await  _context.QuerySingleStoredProcAsync<CreateClaimResponse>(procName, param);
             }
@@ -519,6 +527,56 @@ namespace Medicare.DAL.Persistence.Repositories
                 });
             }
             return returnData;
+        }
+
+        public async Task<List<ClaimListItemModel>> GetClaimListAsync(int hospitalId)
+        {
+            string procName = "USP_GetClaimList";
+            try
+            {
+                var param = new DynamicParameters();
+                param.Add("HospitalId", hospitalId);
+
+                var claims = await _context.QueryStoredProcListAsync<ClaimListItemModel>(procName, param);
+                return claims.ToList();
+            }
+            catch (Exception ex)
+            {
+                await _errorLog.InsertErrorLog(new ErrorLogModel()
+                {
+                    IsDBError = false,
+                    Error_Message = ex.Message,
+                    Error_Procedure = procName,
+                    Error_Trace = ex.StackTrace
+                });
+                // Rethrown so the page shows an error instead of "no claims".
+                throw;
+            }
+        }
+
+        public async Task<List<ClaimableVisitModel>> GetClaimableVisitsAsync(int hospitalId)
+        {
+            string procName = "USP_GetClaimableVisits";
+            try
+            {
+                var param = new DynamicParameters();
+                param.Add("HospitalId", hospitalId);
+
+                var visits = await _context.QueryStoredProcListAsync<ClaimableVisitModel>(procName, param);
+                return visits.ToList();
+            }
+            catch (Exception ex)
+            {
+                await _errorLog.InsertErrorLog(new ErrorLogModel()
+                {
+                    IsDBError = false,
+                    Error_Message = ex.Message,
+                    Error_Procedure = procName,
+                    Error_Trace = ex.StackTrace
+                });
+                // Rethrown so the page shows an error instead of "no visits".
+                throw;
+            }
         }
 
         public async Task<ClaimAuditResponse> GetClaimAuditById(int claimId)

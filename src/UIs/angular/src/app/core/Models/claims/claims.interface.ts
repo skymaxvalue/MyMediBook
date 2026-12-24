@@ -5,31 +5,45 @@ export type ClaimStatus =
     | 'Denied'
     | 'Needs Action';
 
+/** One claim as the pages show it. Dates are "yyyy-MM-dd", or empty when not recorded. */
 export interface Claim {
+    /** Display number, e.g. CLM-2026-00071. */
     id: string;
+    claimId: number;
     patientName: string;
+    /** The patient's reference number at this hospital; empty when they have none. */
     patientId: string;
     payer: string;
-    claimDate: string;
-    amount: number;
-    status: ClaimStatus;
-    submitedDate: string;
+    policyId: string;
+    notes: string;
+    serviceDate: string;
+    submittedDate: string;
     lastUpdatedDate: string;
-
-    // Claim details
-    serviceDate?: string;
-    policyId?: string;
-    approvedAmount?: number | null;
-    paidAmount?: number | null;
-    denialCode?: string;
-    denialReason?: string;
-    actionRequired?: string;
-    notes?: ClaimNote[];
+    amount: number;
+    approvedAmount: number;
+    paidAmount: number;
+    status: ClaimStatus;
+    /** The status stored in the database, e.g. "Partially Paid". */
+    recordedStatus: string;
 }
 
-export interface ClaimNote {
-    date: string;
-    text: string;
+/** A row from Claims/GetClaimList. */
+export interface ClaimListItem {
+    claimId: number;
+    appointmentId: number;
+    patientName: string | null;
+    patientRefNo: string | null;
+    insuranceProvider: string | null;
+    policyNumber: string | null;
+    notes: string | null;
+    dateOfService: string | null;
+    claimDate: string | null;
+    submittedDate: string | null;
+    lastUpdatedDate: string | null;
+    totalChargeAmount: number;
+    totalAllowedAmount: number;
+    totalPaidAmount: number;
+    claimStatus: string | null;
 }
 
 // Dashboard summary
@@ -41,43 +55,29 @@ export interface ClaimsSummary {
     needsAction: number;
 }
 
-// API summary response
-export interface ClaimsSummaryResponse {
-    total: number;
-    byStatus: {
-        [status: string]: number;
-    };
-    topPayers: {
-        payer: string;
-        count: number;
-    }[];
-}
-
-// Line chart request
-export interface ClaimsTrendRequest {
-    months: number;
-    search?: string;
-    payer?: string;
-}
-
-// Line chart response
-export interface ClaimsTrendResponse {
-    labels: string[];
-    series: {
-        [status: string]: number[];
-    };
-}
-
-export interface Patient {
+/** A checked-in visit with no claim yet, from Claims/GetClaimableVisits. */
+export interface ClaimableVisit {
+    appointmentId: number;
+    patientId: number;
+    profileId: number;
     patientName: string;
-    patientId: string;
-    mobileNo: string;
-    visits: PatientVisit[];
+    patientRefNo: string | null;
+    /** yyyy-MM-dd */
+    visitDate: string;
+    visitType: string | null;
+    doctorName: string | null;
+    visitStatus: string | null;
+    insuranceProvider: string | null;
+    policyNumber: string | null;
 }
 
-export interface PatientVisit {
-    visitId: number;
-    visitDate: string;
-    appointmentType: string;
-    status: string;
+/** The API takes the hospital from the token and the service date from the visit. */
+export interface CreateClaimRequest {
+    appointmentId: number;
+    patientId: number;
+    profileId: number;
+    insuranceProvider: string;
+    policyNumber: string;
+    chargeAmount: number;
+    notes: string | null;
 }

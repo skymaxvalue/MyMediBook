@@ -1,5 +1,9 @@
 <main class="dashboard-container">
 
+    @if (dashboardFacade.summaryError$ | async; as error) {
+    <p class="list-message error" role="alert">{{ error }}</p>
+    }
+
     <section class="stats-section">
 
         @for (stat of dashboardData.stats; track stat.title) {
@@ -25,7 +29,7 @@
                 </p>
 
                 <h2>
-                    {{ getStatCount(stat.title) }}
+                    {{ getStatCount(stat.title, dashboardFacade.summary$ | async) }}
 
                 </h2>
 
@@ -223,120 +227,36 @@
 
             <div class="patient-list">
 
+                @if (dashboardFacade.recentPatientsError$ | async; as error) {
+                <p class="list-message error" role="alert">{{ error }}</p>
+                } @else if (dashboardFacade.recentPatients$ | async; as patients) {
+
+                @for (patient of patients; track patient.appointmentId; let i = $index) {
                 <div class="patient-row">
 
                     <div class="patient-info">
-
-                        <div class="patient-avatar blue">
-                            RK
+                        <div class="patient-avatar" [class]="avatarColor(i)">
+                            {{ initials(patient) }}
                         </div>
-
-                        <span class="patient-name">
-                            Ramesh Kumar
-                        </span>
-
+                        <span class="patient-name">{{ fullName(patient) }}</span>
                     </div>
 
-                    <span class="patient-id">
-                        UHID: HH24567
+                    <span class="patient-id">UHID: {{ patient.uhid || "—" }}</span>
+
+                    <span class="badge" [class]="statusClass(patient.consultationStatus)">
+                        {{ patient.consultationStatus || "Checked In" }}
                     </span>
 
-                    <span class="badge checked-in">
-                        Checked In
-                    </span>
-
-                    <span class="time">
-                        10 mins ago
-                    </span>
+                    <span class="time">{{ timeAgo(patient.minutesSinceCheckIn) }}</span>
 
                 </div>
+                } @empty {
+                <p class="list-message">No patients have checked in yet.</p>
+                }
 
-
-                <div class="patient-row">
-
-                    <div class="patient-info">
-
-                        <div class="patient-avatar green">
-                            LP
-                        </div>
-
-                        <span class="patient-name">
-                            Lakshmi Patel
-                        </span>
-
-                    </div>
-
-                    <span class="patient-id">
-                        UHID: HH24568
-                    </span>
-
-                    <span class="badge pending-payment">
-                        Pending Payment
-                    </span>
-
-                    <span class="time">
-                        15 mins ago
-                    </span>
-
-                </div>
-
-
-                <div class="patient-row">
-
-                    <div class="patient-info">
-
-                        <div class="patient-avatar purple">
-                            RS
-                        </div>
-
-                        <span class="patient-name">
-                            Rahul Singh
-                        </span>
-
-                    </div>
-
-                    <span class="patient-id">
-                        UHID: HH24569
-                    </span>
-
-                    <span class="badge waiting">
-                        Waiting
-                    </span>
-
-                    <span class="time">
-                        20 mins ago
-                    </span>
-
-                </div>
-
-
-                <div class="patient-row">
-
-                    <div class="patient-info">
-
-                        <div class="patient-avatar cyan">
-                            AS
-                        </div>
-
-                        <span class="patient-name">
-                            Anita Sharma
-                        </span>
-
-                    </div>
-
-                    <span class="patient-id">
-                        UHID: HH24570
-                    </span>
-
-                    <span class="badge lab-pending">
-                        Lab Pending
-                    </span>
-
-                    <span class="time">
-                        25 mins ago
-                    </span>
-
-                </div>
+                } @else {
+                <p class="list-message" role="status">Loading recent patients…</p>
+                }
 
             </div>
 
@@ -359,35 +279,34 @@
 
             <div class="queue-list">
 
-                @for (
-                patient of dashboardData.todaysQueue;
-                track patient.time
-                ) {
+                @if (dashboardFacade.todaysQueueError$ | async; as error) {
+                <p class="list-message error" role="alert">{{ error }}</p>
+                } @else if (dashboardFacade.todaysQueue$ | async; as queue) {
 
+                @for (patient of queue; track patient.appointmentId; let i = $index) {
                 <div class="queue-row">
 
-                    <div class="queue-number" [class]="patient.avatarClass">
-                        {{ patient.initials }}
+                    <div class="queue-number" [class]="queueColor(i)">
+                        {{ initials(patient) }}
                     </div>
 
-                    <span class="queue-patient">
-                        {{ patient.patient }}
-                    </span>
+                    <span class="queue-patient">{{ fullName(patient) }}</span>
 
-                    <span class="queue-doctor">
-                        {{ patient.doctor }}
-                    </span>
+                    <span class="queue-doctor">{{ patient.doctorName || "—" }}</span>
 
-                    <span class="queue-time">
-                        {{ patient.time }}
-                    </span>
+                    <span class="queue-time">{{ patient.appointmentTime || "—" }}</span>
 
-                    <span class="badge" [class]="patient.statusClass">
-                        {{ patient.status }}
+                    <span class="badge" [class]="statusClass(patient.consultationStatus)">
+                        {{ patient.consultationStatus || "—" }}
                     </span>
 
                 </div>
+                } @empty {
+                <p class="list-message">No appointments booked for today.</p>
+                }
 
+                } @else {
+                <p class="list-message" role="status">Loading today's queue…</p>
                 }
 
             </div>

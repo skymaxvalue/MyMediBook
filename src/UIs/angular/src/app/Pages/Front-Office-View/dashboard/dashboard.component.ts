@@ -9,14 +9,12 @@ import {
 import { FormsModule } from "@angular/forms";
 import { HttpClient } from "@angular/common/http";
 import { Router } from "@angular/router";
-import { Store } from "@ngrx/store";
-import { AppState } from "src/app/Store/app.state";
-import * as AppointmentActions from "src/app/Store/Appointments/appointment.actions";
-import * as AppointmentSelector from "src/app/Store/Appointments/appointment.selectors";
+import { AsyncPipe } from "@angular/common";
+import { DashboardFacade } from "./store/dashboard.facade";
+import { DashboardSummary } from "./model/dashboard.model";
 
 interface DashboardStat {
   title: string;
-  value: number;
   icon: string;
   color: string;
 }
@@ -29,38 +27,17 @@ interface DashboardAction {
   route: string;
 }
 
-interface DashboardPatient {
-  initials: string;
-  name: string;
-  uhid: string;
-  status: string;
-  statusClass: string;
-  time: string;
-  avatarClass: string;
-}
-
-interface QueuePatient {
-  initials: string;
-  patient: string;
-  doctor: string;
-  time: string;
-  status: string;
-  statusClass: string;
-  avatarClass: string;
-}
-
+/** Tiles and menu cards, from assets/data-json/data.json. Numbers and patients come from the API. */
 interface DashboardData {
   stats: DashboardStat[];
   quickActions: DashboardAction[];
   services: DashboardAction[];
   billingClaims: DashboardAction[];
-  recentPatients: DashboardPatient[];
-  todaysQueue: QueuePatient[];
 }
 
 @Component({
   selector: "app-dashboard",
-  imports: [FormsModule],
+  imports: [AsyncPipe, FormsModule],
   templateUrl: "./dashboard.component.html",
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: "./dashboard.component.css",
@@ -90,23 +67,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
     quickActions: [],
     services: [],
     billingClaims: [],
-    recentPatients: [],
-    todaysQueue: [],
   };
-  dashboardDataCount = {
-    totalAppointmentsCount: 0,
-    totalWalkinsWaitingCount: 0,
-    totalCheckInCount: 0,
-    totalPendingPaymentsCount: 0,
-    totalLabResultsCount: 0,
-  };
+
+  private readonly avatarColors = ["blue", "green", "purple", "cyan"];
+  private readonly queueColors = ["blue", "green", "purple", "orange"];
 
   constructor(
     private router: Router,
     private http: HttpClient,
     private cdr: ChangeDetectorRef,
-    private store: Store<AppState>
-  ) { }
+    public dashboardFacade: DashboardFacade
+  ) {}
 
   ngOnInit(): void {
     this.loadUser();
@@ -115,152 +86,81 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.updateTime();
     this.startClock();
 
-    this.store.select(AppointmentSelector.selectDashboardSummary).subscribe((res: any) => {
-      const data = res?.data;
-
-      // Ignore empty / invalid response
-      if (!data || Array.isArray(data) || typeof data !== "object") {
-        console.warn("Dashboard response ignored:", data);
-        return;
-      }
-
-      // Run update in next JavaScript task
-      setTimeout(() => {
-        this.dashboardDataCount = {
-          totalAppointmentsCount: data.totalAppointmentsCount ?? 0,
-          totalWalkinsWaitingCount: data.totalWalkinsWaitingCount ?? 0,
-          totalCheckInCount: data.totalCheckInCount ?? 0,
-          totalPendingPaymentsCount: data.totalPendingPaymentsCount ?? 0,
-          totalLabResultsCount: data.totalLabResultsCount ?? 0,
-        };
-
-        console.log("Dashboard Counts Updated:", this.dashboardDataCount);
-
-        this.updateStatValues();
-
-        // Tell Angular to update the UI
-        this.cdr.detectChanges();
-      }, 0);
-    });
-
     this.loadDashboardData();
   }
 
-  updateStatValues(): void {
-    this.dashboardData.stats = this.dashboardData.stats.map((stat) => {
-      switch (stat.title) {
-        case "Today's Appointments":
-          return {
-            ...stat,
-            value: this.dashboardDataCount.totalAppointmentsCount,
-          };
+  /** The number on a tile; a dash until the counts have loaded. */
+  getStatCount(title: string, summary: DashboardSummary | null): number | string {
+    if (!summary) return "—";
 
-        case "Walk-ins Waiting":
-          return {
-            ...stat,
-            value: this.dashboardDataCount.totalWalkinsWaitingCount,
-          };
-
-        case "Checked In":
-          return {
-            ...stat,
-            value: this.dashboardDataCount.totalCheckInCount,
-          };
-
-        case "Pending Payments":
-          return {
-            ...stat,
-            value: this.dashboardDataCount.totalPendingPaymentsCount,
-          };
-
-        case "Lab Results":
-          return {
-            ...stat,
-            value: this.dashboardDataCount.totalLabResultsCount,
-          };
-
-        default:
-          return {
-            ...stat,
-            value: 0,
-          };
-      }
-    });
-  }
-  getStatCount(title: string): number {
     switch (title) {
       case "Today's Appointments":
-        return this.dashboardDataCount.totalAppointmentsCount;
-
+        return summary.totalAppointmentsCount;
       case "Walk-ins Waiting":
-        return this.dashboardDataCount.totalWalkinsWaitingCount;
-
+        return summary.totalWalkinsWaitingCount;
       case "Checked In":
-        return this.dashboardDataCount.totalCheckInCount;
-
+        return summary.totalCheckInCount;
       case "Pending Payments":
-        return this.dashboardDataCount.totalPendingPaymentsCount;
-
+        return summary.totalPendingPaymentsCount;
       case "Lab Results":
-        return this.dashboardDataCount.totalLabResultsCount;
-
+        return summary.totalLabResultsCount;
       default:
-        return 0;
+        return "—";
     }
   }
 
+  fullName(p: { firstName: string | null; lastName: string | null }): string {
+    return [p.firstName, p.lastName].filter(Boolean).join(" ") || "Unknown patient";
+  }
+
+  initials(p: { firstName: string | null; lastName: string | null }): string {
+    return ((p.firstName?.[0] ?? "") + (p.lastName?.[0] ?? "")).toUpperCase() || "?";
+  }
+
+  avatarColor(index: number): string {
+    return this.avatarColors[index % this.avatarColors.length];
+  }
+
+  queueColor(index: number): string {
+    return this.queueColors[index % this.queueColors.length];
+  }
+
+  statusClass(status: string | null): string {
+    switch (status) {
+      case "Completed":
+        return "checked-in";
+      case "In Consultation":
+      case "Scheduled":
+        return "consultation";
+      case "Next In Queue":
+        return "lab-pending";
+      default:
+        return "waiting";
+    }
+  }
+
+  timeAgo(minutes: number | null): string {
+    if (minutes === null || minutes === undefined) return "—";
+    if (minutes < 1) return "Just now";
+
+    const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+    if (minutes < 60) return plural(minutes, "min");
+    if (minutes < 1440) return plural(Math.floor(minutes / 60), "hour");
+    return plural(Math.floor(minutes / 1440), "day");
+  }
+
   loadDashboardData(): void {
-    // this.user = JSON.parse(localStorage.getItem('user') || 'null')
+    // The local calendar day; toISOString() would give yesterday's date in India until 5:30 AM.
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
-    const today = new Date();
-
-    const fromDate = new Date(today);
-    fromDate.setHours(0, 0, 0, 0);
-
-    const toDate = new Date(today);
-    toDate.setHours(23, 59, 59, 999);
-
-    console.log("Dashboard Request:", {
-      associateId: this.user?.refId,
-      fromDate: fromDate.toISOString(),
-      toDate: toDate.toISOString(),
-    });
-
-    this.store.dispatch(
-      AppointmentActions.getDashboardSummary({
-        associateId: this.user?.refId,
-        fromDate: fromDate.toISOString(),
-        toDate: toDate.toISOString(),
-      })
-    );
-
-    // this.store.dispatch(
-    //   getAppointmentListByRiceptionist({
-    //     associateId: this.user?.refId,
-    //     fromDate: fromDate.toISOString(),
-    //     toDate: toDate.toISOString(),
-    //   })
-    // );
-
-    this.store.dispatch(
-      AppointmentActions.getFrontOfficeRecentPatientQueueList({
-        associateId: this.user?.refId,
-        fromDate: fromDate.toISOString(),
-        toDate: toDate.toISOString(),
-      })
-    );
-    this.store.dispatch(
-      AppointmentActions.getDoctorRecentPatientList({
-        associateId: this.user?.refId,
-        fromDate: fromDate.toISOString(),
-        toDate: toDate.toISOString(),
-      })
-    );
+    this.dashboardFacade.loadDashboard({ fromDate: today, toDate: today });
 
     this.http.get<DashboardData>("/assets/data-json/data.json").subscribe({
       next: (data) => {
         this.dashboardData = data;
-        this.updateStatValues();
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error("Dashboard JSON loading failed:", error);
@@ -372,11 +272,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // ==============================
 
   viewAllPatients(): void {
-    this.router.navigate(["/front-office/patients"]);
+    this.router.navigate(["/front-office/patient-check-in"]);
   }
 
   viewAllQueue(): void {
-    this.router.navigate(["/front-office/queue"]);
+    this.router.navigate(["/front-office/next-in-queue"]);
   }
 
   // ==============================

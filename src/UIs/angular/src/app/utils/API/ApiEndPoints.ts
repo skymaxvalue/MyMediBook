@@ -203,6 +203,12 @@ export interface ModalRule {
 export interface ModalResult {
   confirmed: boolean;
 }
+export const ClaimEndPoints = {
+  GET_CLAIM_LIST: "Claims/GetClaimList",
+  GET_CLAIMABLE_VISITS: "Claims/GetClaimableVisits",
+  CREATE_CLAIM: "Claims/CreateClaim",
+};
+
 export const FollowUpVisitEndPoints = {
   CREATE_FOLLOW_UP_VISIT: "FollowUpVisit/CreateFollowUpVisit",
   GET_PREVIOUS_VISIT: "FollowUpVisit/GetPreviousVisit/",

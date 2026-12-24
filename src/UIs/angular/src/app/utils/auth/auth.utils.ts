@@ -13,6 +13,8 @@ export function homeFor(user: any): string | null {
         ? "/patient/dashboard"
         : "patient/select-hospital";
     case "Associate":
+      // The API returns admins as Associate users with the Admin role
+      if (user.roleName === "Admin") return "/admin/dashboard";
       return user.roleName === "Receptionist" ? "/front-office/dashboard" : null; // doctor home TBD
     case "Admin":
       return "/admin/dashboard";

@@ -2,31 +2,26 @@
   "stats": [
     {
       "title": "Today's Appointments",
-      "value": "52",
       "icon": "calendar2.png",
       "color": "blue"
     },
     {
       "title": "Walk-ins Waiting",
-      "value": "08",
       "icon": "walkin.png",
       "color": "green"
     },
     {
       "title": "Checked In",
-      "value": "27",
       "icon": "checked-in.png",
       "color": "purple"
     },
     {
       "title": "Pending Payments",
-      "value": "05",
       "icon": "payment.png",
       "color": "orange"
     },
     {
       "title": "Lab Results",
-      "value": "09",
       "icon": "lab.png",
       "color": "blue"
     }
@@ -143,84 +138,6 @@
       "icon": "payment.png",
       "color": "orange",
       "route": "payment-queue"
-    }
-  ],
-
-  "recentPatients": [
-    {
-      "initials": "RK",
-      "name": "Ramesh Kumar",
-      "uhid": "HH24567",
-      "status": "Checked In",
-      "statusClass": "checked-in",
-      "time": "10 mins ago",
-      "avatarClass": "blue"
-    },
-    {
-      "initials": "LP",
-      "name": "Lakshmi Patel",
-      "uhid": "HH24568",
-      "status": "Pending Payment",
-      "statusClass": "pending-payment",
-      "time": "15 mins ago",
-      "avatarClass": "green"
-    },
-    {
-      "initials": "RS",
-      "name": "Rahul Singh",
-      "uhid": "HH24569",
-      "status": "Waiting",
-      "statusClass": "waiting",
-      "time": "20 mins ago",
-      "avatarClass": "purple"
-    },
-    {
-      "initials": "AS",
-      "name": "Anita Sharma",
-      "uhid": "HH24570",
-      "status": "Lab Pending",
-      "statusClass": "lab-pending",
-      "time": "25 mins ago",
-      "avatarClass": "cyan"
-    }
-  ],
-
-  "todaysQueue": [
-    {
-      "initials": "RV",
-      "patient": "Rajesh Verma",
-      "doctor": "Dr. Arun Sharma",
-      "time": "10:30 AM",
-      "status": "Waiting",
-      "statusClass": "waiting",
-      "avatarClass": "blue"
-    },
-    {
-      "initials": "AG",
-      "patient": "Anita Gupta",
-      "doctor": "Dr. Priya Singh",
-      "time": "10:45 AM",
-      "status": "In Consultation",
-      "statusClass": "consultation",
-      "avatarClass": "green"
-    },
-    {
-      "initials": "SD",
-      "patient": "Suman Das",
-      "doctor": "Dr. Kumar",
-      "time": "11:00 AM",
-      "status": "Waiting",
-      "statusClass": "waiting",
-      "avatarClass": "purple"
-    },
-    {
-      "initials": "MI",
-      "patient": "Mohd. Irfan",
-      "doctor": "Dr. Neha Patel",
-      "time": "11:15 AM",
-      "status": "Waiting",
-      "statusClass": "waiting",
-      "avatarClass": "blue"
     }
   ]
 }
